@@ -276,6 +276,10 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
               </button>
             </div>
 
+            <Link href="/bunyi-jantung" className="btn btn-sm btn-primary">
+              Rangkuman &amp; Tes 12 Bunyi Jantung
+            </Link>
+
             <button
               type="button"
               className="btn btn-sm"
@@ -525,6 +529,9 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
                       {station.id === "radiologi" && (
                         <span className="pill-badge pill-core">PACS + Essay Pelaporan</span>
                       )}
+                      {station.id === "pf-prekordial" && (
+                        <span className="pill-badge pill-core">Audio Stetoskop + 12 Bunyi Jantung</span>
+                      )}
                       {station.id === "resep" && (
                         <span className="pill-badge pill-core">Blanko Resep FKUI</span>
                       )}
@@ -557,6 +564,17 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
                         {altMode === "terpandu" ? "Mode Terpandu" : "Mode OSCE Real"}
                       </Link>
                     </div>
+                    {station.id === "pf-prekordial" && (
+                      <div style={{ marginTop: 8 }}>
+                        <Link
+                          href="/bunyi-jantung"
+                          className="btn btn-sm"
+                          style={{ width: "100%", justifyContent: "center" }}
+                        >
+                          Buka Rangkuman &quot;Apa &amp; Kenapa&quot; + Tes 12 Bunyi Jantung
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 </article>
               );

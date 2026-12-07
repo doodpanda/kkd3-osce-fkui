@@ -45,6 +45,9 @@ import {
 } from "@/lib/osce-engine";
 import { translateFreeTextLocally } from "@/lib/local-action-nlu";
 import { translateActionDirectBrowser } from "@/lib/nebius-browser-fallback";
+import { getHeartSoundById, HeartSoundId } from "@/data/heart-sounds";
+import { HeartAudioController, startHeartSoundLoop } from "@/lib/heart-audio";
+import { HeartSoundLab } from "@/components/HeartSoundLab";
 import { OsceAnatomyStage } from "@/components/anatomy/OsceAnatomyStage";
 import { RadiologyWorkbench } from "@/components/stations/RadiologyWorkbench";
 import { PrescriptionPad } from "@/components/stations/PrescriptionPad";
@@ -294,6 +297,11 @@ export function SimulatorWorkspace({
   const [guideAlert, setGuideAlert] = useState<string | null>(null);
   const [hintRevealed, setHintRevealed] = useState<boolean>(false);
   const [collapse3dStage, setCollapse3dStage] = useState<boolean>(false);
+  const [showHeartLabDrawer, setShowHeartLabDrawer] = useState<boolean>(false);
+  const [caseHeartPlaying, setCaseHeartPlaying] = useState<boolean>(false);
+  const [caseInspiration, setCaseInspiration] = useState<boolean>(false);
+  const [caseChestpiece, setCaseChestpiece] = useState<"diaphragm" | "bell">("diaphragm");
+  const caseHeartCtrlRef = useRef<HeartAudioController | null>(null);
 
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -331,7 +339,74 @@ export function SimulatorWorkspace({
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     }
-  }, [phase]);
+    if (caseHeartCtrlRef.current) {
+      caseHeartCtrlRef.current.stop();
+      caseHeartCtrlRef.current = null;
+      setCaseHeartPlaying(false);
+    }
+  }, [phase, activeCase.id]);
+
+  useEffect(() => {
+    return () => {
+      if (caseHeartCtrlRef.current) {
+        caseHeartCtrlRef.current.stop();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (caseHeartCtrlRef.current) {
+      caseHeartCtrlRef.current.updateOptions({
+        inspiration: caseInspiration,
+        modeFilter: caseChestpiece
+      });
+    }
+  }, [caseInspiration, caseChestpiece]);
+
+  const activeCaseHeartSoundId: HeartSoundId = useMemo(() => {
+    const map: Record<string, HeartSoundId> = {
+      "pf-prek-01": "normal",
+      "pf-prek-02": "holosystolic",
+      "pf-prek-03": "mid_systolic_as",
+      "pf-prek-04": "mitral_stenosis",
+      "pf-prek-05": "asd",
+      "pf-prek-06": "pda"
+    };
+    return map[activeCase.id] || "normal";
+  }, [activeCase.id]);
+
+  const hasAuscultatedHeart = useMemo(
+    () =>
+      station.id === "pf-prekordial" &&
+      performed.some((p) => p.actionId.startsWith("auskultasi_")),
+    [station.id, performed]
+  );
+
+  const toggleCaseHeartAudio = useCallback(() => {
+    if (caseHeartPlaying && caseHeartCtrlRef.current) {
+      caseHeartCtrlRef.current.stop();
+      caseHeartCtrlRef.current = null;
+      setCaseHeartPlaying(false);
+      return;
+    }
+    if (caseHeartCtrlRef.current) {
+      caseHeartCtrlRef.current.stop();
+    }
+    const bpmNum = parseInt(activeCase.vitals.hr, 10) || 76;
+    const ctrl = startHeartSoundLoop(getHeartSoundById(activeCaseHeartSoundId), {
+      bpm: bpmNum,
+      inspiration: caseInspiration,
+      modeFilter: caseChestpiece
+    });
+    caseHeartCtrlRef.current = ctrl;
+    setCaseHeartPlaying(true);
+  }, [
+    activeCase.vitals.hr,
+    activeCaseHeartSoundId,
+    caseChestpiece,
+    caseHeartPlaying,
+    caseInspiration
+  ]);
 
   useEffect(() => {
     const loadedTheme = loadTheme();
@@ -1023,6 +1098,11 @@ export function SimulatorWorkspace({
               </div>
 
               <div className="header-controls">
+                {station.id === "pf-prekordial" && (
+                  <Link href="/bunyi-jantung" className="btn btn-sm btn-primary">
+                    Rangkuman &amp; Tes 12 Bunyi Jantung
+                  </Link>
+                )}
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -1478,6 +1558,89 @@ export function SimulatorWorkspace({
                   </span>
                   <p className="live-readout-text">{roomState.lastReadout}</p>
                 </div>
+
+                {station.id === "pf-prekordial" && (
+                  <div
+                    className="surface-card"
+                    style={{
+                      marginTop: 10,
+                      padding: "10px 12px",
+                      display: "grid",
+                      gap: 8
+                    }}
+                  >
+                    <div className="spread" style={{ flexWrap: "wrap", gap: 8 }}>
+                      <div>
+                        <span className="section-label">
+                          {hasAuscultatedHeart
+                            ? "AUDIO STETOSKOP PASIEN AKTIF"
+                            : "MODUL AUSKULTASI JANTUNG"}
+                        </span>
+                        <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                          {hasAuscultatedHeart
+                            ? mode === "osce_real"
+                              ? "Dengarkan bunyi jantung pasien secara langsung (tanpa bocoran diagnosis)."
+                              : `Dengarkan simulasi stetoskop kasus ini (${getHeartSoundById(activeCaseHeartSoundId).shortName}).`
+                            : "Ketik tindakan auskultasi katup pada konsol Free-Text untuk menyalakan stetoskop pasien ini."}
+                        </div>
+                      </div>
+
+                      <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+                        {hasAuscultatedHeart && (
+                          <>
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${
+                                caseHeartPlaying ? "btn-danger" : "btn-primary"
+                              }`}
+                              onClick={toggleCaseHeartAudio}
+                            >
+                              {caseHeartPlaying
+                                ? "Stop Stetoskop"
+                                : "Dengarkan Stetoskop Pasien"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => setCaseInspiration((v) => !v)}
+                            >
+                              Napas: {caseInspiration ? "Inspirasi" : "Ekspirasi"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() =>
+                                setCaseChestpiece((m) =>
+                                  m === "diaphragm" ? "bell" : "diaphragm"
+                                )
+                              }
+                            >
+                              Sisi: {caseChestpiece === "diaphragm" ? "Diafragma" : "Bell"}
+                            </button>
+                          </>
+                        )}
+                        {mode === "terpandu" && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setShowHeartLabDrawer((v) => !v)}
+                          >
+                            {showHeartLabDrawer
+                              ? "Tutup Rangkuman 12 Bunyi"
+                              : "Rangkuman & Tes 12 Bunyi"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {mode === "terpandu" && showHeartLabDrawer && (
+                      <HeartSoundLab
+                        embedded
+                        onCloseEmbedded={() => setShowHeartLabDrawer(false)}
+                      />
+                    )}
+                  </div>
+                )}
               </section>
 
               {/* Paired High-Res Radiology PACS Workbench + Essay Composer */}

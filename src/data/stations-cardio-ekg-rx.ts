@@ -503,6 +503,152 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
         "Sesuai daftar tilik FKUI, langkah apa yang harus Anda lakukan bila iktus kordis belum teraba pada posisi telentang (misalnya pada pasien habitus piknikus), dan apa yang harus diingat sebelum lanjut ke perkusi?",
       vivaAnswerKey:
         "Pasien diminta mengangkat lengan kiri dan miring ke posisi lateral dekubitus kiri (LLD) lalu dilakukan palpasi ulang menggunakan seluruh telapak tangan secara lembut; setelah palpasi selesai, pasien wajib dikembalikan ke posisi telentang (supine) sebelum melakukan perkusi batas jantung agar posisi organ tidak bergeser oleh gravitasi."
+    },
+    {
+      id: "pf-prek-04",
+      stationId: "pf-prekordial",
+      title: "Stenosis Mitral Reumatik (S1 Keras Tapping Apex + Opening Snap + Mid-Diastolic Rumble)",
+      blindTitle: "Kasus #04: Evaluasi Cepat Lelah dan Berdebar pada Wanita Dewasa Muda",
+      patientName: "Ny. Siti Rahmawati",
+      age: 34,
+      sex: "Perempuan",
+      dob: "12-06-1991",
+      mrn: "RM-2025-21118",
+      chiefComplaint:
+        "Sesak napas saat menyapu halaman dan sering terbangun malam hari karena batuk kering sejak 2 bulan yang lalu.",
+      vitals: {
+        bp: "110/74 mmHg",
+        hr: "84 x/menit reguler",
+        rr: "20 x/menit",
+        temp: "36,6 C",
+        spo2: "97% udara ruang"
+      },
+      historyBrief:
+        "Pasien pernah mengalami nyeri tenggorok berulang disertai nyeri lutut dan siku saat usia 11 tahun di kampung halaman.",
+      doorInstruction:
+        "Lakukan pemeriksaan fisik prekordial sistematis pada pasien ini, perhatikan karakter iktus kordis, pinggang jantung, serta bunyi diastolik di apeks, lalu laporkan kepada penguji!",
+      findingsByAction: {
+        inspeksi_prekordial:
+          "Habitus astenikus, dinding dada simetris, tampak pulsasi samar di sela iga V linea midklavikula sinistra.",
+        palpasi_iktus_kordis:
+          "Iktus kordis teraba di ICS V linea midklavikula sinistra dengan ketukan tajam singkat (tapping apex, mencerminkan S1 keras) disertai thrill diastolik halus saat miring kiri dan angkatan parasternal kiri ringan (lifting RV).",
+        perkusi_batas_kiri_pinggang:
+          "Batas kiri jantung normal di ICS V LMCS; pinggang jantung mendatar/menonjol (redup mulai ICS II-III linea parasternalis sinistra akibat dilatasi atrium kiri).",
+        perkusi_batas_kanan:
+          "Batas kanan jantung sedikit bergeser ke ICS IV sedikit lateral linea parasternalis dekstra.",
+        auskultasi_aorta_ics2r:
+          "Katup aorta (ICS II parasternal dekstra): S1-S2 reguler, tidak terdengar bising ejeksi maupun regurgitasi.",
+        auskultasi_pulmonal_ics2l:
+          "Katup pulmonal (ICS II parasternal sinistra): komponen P2 terdengar mengeras akibat hipertensi pulmonal sekunder.",
+        auskultasi_trikuspid_ics4l:
+          "Katup trikuspid (ICS IV-V parasternal sinistra): S1-S2 reguler, bising holosistolik (-).",
+        auskultasi_mitral_ics5:
+          "Katup mitral/apeks (terutama posisi miring kiri dengan sungkup/bell stetoskop): S1 mengeras tajam, diikuti S2, bunyi opening snap bernada tinggi, lalu murmur mid-diastolik gemuruh (low-pitched rumbling) terlokalisir di apeks dengan aksentuasi presistolik."
+      },
+      expectedSummary:
+        "Inspeksi: habitus astenikus, dada simetris. Palpasi: iktus kordis di ICS V LMCS teraba tapping disertai thrill diastolik halus dan lifting parasternal kiri ringan. Perkusi: batas kiri ICS V LMCS, pinggang jantung menonjol/mendatar di ICS II-III LPS sinistra (pembesaran atrium kiri). Auskultasi: S1 mengeras di apeks, P2 mengeras di pulmonal, disertai opening snap dan murmur mid-diastolik rumbling terlokalisir di apeks menggunakan bell stetoskop, sesuai Stenosis Mitral reumatik.",
+      vivaQuestion:
+        "Mengapa pada Stenosis Mitral bunyi S1 justru mengeras (tapping apex) dan mengapa bising gemuruhnya harus didengarkan memakai sungkup (bell) stetoskop yang ditempel ringan?",
+      vivaAnswerKey:
+        "Gradien tekanan atrium kiri yang tetap tinggi menahan daun katup mitral terbuka lebar hingga akhir diastol sehingga saat ventrikel berkontraksi katup terbanting menutup dari jarak lebar (S1 keras). Aliran turbulen diastolik melewati katup mitral berkecepatan/gradien rendah sehingga menghasilkan getaran frekuensi rendah yang hanya tertangkap optimal oleh sungkup (bell) tanpa ditekan keras."
+    },
+    {
+      id: "pf-prek-05",
+      stationId: "pf-prekordial",
+      title: "Defek Septum Atrium / ASD Sekundum (Wide Fixed Splitting S2 + Lifting RV)",
+      blindTitle: "Kasus #05: Evaluasi Bising Jantung Insidental pada Mahasiswa 21 Tahun",
+      patientName: "Nn. Nadia Kusuma",
+      age: 21,
+      sex: "Perempuan",
+      dob: "09-04-2004",
+      mrn: "RM-2025-21145",
+      chiefComplaint:
+        "Dikonsulkan karena dokter klinik kampus mendengar bunyi jantung terbelah saat pemeriksaan kesehatan kepanitiaan; pasien hanya merasa sedikit cepat capai saat lari jauh.",
+      vitals: {
+        bp: "112/72 mmHg",
+        hr: "74 x/menit reguler",
+        rr: "16 x/menit",
+        temp: "36,5 C",
+        spo2: "98% udara ruang"
+      },
+      historyBrief:
+        "Tidak pernah biru (sianosis) sejak bayi, tumbuh kembang baik, tidak ada riwayat demam reumatik.",
+      doorInstruction:
+        "Lakukan pemeriksaan fisik prekordial lengkap pada pasien dewasa muda ini, bandingkan bunyi jantung saat inspirasi dan ekspirasi secara teliti, lalu laporkan kepada penguji!",
+      findingsByAction: {
+        inspeksi_prekordial:
+          "Habitus astenikus, dada simetris, tampak pulsasi halus di tepi parasternal kiri bawah.",
+        palpasi_iktus_kordis:
+          "Iktus kordis di ICS V LMCS tenang, namun teraba angkatan di area parasternal kiri bawah (parasternal lifting) akibat beban volume ventrikel kanan.",
+        perkusi_batas_kiri_pinggang:
+          "Batas kiri jantung di ICS V LMCS; pinggang jantung normal di ICS III LPS sinistra.",
+        perkusi_batas_kanan:
+          "Batas kanan jantung bergeser sedikit ke lateral pada ICS IV linea parasternalis dekstra (pembesaran jantung kanan).",
+        auskultasi_aorta_ics2r:
+          "Katup aorta (ICS II parasternal dekstra): S1-S2 reguler, tidak ada bising.",
+        auskultasi_pulmonal_ics2l:
+          "Katup pulmonal (ICS II parasternal sinistra): S2 terbelah lebar dan MENETAP (wide fixed splitting A2-P2) baik saat inspirasi maupun ekspirasi, disertai murmur ejeksi mid-sistolik halus derajat 2/6 akibat derasnya aliran melewati katup pulmonal.",
+        auskultasi_trikuspid_ics4l:
+          "Katup trikuspid (ICS IV-V parasternal sinistra): S1-S2 reguler, tidak terdengar regurgitasi trikuspid bermakna.",
+        auskultasi_mitral_ics5:
+          "Katup mitral/apeks: S1-S2 reguler, murmur (-), S3/S4 gallop (-)."
+      },
+      expectedSummary:
+        "Inspeksi: habitus astenikus, dada simetris. Palpasi: parasternal lifting (+) akibat beban ventrikel kanan. Perkusi: batas kiri normal ICS V LMCS, batas kanan sedikit melebar. Auskultasi: di ICS II parasternal kiri terdengar wide fixed splitting S2 yang menetap saat inspirasi maupun ekspirasi disertai murmur ejeksi aliran mid-sistolik derajat 2/6, sesuai Defek Septum Atrium (ASD).",
+      vivaQuestion:
+        "Mengapa pada Defek Septum Atrium (ASD) muncul bising mid-sistolik di ICS II kiri padahal gradien tekanan antara atrium kiri dan kanan sangat kecil?",
+      vivaAnswerKey:
+        "Bising mid-sistolik pada ASD bukan berasal dari aliran menembus lubang septum atrium itu sendiri, melainkan bising fungsional ejeksi akibat kelebihan volume darah (pirau kiri ke kanan) yang melintasi katup pulmonal normal secara deras."
+    },
+    {
+      id: "pf-prek-06",
+      stationId: "pf-prekordial",
+      title: "Patent Ductus Arteriosus / PDA (Continuous Machinery Murmur Infraklavikula Kiri)",
+      blindTitle: "Kasus #06: Evaluasi Debar Jantung & Nadi Kuat Angkat pada Remaja 19 Tahun",
+      patientName: "Nn. Clara Wijaya",
+      age: 19,
+      sex: "Perempuan",
+      dob: "27-08-2006",
+      mrn: "RM-2025-21179",
+      chiefComplaint:
+        "Merasa dada sering berdebar kuat dan cepat lelah bila naik tangga kampus sejak setahun terakhir.",
+      vitals: {
+        bp: "134/54 mmHg",
+        hr: "82 x/menit reguler (bounding)",
+        rr: "18 x/menit",
+        temp: "36,6 C",
+        spo2: "98% udara ruang"
+      },
+      historyBrief:
+        "Lahir kurang bulan (usia kehamilan 33 minggu) dengan riwayat ibu menderita campak Jerman (rubella) pada trimester pertama kehamilan.",
+      doorInstruction:
+        "Lakukan pemeriksaan fisik prekordial sistematis pada pasien ini serta identifikasi karakter bising jantung khasnya!",
+      findingsByAction: {
+        inspeksi_prekordial:
+          "Habitus astenikus, dada simetris, tampak iktus kordis hiperdinamik di sela iga V sedikit lateral LMCS.",
+        palpasi_iktus_kordis:
+          "Iktus kordis teraba kuat angkat (heaving hiperdinamik) di ICS V 1 cm lateral LMCS; teraba thrill kontinu halus di sela iga I-II bawah klavikula kiri.",
+        palpasi_karotis_banding:
+          "Pulsasi arteri karotis teraba kuat dan cepat naik-turun (bounding pulse / pulsus celer) sesuai tekanan nadi lebar 80 mmHg.",
+        perkusi_batas_kiri_pinggang:
+          "Batas kiri jantung sedikit melebar ke ICS V 1 cm lateral LMCS (beban volume jantung kiri).",
+        perkusi_batas_kanan:
+          "Batas kanan jantung normal di ICS IV linea parasternalis dekstra.",
+        auskultasi_aorta_ics2r:
+          "Katup aorta (ICS II parasternal dekstra): terdengar penjalaran lemah bising dari sisi kiri atas.",
+        auskultasi_pulmonal_ics2l:
+          "Katup pulmonal & infraklavikula kiri (ICS I-II parasternal sinistra): terdengar continuous machinery murmur (bising Gibson) derajat 4/6 yang mulai sesudah S1, memuncak menyelimuti bunyi S2, dan berlanjut sepanjang diastol.",
+        auskultasi_trikuspid_ics4l:
+          "Katup trikuspid (ICS IV-V parasternal sinistra): S1-S2 reguler, tidak mengeras saat inspirasi.",
+        auskultasi_mitral_ics5:
+          "Katup mitral/apeks: S1-S2 reguler hiperdinamik, tidak ada bising lokal apeks, gallop (-)."
+      },
+      expectedSummary:
+        "Inspeksi & Palpasi: habitus astenikus, iktus hiperdinamik di ICS V sedikit lateral LMCS, thrill di bawah klavikula kiri (+), nadi karotis bounding (pulsus celer) dengan tekanan nadi lebar. Perkusi: batas kiri sedikit melebar. Auskultasi: di ICS I-II parasternal kiri / infraklavikula kiri terdengar continuous machinery murmur yang memuncak membungkus S2 sepanjang sistol hingga diastol, sesuai Patent Ductus Arteriosus (PDA).",
+      vivaQuestion:
+        "Mengapa bising pada Patent Ductus Arteriosus (PDA) terdengar kontinu menembus bunyi S2?",
+      vivaAnswerKey:
+        "Karena duktus arteriosus menghubungkan aorta ke arteri pulmonalis secara langsung, di mana tekanan aorta selalu lebih tinggi daripada tekanan arteri pulmonalis baik saat sistol maupun diastol, sehingga pirau darah mengalir terus-menerus melewati S2 tanpa henti."
     }
   ]
 };

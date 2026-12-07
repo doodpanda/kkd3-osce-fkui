@@ -186,15 +186,36 @@ function findInitialHandwashStepNumber(station: StationDefinition): number | nul
  * - Multiple glove actions in the same row are OR-alternatives (1 slot).
  * - Other distinct actions in `satisfiedByActions` are required sub-steps (AND-slots).
  */
+const OPTIONAL_MICRO_ACTION_IDS = new Set([
+  "izin_pendamping_perawat",
+  "siapkan_alat_rt",
+  "siapkan_alat_ngt",
+  "cek_alat_agd",
+  "oles_jeli_tepi_anus",
+  "pasang_handuk_dada",
+  "ukur_ulang_nex",
+  "tutup_sambung_ujung_ngt",
+  "pasang_iv_monitor",
+  "sedasi_dan_sellick",
+  "cek_pengembunan_ett",
+  "uji_anestesi_pinset",
+  "rapikan_pakaian_pasien",
+  "rapikan_iluminator",
+  "cek_formulir_permintaan"
+]);
+
 export function getTilikActionSlots(
   station: StationDefinition,
   tilik: ConciseTilikItem
 ): string[][] {
-  const actionIds = (tilik.satisfiedByActions || []).filter((id) => {
+  const rawActionIds = (tilik.satisfiedByActions || []).filter((id) => {
     const act = station.availableActions.find((a) => a.id === id);
     return act ? !act.isTrapAction : true;
   });
-  if (actionIds.length === 0) return [];
+  if (rawActionIds.length === 0) return [];
+
+  const coreIds = rawActionIds.filter((id) => !OPTIONAL_MICRO_ACTION_IDS.has(id));
+  const actionIds = coreIds.length > 0 ? coreIds : rawActionIds;
 
   const positionGroup: string[] = [];
   const gloveGroup: string[] = [];

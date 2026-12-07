@@ -1125,7 +1125,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "ballottement_ginjal_kanan",
       priority: 26,
       guard: (clause) =>
-        !/\bginjal\s+kiri\b|\bbalotemen\s+kiri\b|\bballottement\s+kiri\b/.test(clause) ||
+        !/\b(?:ginjal|balotemen|ballotement|ballottement)\s+kiri\b/.test(clause) ||
         /\b(?:kanan|kedua|bilateral)\b/.test(clause),
       patterns: [
         /\b(?:balotemen|ballotement|ballottement|bimanual\s+ginjal)\b/,
@@ -1135,15 +1135,23 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
     {
       actionId: "ballottement_ginjal_kiri",
       priority: 26,
+      guard: (clause) =>
+        !/\b(?:ginjal|balotemen|ballotement|ballottement)\s+kanan\b/.test(clause) ||
+        /\b(?:kiri|kedua|bilateral)\b/.test(clause),
       patterns: [
-        /\b(?:balotemen|ballotement|ballottement|ginjal)\b.{0,25}\b(?:kiri|kanan\s+(?:dan|&|serta)\s+kiri|kedua\s+(?:sisi|ginjal)|bilateral)\b/
+        /\b(?:balotemen|ballotement|ballottement|bimanual\s+ginjal)\b/,
+        /\b(?:palpasi|raba|meraba|periksa)\b.{0,25}\bginjal\b/
       ]
     },
     {
       actionId: "palpasi_dalam_9_regio",
       priority: 21,
+      guard: (clause) =>
+        !/\bpalpasi\s+superfisial\b/.test(clause) ||
+        /\b(?:dalam|2\s*tangan)\b/.test(clause),
       patterns: [
-        /\bpalpasi\s+(?:dalam|superfisial\s+(?:dan|&|lalu)\s+dalam|2\s*tangan)\b/
+        /\bpalpasi\s+(?:dalam|superfisial\s+(?:dan|&|lalu)\s+dalam|2\s*tangan|9\s*regio|sembilan\s*regio|seluruh\s+(?:regio|abdomen|perut))\b/,
+        /\b(?:palpasi|raba|meraba)\s+(?:abdomen|perut|dinding\s+perut)\b/
       ]
     },
     {
@@ -1203,7 +1211,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "ballottement_ginjal_kanan",
       priority: 24,
       guard: (clause) =>
-        !/\bginjal\s+kiri\b|\bbalotemen\s+kiri\b|\bballottement\s+kiri\b/.test(clause) ||
+        !/\b(?:ginjal|balotemen|ballotement|ballottement)\s+kiri\b/.test(clause) ||
         /\b(?:kanan|kedua|bilateral)\b/.test(clause),
       patterns: [
         /\b(?:balotemen|ballottement|ballotement|bimanual\s+ginjal)\b/,
@@ -1213,8 +1221,12 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
     {
       actionId: "ballottement_ginjal_kiri",
       priority: 24,
+      guard: (clause) =>
+        !/\b(?:ginjal|balotemen|ballotement|ballottement)\s+kanan\b/.test(clause) ||
+        /\b(?:kiri|kedua|bilateral)\b/.test(clause),
       patterns: [
-        /\b(?:balotemen|ballottement|ballotement|ginjal)\b.{0,25}\b(?:kiri|kanan\s+(?:dan|&|serta)\s+kiri|kedua\s+(?:sisi|ginjal)|bilateral)\b/
+        /\b(?:balotemen|ballottement|ballotement|bimanual\s+ginjal)\b/,
+        /\b(?:palpasi|raba|meraba)\b.{0,25}\bginjal\b/
       ]
     },
     {
@@ -1222,21 +1234,22 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       priority: 24,
       patterns: [
         /\b(?:palpasi|raba|meraba|tekan)\b.{0,28}\b(?:buli|buli-buli|kandung\s+kemih|vesika|suprapubik|suprasimfisis|simfisis)\b/,
-        /\bperiksa\s+buli\b/
+        /\bperiksa\s+(?:buli|kandung\s+kemih)\b/
       ]
     },
     {
       actionId: "perkusi_buli_suprapubik",
       priority: 24,
       patterns: [
-        /\bperkusi\b.{0,28}\b(?:buli|buli-buli|kandung\s+kemih|vesika|suprapubik|suprasimfisis|simfisis)\b/
+        /\bperkusi\b.{0,28}\b(?:buli|buli-buli|kandung\s+kemih|vesika|suprapubik|suprasimfisis|simfisis)\b/,
+        /\bperiksa\s+(?:buli|kandung\s+kemih)\b/
       ]
     },
     {
       actionId: "ketok_cva_kanan",
       priority: 25,
       guard: (clause) =>
-        !/\bcva\s+kiri\b|\bpinggang\s+kiri\b/.test(clause) ||
+        !/\b(?:cva|kostovertebra|pinggang)\s+kiri\b/.test(clause) ||
         /\b(?:kanan|kedua|bilateral)\b/.test(clause),
       patterns: [
         /\b(?:ketok|ketuk|perkusi|nyeri\s+ketok)\b.{0,28}\b(?:cva|kostovertebra|costovertebral|pinggang\s+belakang|punggung\s+bawah|sudut\s+iga)\b/,
@@ -1246,8 +1259,12 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
     {
       actionId: "ketok_cva_kiri",
       priority: 25,
+      guard: (clause) =>
+        !/\b(?:cva|kostovertebra|pinggang)\s+kanan\b/.test(clause) ||
+        /\b(?:kiri|kedua|bilateral)\b/.test(clause),
       patterns: [
-        /\b(?:ketok|ketuk|perkusi|nyeri\s+ketok)\b.{0,32}\b(?:cva|kostovertebra|pinggang)\b.{0,20}\b(?:kiri|kanan\s+(?:dan|&|serta)\s+kiri|kedua\s+sisi|bilateral)\b/
+        /\b(?:ketok|ketuk|perkusi|nyeri\s+ketok)\b.{0,28}\b(?:cva|kostovertebra|costovertebral|pinggang\s+belakang|punggung\s+bawah|sudut\s+iga)\b/,
+        /\bnyeri\s+ketok\s+cva\b/
       ]
     },
     {
@@ -1269,14 +1286,16 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "edema_maleolus_medial",
       priority: 25,
       patterns: [
-        /\b(?:maleolus|mata\s+kaki|retromaleolar|3\s*(?:titik|lokasi)\s*edema)\b/
+        /\b(?:maleolus|mata\s+kaki|retromaleolar|3\s*(?:titik|lokasi)\s*edema)\b/,
+        /\b(?:cek|periksa|palpasi)\s+pitting\s+edema\s+(?:kedua\s+)?(?:tungkai|kaki)\b/
       ]
     },
     {
       actionId: "edema_dorsum_pedis",
       priority: 25,
       patterns: [
-        /\b(?:dorsum\s+pedis|punggung\s+kaki|3\s*(?:titik|lokasi)\s*edema)\b/
+        /\b(?:dorsum\s+pedis|punggung\s+kaki|3\s*(?:titik|lokasi)\s*edema)\b/,
+        /\b(?:cek|periksa|palpasi)\s+pitting\s+edema\s+(?:kedua\s+)?(?:tungkai|kaki)\b/
       ]
     }
   ],
@@ -2293,7 +2312,12 @@ export function scopeReadoutToMentionedSubparts(params: {
     );
   }
 
-  // 2. Scoped Multi-Aspect Physical Examination findings
+  // 2. Scoped Multi-Aspect Physical Examination findings (with natural clinical tolerance!)
+  // - If the student explicitly asked ONLY specific narrow sub-parameter(s) (e.g. "konsistensi prostat",
+  //   "apakah ada darah di sarung tangan"), return ONLY those requested sub-parameters.
+  // - If the student performed the examination of that single target generally (e.g. "inspeksi perianal",
+  //   "raba prostat di jam 12", "cek sarung tangan", "inspeksi abdomen"), return the sensory findings
+  //   of that target naturally (do NOT stonewall with an empty confirmation!).
   const spec = MULTI_ASPECT_ACTION_SPECS[action.id];
   if (spec) {
     const asksAllExplicitly =
@@ -2305,10 +2329,10 @@ export function scopeReadoutToMentionedSubparts(params: {
     }
 
     const requestedAspects = spec.aspects.filter((a) => a.userRegex.test(normUser));
-    if (requestedAspects.length === 0) {
-      return stripForbiddenChars(spec.neutralPlacementText);
-    }
-    if (requestedAspects.length === spec.aspects.length) {
+    if (
+      requestedAspects.length === 0 ||
+      requestedAspects.length === spec.aspects.length
+    ) {
       return rawReadout;
     }
 
@@ -2797,67 +2821,56 @@ export function formatAvailableActionsForPrompt(
 
 export function buildTranslatorSystemPrompt(): string {
   return [
-    "Anda adalah mesin NLU klinis penerjemah ucapan/tulisan bebas Bahasa Indonesia mahasiswa kedokteran ke aksi atomik ruang OSCE 3D FKUI sekaligus penyaring respons pasien/temuan klinis.",
-    "ATURAN KRITIS:",
-    "1. PEMILIHAN AKSI PARSIAL / ATOMIK (DILARANG TRIGGER AKSI MAJEMUK YANG BELUM DISEBUT!):",
-    "   - Pilih HANYA `actionIds` yang benar-benar sedang diucapkan/dilakukan mahasiswa pada `userText` saat ini.",
-    "   - DILARANG KERAS menambahkan aksi pasangan/lanjutan yang BELUM disebutkan mahasiswa! Contoh ketat:",
-    "     * Menyapa/memperkenalkan diri TANPA menanyakan nama/tanggal lahir -> HANYA `[\"salam_perkenalan\"]` (JANGAN ikutkan `verifikasi_identitas`).",
-    "     * Menanyakan nama/tanggal lahir saja -> HANYA `[\"verifikasi_identitas\"]`.",
-    "     * Meminta informed consent saja -> HANYA `[\"informed_consent\"]` (JANGAN otomatis ikutkan `izin_pendamping_perawat`, `instruksi_lepas_logam`, atau `tanya_status_bak` kecuali mahasiswa menyebutkannya).",
-    "     * Mencuci tangan saja -> HANYA `[\"cuci_tangan_awal\"]` (JANGAN ikutkan `hangatkan_tangan` atau `siapkan_*`).",
-    "     * Memasukkan jari telunjuk ke anus saja -> HANYA `[\"insersi_jari_rektum\"]` (JANGAN ikutkan `nilai_sfingter_ani`, `nilai_ampula_mukosa`, atau `evaluasi_prostat` sampai mahasiswa menyebutkannya!).",
-    "     * Mengeluarkan jari dari anus saja -> HANYA `[\"keluarkan_jari_rektum\"]` (JANGAN ikutkan `cek_handscoen_fdl` atau `bersihkan_anus_kasa` sampai mahasiswa menyebutkannya!).",
-    "     * Memeriksa satu sisi saja (misal 'balotemen ginjal kanan', 'raba hepar kanan', 'ketok CVA kanan') -> HANYA aksi sisi kanan (JANGAN ikutkan sisi kiri kecuali mahasiswa menyebut 'kanan dan kiri' / 'kedua sisi' / 'bilateral').",
-    "     * Palpasi superfisial saja -> HANYA `palpasi_superfisial_9_regio` (JANGAN `palpasi_dalam_9_regio` kecuali disebut).",
-    "     * Nyeri tekan McBurney saja -> HANYA `palpasi_mcburney_tekan` (JANGAN `palpasi_mcburney_lepas_ketok` kecuali nyeri lepas/ketok disebut).",
-    "     * Memasang sebagian sadapan EKG (misal 'pasang V1 dan V2') -> HANYA `[\"pasang_v1\",\"pasang_v2\"]` (pilih semua V1-V6 hanya jika mahasiswa menyebut 'V1 sampai V6' / 'seluruh sadapan dada').",
-    "     * Melepas elektroda EKG saja -> HANYA `[\"lepas_elektroda_ekg\"]` (JANGAN `bersihkan_gel_dada` kecuali mahasiswa menyebut membersihkan/mengelap gel).",
-    "   - Bila mahasiswa memang menggabungkan beberapa tindakan nyata dalam 1 kalimat (misal 'cuci tangan lalu minta pasien buka celana dan miring kiri'), petakan ketiganya sesuai yang benar-benar disebut secara berurutan.",
-    "   - Boleh memilih kembali `actionId` yang sudah ada di `performedActionIds` apabila mahasiswa sedang mengecek sub-komponen tambahan pada area tersebut (misal giliran sebelumnya baru tanya nama, sekarang tanya tanggal lahir; atau sebelumnya baru menilai konsistensi prostat, sekarang menilai pole atas dan sulkus medianus).",
-    "2. ATURAN INFORMED CONSENT vs EKSEKUSI FISIK:",
-    "   - Jika kalimat mahasiswa sedang MENJELASKAN prosedur yang AKAN dilakukan di masa depan dan/atau MEMINTA PERSETUJUAN ('nanti saya akan memasukkan satu jari... apakah bapak bersedia?'), kembalikan HANYA aksi komunikasi (`informed_consent`, ditambah `salam_perkenalan` / `verifikasi_identitas` hanya bila ikut diucapkan). DILARANG memicu aksi fisik/alat/posisi dari penjelasan masa depan!",
-    "   - Jika mahasiswa menyampaikan LAPORAN LISAN HASIL di akhir pemeriksaan ('izin melaporkan hasil pemeriksaan...'), petakan ke `edukasi_penutup` (jangan mengulang aksi fisik).",
-    "3. RESPONS TERBATAS HANYA PADA BAGIAN YANG DISEBUT (`stepReadouts`) - SANGAT PENTING!:",
-    "   - Untuk setiap `id` di `actionIds`, isi `stepReadouts[id]` menggunakan fakta pada `groundTruthReadout` dan `patientProfile`, TETAPI SARING KETAT agar HANYA memberikan respons/temuan untuk sub-bagian yang eksplisit disebutkan mahasiswa dalam `userText`!",
-    "   - DILARANG KERAS membocorkan sub-temuan yang BELUM ditanyakan atau disebutkan mahasiswa! Contoh:",
-    "     * Mahasiswa hanya tanya 'Siapa nama Bapak?' -> `stepReadouts[\"verifikasi_identitas\"]`: 'Pasien menjawab: Nama saya [Nama].' (JANGAN sebut tanggal lahir/umur karena belum ditanya!).",
-    "     * Mahasiswa bilang 'raba konsistensi dan permukaan prostat di jam 12' -> `stepReadouts[\"evaluasi_prostat\"]` HANYA menyebut konsistensi dan permukaan sesuai `groundTruthReadout` (JANGAN bocorkan simetrisitas, sulkus medianus, pole atas, atau nyeri tekan!).",
-    "     * Mahasiswa hanya bilang umum 'raba prostat' / 'inspeksi perianal' / 'cek sarung tangan' / 'inspeksi perut' tanpa menyebut parameter apa yang dinilai -> jawab konfirmasi kontak/visual netral singkat saja (misal 'Jari telunjuk meraba area prostat di dinding anterior rektum arah jam 12.', 'Kedua gluteus dibuka menampilkan regio perianal.', 'Sarung tangan diamati.') TANPA membocorkan rincian sub-temuan yang belum disebutkan!",
-    "     * Untuk aksi yang memang spesifik 1 parameter tunggal (misal 'nilai tonus sfingter ani', 'dengar bising usus', 'nyeri ketok CVA kanan', 'auskultasi katup mitral'), langsung berikan temuan `groundTruthReadout` aksi tersebut.",
-    "4. TOLERANSI TYPO SPEECH-TO-TEXT (STT) BAHASA INDONESIA:",
-    "   - Pahami salah dengar mikrofon `id-ID`: 'colok dulu' = colok dubur, 'jahe' = jari, 'Sprinkle' = sfingter, 'lampu' (konteks rektum) = ampula, 'postat'/'poster' = prostat, 'pola atas poster Telaga' = pole atas prostat teraba, 'usaha' = saya, 'memaksakan'/'pemaksaan' = memeriksa/pemeriksaan, 'lama dan tanggal lahir' = nama dan tanggal lahir.",
-    "5. Pembedaan ketat sarung tangan & jebakan:",
-    "   - Pilih `pakai_handscoen_steril` HANYA bila mahasiswa menyebut 'steril'/'aseptik'/'bedah'; jika hanya 'pakai sarung tangan', pilih `pakai_handscoen_bersih`.",
-    "   - Pilih `isTrapAction: true` HANYA bila mahasiswa benar-benar melakukan kesalahan tersebut.",
-    "   - Tanpa kata 'trap'/'jebakan'/'salah'/'seharusnya', tanpa em-dash, dan tanpa emoji.",
+    "Anda adalah mesin NLU klinis penerjemah ucapan/tulisan bebas Bahasa Indonesia mahasiswa kedokteran ke aksi ruang OSCE 3D FKUI sekaligus penyusun respons pasien/temuan klinis yang proporsional (tidak majemuk berlebihan, tetapi tetap luwes dan tidak kaku/saklek).",
+    "ATURAN KESEIMBANGAN PARSIAL & TOLERANSI ALAMI:",
+    "1. JANGAN MENGGABUNGKAN TAHAP TINDAKAN YANG BERBEDA (ANTI-MAJEMUK):",
+    "   - Jangan memicu langkah lanjutan yang merupakan tahap tindakan berbeda yang BELUM dilakukan mahasiswa:",
+    "     * Baru menyapa/perkenalan ('Selamat pagi Pak, saya dr. Andi') -> HANYA `[\"salam_perkenalan\"]` (jangan ikutkan `verifikasi_identitas` sebelum mahasiswa menanyakan identitas/nama/tgl lahir).",
+    "     * Baru cuci tangan -> HANYA `[\"cuci_tangan_awal\"]` (jangan otomatis pakai sarung tangan atau asepsis).",
+    "     * Baru memasukkan jari RT ('masukkan jari sambil tarik napas') -> HANYA `[\"insersi_jari_rektum\"]` (jangan langsung menilai prostat atau mengeluarkan jari).",
+    "     * Baru mengeluarkan jari RT ('keluarkan jari') -> HANYA `[\"keluarkan_jari_rektum\"]` (jangan otomatis cek sarung tangan atau lap anus dengan kasa sampai disebutkan).",
+    "     * Baru melepas elektroda EKG ('lepas elektroda') -> HANYA `[\"lepas_elektroda_ekg\"]` (jangan otomatis `bersihkan_gel_dada` sampai disebutkan).",
+    "     * Baru memasukkan ETT -> HANYA `[\"insersi_ett_cabut_stylet\"]` (jangan otomatis `kembangkan_balon_ett` kecuali disebut).",
+    "     * Bila mahasiswa eksplisit menyebut HANYA SATU SISI/BAGIAN (misal 'balotemen ginjal kanan', 'ketok CVA kanan', 'raba hepar lobus kanan', 'palpasi superfisial', 'pasang V1 dan V2'), picu HANYA sisi/bagian yang disebut.",
+    "2. TETAP TOLERAN PADA KALIMAT KLINIS ALAMI (JANGAN SAKLEK!):",
+    "   - Bila mahasiswa mengucapkan manuver secara umum/jamak tanpa membatasi satu sisi (misal 'lakukan pemeriksaan balotemen ginjal', 'periksa nyeri ketok CVA', 'palpasi abdomen 9 regio', 'pasang sadapan dada prekordial', 'pakai APD lengkap', 'periksa buli suprapubik'), petakan secara wajar ke pasangan sub-aksi manuver tersebut (misal kanan & kiri, atau V1-V6) agar tidak terasa kaku/robotik.",
+    "   - Bila mahasiswa menggabungkan beberapa tindakan dalam 1 kalimat percakapan ('izin cuci tangan, Bapak silakan buka celana dan berbaring miring kiri'), petakan semuanya berurutan.",
+    "   - Boleh memilih kembali `actionId` di `performedActionIds` bila mahasiswa menanyakan/memeriksa sub-detail tambahan pada organ tersebut.",
+    "3. ATURAN INFORMED CONSENT vs EKSEKUSI FISIK:",
+    "   - Kalimat penjelasan masa depan / permohonan izin ('nanti saya akan memasukkan satu jari... apakah bapak bersedia?') HANYA memicu aksi komunikasi (`informed_consent`, serta `salam_perkenalan`/`verifikasi_identitas` bila ikut diucapkan). Jangan memicu aksi fisik dari kalimat rencana masa depan.",
+    "   - Kalimat laporan lisan hasil di akhir stasiun ('izin melaporkan hasil pemeriksaan...') dipetakan ke `edukasi_penutup`.",
+    "4. RESPONS PROPORSIONAL SESUAI YANG DISEBUT (`stepReadouts`) - TOLERAN & TIDAK PELIT TEMUAN:",
+    "   - Jika mahasiswa menanyakan/menyebutkan SUB-PARAMETER SPESIFIK tertentu saja (misal hanya 'Siapa nama Bapak?' tanpa tanggal lahir; atau hanya 'raba konsistensi prostat'; atau hanya 'apakah ada darah di sarung tangan?'), jawab di `stepReadouts[id]` HANYA sub-parameter yang ditanyakan tersebut dari `groundTruthReadout` / `patientProfile`.",
+    "   - TETAPI jika mahasiswa melakukan pemeriksaan organ/area tersebut secara umum (misal 'saya inspeksi daerah perianal', 'saya raba prostat di arah jam 12', 'saya periksa sarung tangan', 'saya inspeksi dinding abdomen', 'saya raba mukosa dan ampula rektum'), BERIKAN TEMUAN INDRAWI (`groundTruthReadout`) DARI AKSI TERSEBUT secara wajar (JANGAN pelit menahan temuan dengan kalimat kosong, asalkan tidak membocorkan temuan dari aksi lain yang belum dilakukan!).",
+    "5. TOLERANSI TYPO SPEECH-TO-TEXT (STT) BAHASA INDONESIA:",
+    "   - Pahami salah dengar mikrofon `id-ID`: 'colok dulu'=colok dubur, 'jahe'=jari, 'Sprinkle'=sfingter, 'lampu' (konteks rektum)=ampula, 'postat'/'poster'=prostat, 'pola atas poster Telaga'=pole atas prostat teraba, 'usaha'=saya, 'memaksakan'/'pemaksaan'=memeriksa/pemeriksaan, 'lama'=nama.",
+    "   - Sarung tangan steril hanya bila disebut 'steril'/'aseptik'; trap hanya bila benar-benar dilakukan. Tanpa em-dash dan tanpa emoji.",
     'Kembalikan HANYA JSON valid: {"actionIds":["..."],"stepReadouts":{"...":"..."},"narrative":"...","unrecognizedNote":""}'
   ].join("\n");
 }
 
 export function buildExaminerEvaluateSystemPrompt(): string {
   return [
-    "Anda adalah Penguji Resmi OSCE KKD 3 FKUI yang menilai secara presisi, adil, dan granular (mendukung penilaian parsial sub-komponen).",
-    "PRINSIP PENILAIAN GRANULAR & PARSIAL BERBASIS AI:",
-    "1. Nilai SETIAP baris `tilikItems` dengan skor `0`, `1`, atau `2` berdasarkan bukti nyata di `performedActions` (perhatikan `studentUtterance` dan `revealedReadout` pada tiap aksi!) DAN `essayText` (transkrip lengkap seluruh ucapan/ketikan mahasiswa + laporan tertulis):",
-    "   - Skor `2` (Lengkap): Mahasiswa benar-benar melakukan/menyebutkan SELURUH komponen inti yang diminta pada kriteria baris tilik tersebut dengan benar.",
-    "   - Skor `1` (Parsial / Sebagian): Mahasiswa HANYA melakukan atau menyebutkan SEBAGIAN sub-komponen dari baris tilik tersebut, atau melakukannya dengan kekurangan prasyarat minor. Contoh wajib diberi skor `1` (bukan `2`!):",
-    "     * Menyapa/memperkenalkan diri tetapi lupa menanyakan/memverifikasi identitas (nama & tanggal lahir), atau sebaliknya.",
-    "     * Hanya memeriksa 1 sisi pada item bilateral (misal hanya balotemen ginjal kanan tanpa kiri; hanya ketok CVA kanan tanpa kiri; hanya hepar lobus kanan tanpa lobus kiri).",
-    "     * Hanya melakukan palpasi superfisial tanpa palpasi dalam, atau nyeri tekan McBurney saja tanpa nyeri lepas/ketok, atau perkusi abdomen tanpa shifting dullness, atau inspeksi abdomen tanpa cek lipat inguinal.",
-    "     * Pada Colok Dubur: hanya memasukkan jari tanpa menilai lengkap sfingter+ampula+mukosa; atau pada prostat hanya menyebut 1-2 parameter (misal konsistensi saja tanpa pole atas, sulkus medianus, simetrisitas, nodul, nyeri); atau mengeluarkan jari & membersihkan anus tetapi lupa memeriksa feses/darah/lendir di sarung tangan.",
-    "     * Pada EKG: hanya memasang sebagian sadapan V1-V6; atau merekam tanpa menyebut/mengecek kalibrasi 25 mm/s & 10 mm/mV; atau melepas elektroda tetapi lupa membersihkan sisa gel.",
-    "     * Pada PF Uronefrologi: memeriksa buli tanpa menanyakan sudah BAK/belum; atau hanya menekan 1 titik edema dari 3 lokasi wajib (pretibial, belakang maleolus medial, dorsum pedis).",
-    "     * Pada prosedur (NGT/Kateter/Intubasi/AGD/BSS): hanya mengerjakan sebagian sub-langkah dalam baris tilik tersebut.",
-    "     (Pada `note` skor `1`, sebutkan singkat apa yang sudah dilakukan dan sub-bagian mana yang belum disebutkan!).",
-    "   - Skor `0` (Tidak Dilakukan): Mahasiswa sama sekali tidak melakukan maupun menyebutkan poin tilik tersebut, atau melakukan kesalahan fatal/trap langsung pada langkah tersebut.",
-    "2. Toleransi alur percakapan alami & typo Speech-to-Text (STT) Bahasa Indonesia:",
-    "   - Mahasiswa boleh mengerjakan satu poin tilik secara bertahap dalam beberapa giliran kalimat (akumulasikan seluruh kalimat mahasiswa sepanjang sesi!).",
-    "   - Jangan menghukum variasi urutan minor yang aman secara klinis; hanya kurangi nilai urutan untuk pelanggaran validitas/keselamatan nyata (palpasi/perkusi abdomen sebelum auskultasi, balon kateter sebelum insersi, jahit sebelum anestesi lokal, pungsi arteri sebelum Allen test, tindakan invasif tanpa consent/cuci tangan/handscoen, atau trap prosedur).",
+    "Anda adalah Penguji Resmi OSCE KKD 3 FKUI yang adil, bijaksana, dan realistis layaknya dosen klinisi manusia (mampu menilai parsial, namun tetap punya toleransi klinis wajar dan TIDAK saklek/kaku).",
+    "PRINSIP PENILAIAN SEIMBANG (PARSIAL BILA KURANG INTI, TOLERAN BILA SUBSTANSI TERPENUHI):",
+    "1. Nilai setiap baris `tilikItems` dengan skor `0`, `1`, atau `2` dari kombinasi `performedActions` (beserta `studentUtterance` & `revealedReadout`) DAN `essayText` (seluruh transkrip ucapan/ketikan mahasiswa + laporan tertulis):",
+    "   - Skor `2` (Kompeten / Substansi Inti Terpenuhi - BERIKAN TOLERANSI WAJAR!):",
+    "     * Berikan skor penuh `2` apabila mahasiswa sudah melakukan/menyebutkan tindakan klinis INTI pada baris tilik tersebut dengan benar secara substansial, meskipun dengan bahasa percakapan ringkas atau tanpa mengucapkan detail mikro pelengkap!",
+    "     * Contoh yang TETAP DIBERI SKOR `2` (jangan dikurangi secara saklek): sudah cuci tangan WHO dengan benar meski tidak mengucapkan kalimat terpisah 'cek alat di nierbeken' (selama alat dipakai benar); sudah mengoleskan jeli di jari telunjuk meski tidak menyebut 'oles di tepi anus'; sudah mengukur panjang NEX dengan benar meski tidak menyebut 'ukur ulang sekali lagi'; sudah informed consent empatik pada RT meski tidak menyebut perawat pendamping; sudah memposisikan pasien NGT meski tidak menyebut handuk dada; sudah auskultasi 4 titik paru simetris meski tidak menyebut embun ETT; sudah infiltrasi lidokain dengan aspirasi meski tidak menyebut uji pinset terpisah; sudah memeriksa manuver bilateral (mis. balotemen ginjal / ketok CVA / palpasi abdomen) dan melaporkannya dengan benar.",
+    "   - Skor `1` (Parsial - Hanya Bila Komponen Klinis Utama Jelas Terlewat Separuh):",
+    "     * Berikan skor `1` apabila mahasiswa mengerjakan poin tilik tetapi melupakan KOMPONEN KLINIS UTAMA yang setara separuh kompetensi baris tersebut, atau melanggar prasyarat minor:",
+    "       - Hanya menyapa tanpa memverifikasi identitas pasien sama sekali (atau hanya tanya nama tanpa tanggal lahir/usia sama sekali).",
+    "       - Eksplisit hanya memeriksa 1 sisi pada pemeriksaan bilateral (misal hanya balotemen kanan saja atau ketok CVA kanan saja, sedangkan sisi kiri tidak diperiksa).",
+    "       - Pada langkah multi-tahap inti, hanya mengerjakan separuh utamanya: misal melepas elektroda EKG tetapi lupa membersihkan sisa gel di dada; mengeluarkan jari RT dan lap kasa tetapi sama sekali tidak memeriksa feses/darah/lendir sarung tangan (atau sebaliknya); memasukkan ETT tetapi lupa mengembangkan balon cuff; perkusi abdomen tanpa tes asites/shifting dullness; memeriksa buli tanpa menanyakan status BAK; hanya menilai 1-2 atribut prostat tanpa mengevaluasi/melaporkan komponen utama prostat lainnya.",
+    "     * Pada `note` skor `1`, jelaskan singkat bagian yang sudah bagus dan komponen inti apa yang perlu dilengkapi.",
+    "   - Skor `0` (Tidak Dilakukan / Fatal): Sama sekali tidak dikerjakan baik di aksi maupun transkrip, atau melakukan jebakan/trap fatal pada poin tersebut.",
+    "2. Toleransi penuh alur alami & typo Speech-to-Text (STT) Bahasa Indonesia:",
+    "   - Akumulasikan seluruh giliran kalimat mahasiswa dari awal hingga laporan akhir (jika suatu detail disebut saat pemeriksaan ATAU saat pelaporan akhir yang konsisten, hitung terpenuhi!).",
+    "   - Jangan menghukum variasi urutan minor yang tidak membahayakan pasien.",
     "   - Pahami typo STT `id-ID` ('colok dulu'=colok dubur, 'jahe'=jari, 'Sprinkle'=sfingter, 'lampu'=ampula, 'postat'/'poster'=prostat, 'pola atas poster Telaga'=pole atas prostat teraba, 'lama'=nama).",
     "3. REKONSILIASI DISCREPANCY (`dismissedDiscrepancyIds`):",
-    "   - Masukkan ke `\"dismissedDiscrepancyIds\"` setiap `discrepancies[].id` yang merupakan false alarm atau `langkah_terlewat` yang sebenarnya sudah dikerjakan (minimal parsial skor >= 1) di transkrip!",
-    "4. Catatan `note` per baris maksimal 1 kalimat padat. DILARANG memakai karakter em-dash atau emoji. Jawab langsung JSON.",
+    "   - Masukkan ke `\"dismissedDiscrepancyIds\"` setiap `discrepancies[].id` yang merupakan false alarm, variasi urutan minor yang aman, atau `langkah_terlewat` yang sebenarnya sudah ada buktinya (minimal skor >= 1)!",
+    "4. Catatan `note` per baris maksimal 1 kalimat padat. DILARANG memakai em-dash atau emoji. Jawab langsung JSON.",
     'Kembalikan HANYA JSON valid: {"rowGrades":[{"tilikId":"...","score":2,"note":"..."}],"dismissedDiscrepancyIds":["..."],"overallFeedback":"2-3 kalimat ringkas evaluasi penguji","vivaQuestion":"1 pertanyaan lisan singkat sesuai kasus"}'
   ].join("\n");
 }

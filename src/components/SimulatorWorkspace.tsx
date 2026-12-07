@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ActionCategory,
   ClinicalCaseScenario,
+  ConciseTilikItem,
   OsceRoomState,
   PerformedActionRecord,
   SilentDiscrepancy,
@@ -38,15 +38,22 @@ import {
   DISCREPANCY_CATEGORY_LABELS,
   getGuidedStepRecommendation,
   getTilikCompletionStatus,
-  GLOVE_LABELS,
   gradeStationDeterministic,
   gradeStationWithAi,
   POSITION_LABELS,
   VivaTurn
 } from "@/lib/osce-engine";
+import { translateFreeTextLocally } from "@/lib/local-action-nlu";
+import { translateActionDirectBrowser } from "@/lib/nebius-browser-fallback";
 import { OsceAnatomyStage } from "@/components/anatomy/OsceAnatomyStage";
 import { RadiologyWorkbench } from "@/components/stations/RadiologyWorkbench";
 import { PrescriptionPad } from "@/components/stations/PrescriptionPad";
+import {
+  ConsoleExecutedStep,
+  ConsoleLogEntry,
+  FreeTextActionConsole,
+  PlaybackQueueStatus
+} from "@/components/FreeTextActionConsole";
 
 type StationPhase = "door" | "active" | "debrief";
 type RadOrganFilter = "all" | "toraks" | "muskuloskeletal" | "abdomen_urologi";
@@ -57,45 +64,151 @@ export interface SimulatorWorkspaceProps {
   initialCaseId?: string;
 }
 
-interface RoomZoneSpec {
-  id: string;
-  title: string;
-  categories: ActionCategory[];
-}
+const STEP_ANIMATION_DELAY_MS = 800;
+const FINAL_STEP_SETTLE_MS = 420;
 
-const OSCE_ROOM_ZONES: RoomZoneSpec[] = [
-  {
-    id: "zone-1-komunikasi",
-    title: "1. Sapaan & Izin Pasien",
-    categories: ["komunikasi"]
-  },
-  {
-    id: "zone-2-posisi",
-    title: "2. Posisi & Privasi Pasien",
-    categories: ["posisi_privasi"]
-  },
-  {
-    id: "zone-3-apd",
-    title: "3. Wastafel & APD/Sarung Tangan",
-    categories: ["cuci_apd"]
-  },
-  {
-    id: "zone-4-klinis",
-    title: "4. Alat & Pemeriksaan Klinis",
-    categories: ["alat", "pemeriksaan"]
-  },
-  {
-    id: "zone-5-penutup",
-    title: "5. Laporan / Penutup",
-    categories: ["penutup"]
-  }
-];
+const RADIOLOGY_REPORT_REGEX =
+  /\b(proyeksi|erect|supine|layak\s*baca|pira|ctr|kardiomegali|trakea|mediastinum|hilus|parenkim|infiltrat|konsolidasi|kavitas|efusi|pneumotoraks|sinus\s*kostofrenikus|korteks|fraktur|dislokasi|trabekula|air\s*fluid|kesan|diagnosis\s*banding)\b/i;
+
+const PRESCRIPTION_REPORT_REGEX =
+  /(\br\/|\bs\s*[1-9]\s*dd\b|\bpro\s*:|\bsip\s*:|\bno\.\s*[ivxlcdm]+\b)/i;
+
+function sanitizeNoEmDash(text: string): string {
+  return text.replace(/\u2014/g, " - ").replace(/\s{2,}/g, " ").trim();
+}
 
 function formatClock(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Strips evaluative trap annotations in `osce_real` so neither the live 3D banner
+ * nor the clinical log ever hints that the student picked a trap or wrong variant.
+ */
+function getSafeStepDisplayLabel(action: StationAction, mode: SimMode): string {
+  const base = sanitizeNoEmDash(action.shortLabel || action.label);
+  if (mode !== "osce_real") {
+    return base;
+  }
+  return base
+    .replace(/\s*\((?:Terbalik[^)]*|Tertukar[^)]*|Kristalisasi[^)]*|Salah[^)]*|50\s*mm\/s[^)]*)\)/gi, "")
+    .replace(/\s+Tanpa\s+(?:Mengecek|Menghitung|Melakukan|Menanyakan|Membuang)[^,.;]*/gi, "")
+    .trim();
+}
+
+function getSafeClinicalReadout(readout: string, mode: SimMode): string {
+  const clean = sanitizeNoEmDash(readout);
+  if (mode !== "osce_real") {
+    return clean;
+  }
+  return clean.replace(/\s*\(ingat\b[^)]*\)/gi, "").trim();
+}
+
+function buildGuidedHintText(
+  station: StationDefinition,
+  guidedRecommendation: {
+    nextTilik: ConciseTilikItem | null;
+    recommendedAction: StationAction | null;
+  }
+): string {
+  const { nextTilik, recommendedAction } = guidedRecommendation;
+  if (!nextTilik) {
+    return "Petunjuk: Seluruh poin daftar tilik stasiun ini telah terpenuhi. Tinjau kembali catatan Anda atau tekan Selesai Station.";
+  }
+
+  if (nextTilik.evaluatedFromEssay) {
+    if (station.id === "radiologi") {
+      return "Petunjuk: Tuliskan pelaporan sistematis pada Lembar Essay Pelaporan Radiologi (pembuka proyeksi & posisi, kelayakan baca & CTR, struktur anatomis, serta kesan diagnosis).";
+    }
+    if (station.id === "resep") {
+      return "Petunjuk: Tuliskan resep dokter lengkap pada Blanko Kertas Resep di kolom kiri, kemudian lanjutkan edukasi pemakaian obat kepada pasien.";
+    }
+    return "Petunjuk: Sampaikan atau tuliskan kesimpulan hasil pemeriksaan klinis Anda.";
+  }
+
+  if (recommendedAction) {
+    if (recommendedAction.setsHandwash) {
+      if (/akhir|penutup/i.test(recommendedAction.id)) {
+        return "Petunjuk: Rapikan pasien/alat dan lakukan cuci tangan penutup sesuai langkah WHO.";
+      }
+      return "Petunjuk: Lakukan cuci tangan terlebih dahulu sebelum menyiapkan alat atau menyentuh pasien.";
+    }
+    if (recommendedAction.setsHandsWarmed) {
+      return "Petunjuk: Hangatkan kedua telapak tangan Anda terlebih dahulu sebelum menyentuh dinding tubuh pasien.";
+    }
+    if (recommendedAction.category === "komunikasi") {
+      if (/salam|identitas/i.test(recommendedAction.id)) {
+        return "Petunjuk: Awali dengan menyapa pasien, memperkenalkan diri, dan memverifikasi identitas (nama serta tanggal lahir atau usia).";
+      }
+      if (/alergi|skrining/i.test(recommendedAction.id)) {
+        return "Petunjuk: Tanyakan berat badan aktual, riwayat alergi obat, serta kondisi komorbid pasien sebelum menyusun resep.";
+      }
+      return "Petunjuk: Jelaskan tujuan serta prosedur pemeriksaan kepada pasien dan minta persetujuan tindakan (informed consent).";
+    }
+    if (recommendedAction.setsPosition) {
+      return `Petunjuk: Minta pasien mengambil posisi pemeriksaan yang sesuai (${POSITION_LABELS[recommendedAction.setsPosition]}).`;
+    }
+    if (recommendedAction.setsExposure) {
+      return "Petunjuk: Minta izin pasien untuk membuka atau memaparkan pakaian pada area pemeriksaan dengan tetap menjaga privasi.";
+    }
+    if (recommendedAction.setsGlove === "sterile") {
+      return "Petunjuk: Kenakan sarung tangan steril secara aseptik sebelum menyentuh instrumen atau area steril.";
+    }
+    if (recommendedAction.setsGlove === "clean") {
+      return "Petunjuk: Kenakan sarung tangan pemeriksaan (handscoen bersih) terlebih dahulu.";
+    }
+    if (recommendedAction.setsDrape) {
+      return "Petunjuk: Lakukan tindakan asepsis area kerja dan pasang duk steril.";
+    }
+  }
+
+  return `Petunjuk langkah #${nextTilik.stepNumber}: Fokus berikutnya adalah tahap ${sanitizeNoEmDash(nextTilik.label).toLowerCase()}.`;
+}
+
+function buildEffectiveEssayText(
+  station: StationDefinition,
+  workbenchEssay: string,
+  closingSummaryNote: string,
+  logEntries: ConsoleLogEntry[]
+): string {
+  if (station.id === "radiologi") {
+    const extraRadNotes = logEntries
+      .filter(
+        (entry) =>
+          entry.steps.length === 0 || RADIOLOGY_REPORT_REGEX.test(entry.studentText)
+      )
+      .map((entry) => entry.studentText.trim())
+      .filter((txt) => txt.length > 0 && !workbenchEssay.includes(txt));
+    return [workbenchEssay.trim(), ...extraRadNotes].filter(Boolean).join("\n\n");
+  }
+
+  if (station.id === "resep") {
+    const extraRxNotes = logEntries
+      .filter(
+        (entry) =>
+          entry.steps.length === 0 || PRESCRIPTION_REPORT_REGEX.test(entry.studentText)
+      )
+      .map((entry) => entry.studentText.trim())
+      .filter((txt) => txt.length > 0 && !workbenchEssay.includes(txt));
+    return [workbenchEssay.trim(), ...extraRxNotes].filter(Boolean).join("\n\n");
+  }
+
+  const allConsoleUtterances = logEntries
+    .map((entry) => entry.studentText.trim())
+    .filter(Boolean);
+
+  return [closingSummaryNote.trim(), ...allConsoleUtterances]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function playStationBell(kind: "start" | "warn" | "end", enabled: boolean): void {
@@ -174,8 +287,12 @@ export function SimulatorWorkspace({
   const [performed, setPerformed] = useState<PerformedActionRecord[]>([]);
   const [discrepancies, setDiscrepancies] = useState<SilentDiscrepancy[]>([]);
   const [essayText, setEssayText] = useState<string>("");
+  const [closingSummaryNote, setClosingSummaryNote] = useState<string>("");
+  const [interactionLog, setInteractionLog] = useState<ConsoleLogEntry[]>([]);
+  const [playbackStatus, setPlaybackStatus] = useState<PlaybackQueueStatus | null>(null);
+
   const [guideAlert, setGuideAlert] = useState<string | null>(null);
-  const [hotspotCandidates, setHotspotCandidates] = useState<StationAction[] | null>(null);
+  const [hintRevealed, setHintRevealed] = useState<boolean>(false);
   const [collapse3dStage, setCollapse3dStage] = useState<boolean>(false);
 
   const [elapsedSec, setElapsedSec] = useState<number>(0);
@@ -189,22 +306,75 @@ export function SimulatorWorkspace({
   const [vivaLoading, setVivaLoading] = useState<boolean>(false);
   const [showVivaKey, setShowVivaKey] = useState<boolean>(false);
 
+  // Synchronous refs so sequential 800ms 3D animation steps and timer expiry never hit stale closures
+  const roomStateRef = useRef<OsceRoomState>(roomState);
+  const performedRef = useRef<PerformedActionRecord[]>(performed);
+  const discrepanciesRef = useRef<SilentDiscrepancy[]>(discrepancies);
+  const interactionLogRef = useRef<ConsoleLogEntry[]>(interactionLog);
+  const elapsedSecRef = useRef<number>(elapsedSec);
+  const modeRef = useRef<SimMode>(mode);
+  const playbackRunIdRef = useRef<number>(0);
+  const pendingQueueActionsRef = useRef<StationAction[]>([]);
+
   const warnBellPlayedRef = useRef<boolean>(false);
   const finishTriggeredRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    elapsedSecRef.current = elapsedSec;
+  }, [elapsedSec]);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, [phase]);
 
   useEffect(() => {
     const loadedTheme = loadTheme();
     setTheme(loadedTheme);
     applyDocumentTheme(loadedTheme);
-    if (!initialMode) {
-      setMode(loadPreferredMode());
-    } else {
-      setMode(initialMode);
+
+    let resolvedMode: SimMode | undefined = initialMode;
+    let resolvedCaseId: string | undefined = initialCaseId;
+    if (typeof window !== "undefined") {
+      const searchParams = new URLSearchParams(window.location.search);
+      const qMode = searchParams.get("mode");
+      if (!resolvedMode && (qMode === "osce_real" || qMode === "terpandu")) {
+        resolvedMode = qMode;
+      }
+      const qCase = searchParams.get("caseId");
+      if (!resolvedCaseId && qCase && station.cases.some((c) => c.id === qCase)) {
+        resolvedCaseId = qCase;
+      }
     }
+
+    if (!resolvedMode) {
+      const pref = loadPreferredMode();
+      setMode(pref);
+      modeRef.current = pref;
+    } else {
+      setMode(resolvedMode);
+      modeRef.current = resolvedMode;
+    }
+
+    if (resolvedCaseId) {
+      setSelectedCaseId(resolvedCaseId);
+    }
+
     setTimerPresetSec(loadPreferredTimerSec(station.durationSec || 420));
     setBellEnabled(loadBellEnabled());
     setAiSettings(loadAiSettings());
-  }, [initialMode, station.durationSec]);
+
+    const onHashChange = () => {
+      setAiSettings(loadAiSettings());
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [initialMode, initialCaseId, station.cases, station.durationSec]);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -236,6 +406,7 @@ export function SimulatorWorkspace({
 
   const handleModeSelect = (next: SimMode) => {
     setMode(next);
+    modeRef.current = next;
     savePreferredMode(next);
   };
 
@@ -260,18 +431,33 @@ export function SimulatorWorkspace({
 
   const startStationSession = useCallback(
     (overrideMode?: SimMode, overrideCase?: ClinicalCaseScenario) => {
-      const targetMode = overrideMode ?? mode;
+      const targetMode = overrideMode ?? modeRef.current;
       const targetCase = overrideCase ?? activeCase;
       if (overrideMode) {
         setMode(overrideMode);
+        modeRef.current = overrideMode;
         savePreferredMode(overrideMode);
       }
-      setRoomState(createInitialRoomState(station, targetCase));
+
+      playbackRunIdRef.current += 1;
+      pendingQueueActionsRef.current = [];
+
+      const initialRoom = createInitialRoomState(station, targetCase);
+      roomStateRef.current = initialRoom;
+      performedRef.current = [];
+      discrepanciesRef.current = [];
+      interactionLogRef.current = [];
+      elapsedSecRef.current = 0;
+
+      setRoomState(initialRoom);
       setPerformed([]);
       setDiscrepancies([]);
+      setInteractionLog([]);
+      setPlaybackStatus(null);
       setEssayText("");
+      setClosingSummaryNote("");
       setGuideAlert(null);
-      setHotspotCandidates(null);
+      setHintRevealed(false);
       setCollapse3dStage(false);
       setElapsedSec(0);
       setIsPaused(false);
@@ -285,25 +471,79 @@ export function SimulatorWorkspace({
       setPhase("active");
       playStationBell("start", bellEnabled);
       if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "auto" });
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        });
       }
     },
-    [activeCase, bellEnabled, mode, station]
+    [activeCase, bellEnabled, station]
   );
 
   const finishStationSession = useCallback(async () => {
     if (finishTriggeredRef.current) return;
     finishTriggeredRef.current = true;
 
+    // Cancel any visual sleep loop and synchronously commit any remaining queued actions
+    playbackRunIdRef.current += 1;
+    setPlaybackStatus(null);
+
+    let finalRoom = roomStateRef.current;
+    let finalPerformed = performedRef.current;
+    let finalDiscrepancies = discrepanciesRef.current;
+
+    if (pendingQueueActionsRef.current.length > 0) {
+      const remaining = [...pendingQueueActionsRef.current];
+      pendingQueueActionsRef.current = [];
+      for (const act of remaining) {
+        const out = applyActionInMode({
+          station,
+          activeCase,
+          currentState: finalRoom,
+          performed: finalPerformed,
+          discrepancies: finalDiscrepancies,
+          action: act,
+          mode: modeRef.current,
+          elapsedSec: elapsedSecRef.current
+        });
+        if (out.blockedByGuide) {
+          break;
+        }
+        finalRoom = out.nextState;
+        finalPerformed = out.nextPerformed;
+        finalDiscrepancies = out.nextDiscrepancies;
+      }
+      roomStateRef.current = finalRoom;
+      performedRef.current = finalPerformed;
+      discrepanciesRef.current = finalDiscrepancies;
+      setRoomState(finalRoom);
+      setPerformed(finalPerformed);
+      setDiscrepancies(finalDiscrepancies);
+    }
+
+    const mergedEssay = buildEffectiveEssayText(
+      station,
+      essayText,
+      closingSummaryNote,
+      interactionLogRef.current
+    );
+
+    if (
+      (station.id === "radiologi" || station.id === "resep") &&
+      mergedEssay !== essayText
+    ) {
+      setEssayText(mergedEssay);
+    }
+
     playStationBell("end", bellEnabled);
     const detResult = gradeStationDeterministic({
       station,
       activeCase,
-      performed,
-      discrepancies,
-      essayText,
-      mode,
-      elapsedSec
+      performed: finalPerformed,
+      discrepancies: finalDiscrepancies,
+      essayText: mergedEssay,
+      mode: modeRef.current,
+      elapsedSec: elapsedSecRef.current
     });
 
     setEvaluation(detResult);
@@ -329,11 +569,11 @@ export function SimulatorWorkspace({
         {
           station,
           activeCase,
-          performed,
-          discrepancies,
-          essayText,
-          mode,
-          elapsedSec
+          performed: finalPerformed,
+          discrepancies: finalDiscrepancies,
+          essayText: mergedEssay,
+          mode: modeRef.current,
+          elapsedSec: elapsedSecRef.current
         },
         aiSettings
       );
@@ -356,11 +596,8 @@ export function SimulatorWorkspace({
     activeCase,
     aiSettings,
     bellEnabled,
-    discrepancies,
-    elapsedSec,
+    closingSummaryNote,
     essayText,
-    mode,
-    performed,
     station
   ]);
 
@@ -368,7 +605,11 @@ export function SimulatorWorkspace({
   useEffect(() => {
     if (phase !== "active" || isPaused) return;
     const id = window.setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
+      setElapsedSec((prev) => {
+        const next = prev + 1;
+        elapsedSecRef.current = next;
+        return next;
+      });
     }, 1000);
     return () => window.clearInterval(id);
   }, [phase, isPaused]);
@@ -382,9 +623,14 @@ export function SimulatorWorkspace({
       playStationBell("warn", bellEnabled);
     }
     if (remainingSec === 0 && !finishTriggeredRef.current) {
-      finishStationSession();
+      void finishStationSession();
     }
   }, [phase, remainingSec, bellEnabled, finishStationSession]);
+
+  const liveEffectiveEssay = useMemo(
+    () => buildEffectiveEssayText(station, essayText, closingSummaryNote, interactionLog),
+    [station, essayText, closingSummaryNote, interactionLog]
+  );
 
   const guidedRecommendation = useMemo(() => {
     if (mode !== "terpandu") {
@@ -394,80 +640,251 @@ export function SimulatorWorkspace({
         highlightSceneTarget: null
       };
     }
-    return getGuidedStepRecommendation(station, roomState, performed, essayText);
-  }, [mode, station, roomState, performed, essayText]);
+    return getGuidedStepRecommendation(station, roomState, performed, liveEffectiveEssay);
+  }, [mode, station, roomState, performed, liveEffectiveEssay]);
 
-  const handleExecuteAction = useCallback(
-    (action: StationAction) => {
-      const outcome = applyActionInMode({
-        station,
-        activeCase,
-        currentState: roomState,
-        performed,
-        discrepancies,
-        action,
-        mode,
-        elapsedSec
+  const guidedHintText = useMemo(
+    () => buildGuidedHintText(station, guidedRecommendation),
+    [station, guidedRecommendation]
+  );
+
+  const tilikStatuses = useMemo(() => {
+    return station.tilikItems.map((tilik) => ({
+      tilik,
+      status: getTilikCompletionStatus(station, tilik, performed, liveEffectiveEssay)
+    }));
+  }, [station, performed, liveEffectiveEssay]);
+
+  const completedTilikCount = useMemo(
+    () => tilikStatuses.filter((t) => t.status.isComplete).length,
+    [tilikStatuses]
+  );
+
+  // Free-Text -> AI/Local NLU -> Sequential 3D Animation Queue
+  const handleFreeTextSubmit = useCallback(
+    async (rawText: string) => {
+      const cleanInput = sanitizeNoEmDash(rawText).trim();
+      if (!cleanInput) return;
+
+      const runId = playbackRunIdRef.current + 1;
+      playbackRunIdRef.current = runId;
+      const submitTimestamp = elapsedSecRef.current;
+
+      setPlaybackStatus({
+        phase: "translating",
+        stepIndex: 0,
+        totalSteps: 0,
+        stepLabel: ""
       });
 
-      setHotspotCandidates(null);
+      let actionIds: string[] = [];
+      let narrative = "";
+      let unrecognizedNote = "";
+      let usedAi = false;
 
-      if (outcome.blockedByGuide) {
-        setGuideAlert(outcome.guideMessage || "Lakukan langkah prasyarat daftar tilik terlebih dahulu.");
-        if (typeof window !== "undefined") {
-          window.requestAnimationFrame(() => {
-            document
-              .querySelector(".guide-block-alert")
-              ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const currentPerformedIds = performedRef.current.map((p) => p.actionId);
+
+      if (aiSettings.enabled) {
+        try {
+          const res = await fetch("/api/translate-action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stationId: station.id,
+              userText: cleanInput,
+              currentRoomState: roomStateRef.current,
+              performedActionIds: currentPerformedIds,
+              apiKey: aiSettings.apiKey || undefined,
+              model: aiSettings.model || undefined
+            })
           });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.actionIds)) {
+            actionIds = data.actionIds.filter(
+              (id: unknown): id is string => typeof id === "string"
+            );
+            narrative = typeof data.narrative === "string" ? data.narrative : "";
+            unrecognizedNote =
+              typeof data.unrecognizedNote === "string"
+                ? data.unrecognizedNote
+                : typeof data.unrecognizedHint === "string"
+                  ? data.unrecognizedHint
+                  : "";
+            usedAi = Boolean(data.usedAi);
+          } else {
+            throw new Error("Malformed translate-action response");
+          }
+        } catch {
+          if (aiSettings.apiKey) {
+            const directBrowser = await translateActionDirectBrowser({
+              station,
+              userText: cleanInput,
+              currentRoomState: roomStateRef.current,
+              performedActionIds: currentPerformedIds,
+              apiKey: aiSettings.apiKey,
+              model: aiSettings.model || undefined
+            });
+            actionIds = directBrowser.actionIds;
+            narrative = directBrowser.narrative;
+            unrecognizedNote = directBrowser.unrecognizedNote;
+            usedAi = directBrowser.usedAi;
+          } else {
+            const localFallback = translateFreeTextLocally({
+              station,
+              userText: cleanInput,
+              currentRoomState: roomStateRef.current,
+              performedActionIds: currentPerformedIds
+            });
+            actionIds = localFallback.actionIds;
+            narrative = localFallback.narrative;
+            unrecognizedNote = localFallback.unrecognizedHint || "";
+            usedAi = false;
+          }
         }
+      } else {
+        const localOnly = translateFreeTextLocally({
+          station,
+          userText: cleanInput,
+          currentRoomState: roomStateRef.current,
+          performedActionIds: currentPerformedIds
+        });
+        actionIds = localOnly.actionIds;
+        narrative = localOnly.narrative;
+        unrecognizedNote = localOnly.unrecognizedHint || "";
+        usedAi = false;
+      }
+
+      if (playbackRunIdRef.current !== runId) return;
+
+      const validActions: StationAction[] = actionIds
+        .map((id) => station.availableActions.find((a) => a.id === id))
+        .filter((a): a is StationAction => Boolean(a));
+
+      const entryId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const fallbackNote =
+        modeRef.current === "osce_real"
+          ? "Pernyataan komunikasi / catatan klinis Anda telah dicatat dalam log stasiun."
+          : unrecognizedNote ||
+            "Pernyataan dicatat. Untuk menggerakkan pasien atau instrumen 3D, tuliskan tindakan klinis yang ingin dilakukan.";
+
+      const initialEntry: ConsoleLogEntry = {
+        id: entryId,
+        timestampSec: submitTimestamp,
+        studentText: cleanInput,
+        narrative: sanitizeNoEmDash(narrative),
+        usedAi,
+        steps: [],
+        note: validActions.length === 0 ? sanitizeNoEmDash(fallbackNote) : undefined
+      };
+
+      const baseLogs = [...interactionLogRef.current, initialEntry];
+      interactionLogRef.current = baseLogs;
+      setInteractionLog(baseLogs);
+
+      if (validActions.length === 0) {
+        setPlaybackStatus(null);
         return;
       }
 
-      setGuideAlert(null);
-      setRoomState(outcome.nextState);
-      setPerformed(outcome.nextPerformed);
-      setDiscrepancies(outcome.nextDiscrepancies);
-    },
-    [station, activeCase, roomState, performed, discrepancies, mode, elapsedSec]
-  );
+      const appendStepToEntry = (
+        step?: ConsoleExecutedStep,
+        haltedGuideMessage?: string
+      ) => {
+        const updated = interactionLogRef.current.map((item) => {
+          if (item.id !== entryId) return item;
+          return {
+            ...item,
+            steps: step ? [...item.steps, step] : item.steps,
+            haltedGuideMessage: haltedGuideMessage ?? item.haltedGuideMessage
+          };
+        });
+        interactionLogRef.current = updated;
+        setInteractionLog(updated);
+      };
 
-  const handleSceneTargetClick = useCallback(
-    (sceneTarget: string) => {
-      const matches = station.availableActions.filter((a) => a.sceneTarget === sceneTarget);
-      if (matches.length === 0) return;
+      for (let i = 0; i < validActions.length; i += 1) {
+        if (playbackRunIdRef.current !== runId) return;
 
-      if (
-        mode === "terpandu" &&
-        guidedRecommendation.recommendedAction &&
-        guidedRecommendation.recommendedAction.sceneTarget === sceneTarget
-      ) {
-        handleExecuteAction(guidedRecommendation.recommendedAction);
-        return;
-      }
+        const action = validActions[i];
+        const stepLabel = getSafeStepDisplayLabel(action, modeRef.current);
+        pendingQueueActionsRef.current = validActions.slice(i);
 
-      if (matches.length === 1) {
-        handleExecuteAction(matches[0]);
-        return;
-      }
+        setPlaybackStatus({
+          phase: "animating",
+          stepIndex: i + 1,
+          totalSteps: validActions.length,
+          stepLabel
+        });
 
-      // Disambiguate initial vs closing handwash automatically when sink clicked in terpandu
-      if (sceneTarget === "sink_faucet" && mode === "terpandu") {
-        const nonTrap = matches.filter((m) => !m.isTrapAction);
-        if (!roomState.handWashed && nonTrap[0]) {
-          handleExecuteAction(nonTrap[0]);
-          return;
+        const outcome = applyActionInMode({
+          station,
+          activeCase,
+          currentState: roomStateRef.current,
+          performed: performedRef.current,
+          discrepancies: discrepanciesRef.current,
+          action,
+          mode: modeRef.current,
+          elapsedSec: elapsedSecRef.current
+        });
+
+        if (outcome.blockedByGuide) {
+          pendingQueueActionsRef.current = [];
+          const msg = sanitizeNoEmDash(
+            outcome.guideMessage || "Lakukan langkah prasyarat daftar tilik terlebih dahulu."
+          );
+          setGuideAlert(msg);
+          appendStepToEntry(undefined, msg);
+          if (typeof window !== "undefined") {
+            window.requestAnimationFrame(() => {
+              document
+                .querySelector(".guide-block-alert")
+                ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+          }
+          break;
         }
+
+        pendingQueueActionsRef.current = validActions.slice(i + 1);
+        const safeReadout = getSafeClinicalReadout(outcome.readoutText, modeRef.current);
+        const nextRoomWithSafeReadout: OsceRoomState = {
+          ...outcome.nextState,
+          lastReadout: safeReadout
+        };
+
+        roomStateRef.current = nextRoomWithSafeReadout;
+        performedRef.current = outcome.nextPerformed;
+        discrepanciesRef.current = outcome.nextDiscrepancies;
+
+        setGuideAlert(null);
+        setHintRevealed(false);
+        setRoomState(nextRoomWithSafeReadout);
+        setPerformed(outcome.nextPerformed);
+        setDiscrepancies(outcome.nextDiscrepancies);
+
+        const latestRecord = outcome.nextPerformed[outcome.nextPerformed.length - 1];
+        appendStepToEntry({
+          seq: latestRecord ? latestRecord.seq : outcome.nextPerformed.length,
+          actionId: action.id,
+          actionLabel: stepLabel,
+          clinicalReadout: safeReadout,
+          timestampSec: elapsedSecRef.current
+        });
+
+        const waitDuration =
+          i < validActions.length - 1 ? STEP_ANIMATION_DELAY_MS : FINAL_STEP_SETTLE_MS;
+        await sleepMs(waitDuration);
       }
 
-      setHotspotCandidates(matches);
+      if (playbackRunIdRef.current === runId) {
+        pendingQueueActionsRef.current = [];
+        setPlaybackStatus(null);
+      }
     },
-    [station.availableActions, mode, guidedRecommendation.recommendedAction, handleExecuteAction, roomState.handWashed]
-  );
-
-  const performedActionSet = useMemo(
-    () => new Set(performed.map((p) => p.actionId)),
-    [performed]
+    [activeCase, aiSettings.apiKey, aiSettings.enabled, aiSettings.model, station]
   );
 
   // Radiology film mount status derived from actions & visualFlags
@@ -507,30 +924,6 @@ export function SimulatorWorkspace({
     };
   }, [station.id, station.availableActions, performed, roomState.visualFlags]);
 
-  const populatedZones = useMemo(() => {
-    return OSCE_ROOM_ZONES.map((zone) => ({
-      ...zone,
-      actions: station.availableActions.filter((a) => zone.categories.includes(a.category))
-    })).filter((z) => z.actions.length > 0);
-  }, [station.availableActions]);
-
-  const tilikStatuses = useMemo(() => {
-    return station.tilikItems.map((tilik) => ({
-      tilik,
-      status: getTilikCompletionStatus(station, tilik, performed, essayText)
-    }));
-  }, [station, performed, essayText]);
-
-  const completedTilikCount = useMemo(
-    () => tilikStatuses.filter((t) => t.status.isComplete).length,
-    [tilikStatuses]
-  );
-
-  const needsGenericEssayBox =
-    station.id !== "radiologi" &&
-    station.id !== "resep" &&
-    (station.requiresEssayReport || station.tilikItems.some((t) => Boolean(t.evaluatedFromEssay)));
-
   const handleVivaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const replyText = vivaInput.trim();
@@ -548,7 +941,7 @@ export function SimulatorWorkspace({
       const resp = await askVivaExaminer({
         station,
         activeCase,
-        essayText,
+        essayText: liveEffectiveEssay,
         vivaHistory: nextHistory,
         studentReply: replyText,
         aiSettings
@@ -588,6 +981,11 @@ export function SimulatorWorkspace({
         : remainingSec <= 60
           ? "warn"
           : "normal";
+
+  const stageGuidedHighlight =
+    mode === "terpandu" && (hintRevealed || Boolean(guideAlert))
+      ? guidedRecommendation.highlightSceneTarget
+      : null;
 
   return (
     <div>
@@ -749,11 +1147,11 @@ export function SimulatorWorkspace({
                     <strong>Keluhan Utama:</strong> {activeCase.chiefComplaint}
                   </p>
                   <p style={{ color: "var(--text-secondary)" }}>
-                    <strong> Anamnesis Ringkas:</strong> {activeCase.historyBrief}
+                    <strong>Anamnesis Ringkas:</strong> {activeCase.historyBrief}
                   </p>
-                  {activeCase.prescription && (
+                  {mode === "terpandu" && activeCase.prescription && (
                     <p style={{ color: "var(--text-secondary)" }}>
-                      <strong>Data Farmakoterapi:</strong>{" "}
+                      <strong>Data Farmakoterapi (Mode Terpandu):</strong>{" "}
                       {activeCase.prescription.weightKg
                         ? `BB ${
                             /\bkg\b/i.test(activeCase.prescription.weightKg)
@@ -812,12 +1210,12 @@ export function SimulatorWorkspace({
                   >
                     <div className="station-meta-row">
                       <strong>Mode Simulasi Terpandu</strong>
-                      <span className="pill-badge pill-core">Belajar Urutan</span>
+                      <span className="pill-badge pill-core">Coach &amp; Urutan</span>
                     </div>
                     <span className="field-hint">
-                      Menampilkan daftar tilik ringkas di sisi kanan, menyorot target anatomi 3D
-                      berikutnya, dan menahan langkah bila prasyarat cuci tangan, izin, posisi,
-                      atau urutan pemeriksaan belum dilakukan.
+                      Ketik bebas kalimat komunikasi dan manuver Anda untuk diterjemahkan AI ke
+                      pasien 3D tanpa daftar contekan tombol. Dilengkapi penghitung progres poin,
+                      petunjuk arah satu langkah saat buntu, dan koreksi prasyarat otomatis.
                     </span>
                   </button>
 
@@ -835,9 +1233,9 @@ export function SimulatorWorkspace({
                       <span className="pill-badge pill-warn">Ujian Sebenarnya</span>
                     </div>
                     <span className="field-hint">
-                      Tanpa daftar tilik dan tanpa peringatan selama stasiun berlangsung. Anda
-                      dapat melakukan bypass langkah apa pun tanpa disadari, namun penguji mencatat
-                      setiap ketidaksesuaian untuk rapor akhir.
+                      Murni tanpa daftar tilik, tanpa bocoran langkah, dan tanpa peringatan selama
+                      stasiun berlangsung. AI menerjemahkan perintah teks atau dikte suara Anda
+                      langsung ke aksi pasien 3D apa adanya, lalu mencatat audit di rapor akhir.
                     </span>
                   </button>
                 </div>
@@ -901,7 +1299,7 @@ export function SimulatorWorkspace({
       )}
 
       {/* ==================================================================
-          PHASE 2: ACTIVE OSCE STATION ROOM
+          PHASE 2: ACTIVE OSCE STATION ROOM (FREE-TEXT -> AI -> 3D)
           ================================================================== */}
       {phase === "active" && (
         <>
@@ -911,7 +1309,12 @@ export function SimulatorWorkspace({
                 <button
                   type="button"
                   className="btn btn-sm btn-ghost"
-                  onClick={() => setPhase("door")}
+                  onClick={() => {
+                    playbackRunIdRef.current += 1;
+                    pendingQueueActionsRef.current = [];
+                    setPlaybackStatus(null);
+                    setPhase("door");
+                  }}
                 >
                   Pintu Stasiun
                 </button>
@@ -991,7 +1394,9 @@ export function SimulatorWorkspace({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={finishStationSession}
+                  onClick={() => {
+                    void finishStationSession();
+                  }}
                 >
                   Selesai Station &amp; Lihat Penilaian Tilik
                 </button>
@@ -1017,47 +1422,45 @@ export function SimulatorWorkspace({
             <a href="#osce-stage-anchor" className="btn btn-sm">
               Ruang 3D
             </a>
-            {(station.id === "radiologi" || station.id === "resep" || needsGenericEssayBox) && (
+            {(station.id === "radiologi" || station.id === "resep") && (
               <a href="#osce-workbench-anchor" className="btn btn-sm">
-                {station.id === "radiologi"
-                  ? "Iluminator & Esai"
-                  : station.id === "resep"
-                    ? "Blanko Resep"
-                    : "Laporan Tertulis"}
+                {station.id === "radiologi" ? "Iluminator & Esai" : "Blanko Resep"}
               </a>
             )}
             <a href="#osce-console-anchor" className="btn btn-sm">
-              Konsol Tindakan ({performed.length})
+              Konsol Free-Text ({performed.length})
             </a>
           </nav>
 
           <main className="sim-workbench">
-            {/* LEFT / MAIN CLINICAL STAGE COLUMN */}
+            {/* LEFT / MAIN 3D CLINICAL STAGE COLUMN */}
             <div className="sim-stage-col" id="osce-stage-anchor">
-              <section className="sim-stage-card" aria-label="Panggung Ruang Periksa 3D Interaktif">
-                <div className="station-meta-row">
-                  <div className="room-state-chips">
-                    <span className="pill-badge">
-                      Posisi: {POSITION_LABELS[roomState.patientPosition]}
-                    </span>
-                    <span className="pill-badge">
-                      Tangan: {GLOVE_LABELS[roomState.gloveState]}
-                    </span>
-                    {roomState.drapePlaced && (
-                      <span className="pill-badge pill-core">Duk Steril Terpasang</span>
+              <section className="sim-stage-card" aria-label="Panggung Ruang Periksa 3D">
+                {(station.id === "radiologi" || station.id === "resep" || playbackStatus) && (
+                  <div className="station-meta-row">
+                    {playbackStatus ? (
+                      <span className="pill-badge pill-core font-mono">
+                        {playbackStatus.phase === "translating"
+                          ? "AI Menerjemahkan Teks..."
+                          : `Animasi 3D (${playbackStatus.stepIndex}/${playbackStatus.totalSteps}): ${playbackStatus.stepLabel}`}
+                      </span>
+                    ) : (
+                      <span className="field-hint">
+                        Panggung 3D bergerak otomatis mengikuti kalimat tindakan Anda.
+                      </span>
+                    )}
+
+                    {(station.id === "radiologi" || station.id === "resep") && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => setCollapse3dStage((c) => !c)}
+                      >
+                        {collapse3dStage ? "Tampilkan Ruang 3D" : "Ringkas Ruang 3D"}
+                      </button>
                     )}
                   </div>
-
-                  {(station.id === "radiologi" || station.id === "resep") && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost"
-                      onClick={() => setCollapse3dStage((c) => !c)}
-                    >
-                      {collapse3dStage ? "Tampilkan Ruang 3D" : "Ringkas Ruang 3D"}
-                    </button>
-                  )}
-                </div>
+                )}
 
                 {!collapse3dStage && (
                   <OsceAnatomyStage
@@ -1065,40 +1468,8 @@ export function SimulatorWorkspace({
                     activeCase={activeCase}
                     roomState={roomState}
                     mode={mode}
-                    guidedHighlightTarget={
-                      mode === "terpandu" ? guidedRecommendation.highlightSceneTarget : null
-                    }
-                    onSelectTarget={handleSceneTargetClick}
+                    guidedHighlightTarget={stageGuidedHighlight}
                   />
-                )}
-
-                {hotspotCandidates && hotspotCandidates.length > 1 && (
-                  <div className="hotspot-picker-bar" role="region" aria-label="Pilih Tindakan Zona">
-                    <div className="station-meta-row">
-                      <span className="field-label">
-                        Pilih tindakan spesifik pada area ini:
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setHotspotCandidates(null)}
-                      >
-                        Tutup
-                      </button>
-                    </div>
-                    <div className="hotspot-picker-btns">
-                      {hotspotCandidates.map((cand) => (
-                        <button
-                          key={cand.id}
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => handleExecuteAction(cand)}
-                        >
-                          {cand.shortLabel || cand.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 )}
 
                 <div className="live-readout-banner" aria-live="polite">
@@ -1107,30 +1478,6 @@ export function SimulatorWorkspace({
                   </span>
                   <p className="live-readout-text">{roomState.lastReadout}</p>
                 </div>
-
-                {mode === "terpandu" && guideAlert && (
-                  <div className="guide-block-alert" role="alert">
-                    <strong>Panduan Urutan Daftar Tilik FKUI</strong>
-                    <p>{guideAlert}</p>
-                    {guidedRecommendation.recommendedAction && (
-                      <div style={{ marginTop: "0.35rem" }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => {
-                            if (guidedRecommendation.recommendedAction) {
-                              handleExecuteAction(guidedRecommendation.recommendedAction);
-                            }
-                          }}
-                        >
-                          Lakukan Sekarang:{" "}
-                          {guidedRecommendation.recommendedAction.shortLabel ||
-                            guidedRecommendation.recommendedAction.label}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
               </section>
 
               {/* Paired High-Res Radiology PACS Workbench + Essay Composer */}
@@ -1148,7 +1495,7 @@ export function SimulatorWorkspace({
                 </div>
               )}
 
-              {/* Paired FKUI Prescription Blanko */}
+              {/* Paired FKUI Blanko Kertas Resep */}
               {station.id === "resep" && (
                 <div id="osce-workbench-anchor">
                   <PrescriptionPad
@@ -1160,160 +1507,29 @@ export function SimulatorWorkspace({
                   />
                 </div>
               )}
-
-              {/* Optional Essay Box if any other station requires written report */}
-              {needsGenericEssayBox && (
-                <section
-                  id="osce-workbench-anchor"
-                  className="sim-panel-card"
-                  aria-labelledby="generic-essay-heading"
-                >
-                  <h2 id="generic-essay-heading" style={{ fontSize: "var(--text-base)" }}>
-                    {station.essayPromptLabel || "Kesimpulan & Pelaporan Pemeriksaan"}
-                  </h2>
-                  <textarea
-                    className="textarea-field"
-                    value={essayText}
-                    onChange={(e) => setEssayText(e.target.value)}
-                    placeholder={
-                      station.essayPlaceholder ||
-                      "Tuliskan ringkasan temuan pemeriksaan dan kesimpulan klinis..."
-                    }
-                    rows={5}
-                  />
-                </section>
-              )}
             </div>
 
-            {/* RIGHT COLUMN: 5-ZONE OSCE ACTION CONSOLE (+ TILIK GUIDE IN TERPANDU ONLY) */}
+            {/* RIGHT COLUMN: ZERO-CHEAT-SHEET FREE-TEXT -> AI -> 3D ACTION CONSOLE */}
             <aside className="sim-console-col" id="osce-console-anchor">
-              {mode === "terpandu" && (
-                <section className="sim-panel-card" aria-labelledby="live-tilik-heading">
-                  <div className="station-meta-row">
-                    <h2 id="live-tilik-heading" style={{ fontSize: "var(--text-base)" }}>
-                      Daftar Tilik Ringkas FKUI
-                    </h2>
-                    <span className="pill-badge pill-core font-mono">
-                      {completedTilikCount} / {station.tilikItems.length} Selesai
-                    </span>
-                  </div>
-
-                  {guidedRecommendation.nextTilik && (
-                    <p className="field-hint">
-                      <strong>Fokus Berikutnya:</strong> #{guidedRecommendation.nextTilik.stepNumber}{" "}
-                      {guidedRecommendation.nextTilik.label}
-                    </p>
-                  )}
-
-                  <ol className="tilik-guide-list">
-                    {tilikStatuses.map(({ tilik, status }) => {
-                      const isNext = guidedRecommendation.nextTilik?.id === tilik.id;
-                      const itemState = status.isComplete
-                        ? "done"
-                        : isNext
-                          ? "next"
-                          : "pending";
-                      return (
-                        <li
-                          key={tilik.id}
-                          className="tilik-guide-item"
-                          data-status={itemState}
-                        >
-                          <span>
-                            <strong>#{tilik.stepNumber}.</strong> {tilik.label}
-                          </span>
-                          <span className="font-mono" style={{ flexShrink: 0 }}>
-                            {status.isComplete
-                              ? "Selesai"
-                              : status.isPartial
-                                ? `${status.completedSlots}/${status.totalSlots}`
-                                : isNext
-                                  ? "Berikutnya"
-                                  : "-"}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
-              )}
-
-              <section className="sim-panel-card" aria-labelledby="console-zones-heading">
-                <div className="station-meta-row">
-                  <h2 id="console-zones-heading" style={{ fontSize: "var(--text-base)" }}>
-                    Konsol Tindakan Ruang OSCE
-                  </h2>
-                  <span className="pill-badge font-mono">{performed.length} tindakan</span>
-                </div>
-                <p className="field-hint">
-                  {mode === "terpandu"
-                    ? "Klik tombol tindakan di bawah atau langsung klik zona anatomi 3D pada panggung."
-                    : "Mode OSCE Real: seluruh zona terbuka bebas tanpa pengingat urutan."}
-                </p>
-
-                <div className="zone-list">
-                  {populatedZones.map((zone) => (
-                    <div key={zone.id} className="zone-box">
-                      <h3 className="zone-title">{zone.title}</h3>
-                      <div className="zone-actions-grid">
-                        {zone.actions.map((act) => {
-                          const isDone = performedActionSet.has(act.id);
-                          const isGuidedNext =
-                            mode === "terpandu" &&
-                            guidedRecommendation.recommendedAction?.id === act.id;
-
-                          return (
-                            <button
-                              key={act.id}
-                              type="button"
-                              className="action-btn"
-                              data-done={isDone && !act.isTrapAction}
-                              data-guided-next={isGuidedNext}
-                              onClick={() => handleExecuteAction(act)}
-                            >
-                              <span>{act.label}</span>
-                              <span style={{ display: "inline-flex", gap: "0.35rem", flexShrink: 0 }}>
-                                {isGuidedNext && (
-                                  <span className="pill-badge pill-core">Berikutnya</span>
-                                )}
-                                {isDone && (
-                                  <span className="pill-badge">
-                                    Dilakukan
-                                  </span>
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {mode === "osce_real" && (
-                <section className="sim-panel-card" aria-labelledby="osce-log-heading">
-                  <h2 id="osce-log-heading" style={{ fontSize: "var(--text-sm)" }}>
-                    Riwayat Tindakan Anda ({performed.length})
-                  </h2>
-                  {performed.length === 0 ? (
-                    <p className="field-hint">
-                      Belum ada tindakan dilakukan di ruang stasiun.
-                    </p>
-                  ) : (
-                    <ol className="action-log-list">
-                      {performed.map((rec) => (
-                        <li key={`${rec.seq}_${rec.actionId}`} className="action-log-item">
-                          <span>
-                            {rec.seq}. {rec.actionLabel}
-                          </span>
-                          <span className="font-mono">{formatClock(rec.timestampSec)}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </section>
-              )}
+              <FreeTextActionConsole
+                station={station}
+                activeCase={activeCase}
+                mode={mode}
+                roomState={roomState}
+                performedCount={performed.length}
+                completedTilikCount={completedTilikCount}
+                totalTilikCount={station.tilikItems.length}
+                guidedHintText={guidedHintText}
+                hintRevealed={hintRevealed}
+                onToggleHint={() => setHintRevealed((prev) => !prev)}
+                guideAlert={guideAlert}
+                onDismissGuideAlert={() => setGuideAlert(null)}
+                interactionLog={interactionLog}
+                playbackStatus={playbackStatus}
+                onSubmitFreeText={handleFreeTextSubmit}
+                closingSummaryNote={closingSummaryNote}
+                onClosingSummaryChange={setClosingSummaryNote}
+              />
             </aside>
           </main>
         </>
@@ -1414,7 +1630,10 @@ export function SimulatorWorkspace({
                 <div className="score-big">
                   {evaluation.totalScore} / {evaluation.maxScore} Poin
                 </div>
-                <span className="font-mono" style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+                <span
+                  className="font-mono"
+                  style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}
+                >
                   Persentase: {evaluation.percentage}% | Durasi: {formatClock(elapsedSec)}
                 </span>
               </div>
@@ -1675,7 +1894,7 @@ export function SimulatorWorkspace({
                     setAiSettings((prev) => ({ ...prev, enabled: e.target.checked }))
                   }
                 />{" "}
-                Gunakan Penguji AI saat Selesai Stasiun &amp; Viva Voce
+                Gunakan AI untuk Terjemahan Free-Text ke 3D, Penilaian &amp; Viva Voce
               </label>
             </div>
 

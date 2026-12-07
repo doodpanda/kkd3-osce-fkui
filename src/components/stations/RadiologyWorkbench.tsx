@@ -63,6 +63,16 @@ const DEFAULT_STUDENT_CTR: CtrHandlesState = {
   thoraxY: 75,
 };
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+function withBasePath(assetPath: string | undefined | null): string {
+  if (!assetPath) return "";
+  if (BASE_PATH && assetPath.startsWith("/") && !assetPath.startsWith(`${BASE_PATH}/`)) {
+    return `${BASE_PATH}${assetPath}`;
+  }
+  return assetPath;
+}
+
 function sanitizeText(val: string | undefined | null): string {
   if (!val) return "";
   return val.replace(/\u2014/g, " - ");
@@ -231,10 +241,11 @@ export function RadiologyWorkbench({
 
   const activeFilmSrc = useMemo(() => {
     if (!rad) return "";
-    const base =
+    const base = withBasePath(
       filmMode === "companion" && rad.companionImagePath
         ? rad.companionImagePath
-        : rad.imagePath;
+        : rad.imagePath
+    );
     if (!base) return "";
     return retryCount > 0 ? `${base}?retry=${retryCount}` : base;
   }, [rad, filmMode, retryCount]);
@@ -1264,10 +1275,7 @@ export function RadiologyWorkbench({
                   </span>
                   <p className="rad-state-title">Meja Baca Iluminator Siaga</p>
                   <p className="rad-state-desc">
-                    Nyalakan iluminator & pasang film sesuai marker R/L pada panel tindakan terlebih dahulu
-                  </p>
-                  <p className="rad-state-sub">
-                    Urutan ruang OSCE: Salam & identifikasi pasien -&gt; Informed consent -&gt; Cuci tangan -&gt; Pasang film di lightbox.
+                    Ketik tindakan cuci tangan &amp; pemasangan film di lightbox pada kolom Free-Text terlebih dahulu untuk menyalakan iluminator
                   </p>
                 </div>
               ) : filmMode === "compare" && rad.companionImagePath ? (
@@ -1279,7 +1287,7 @@ export function RadiologyWorkbench({
                     </div>
                     <img
                       className="rad-compare-card__img"
-                      src={rad.imagePath}
+                      src={withBasePath(rad.imagePath)}
                       alt={
                         isSubmitted
                           ? `Foto utama ${sanitizeText(activeCase.title)} (${sanitizeText(rad.projection)})`
@@ -1308,7 +1316,7 @@ export function RadiologyWorkbench({
                     </div>
                     <img
                       className="rad-compare-card__img"
-                      src={rad.companionImagePath}
+                      src={withBasePath(rad.companionImagePath)}
                       alt={
                         isSubmitted
                           ? `Foto pembanding ${sanitizeText(rad.companionLabel || "AP Supine")}`
@@ -1671,33 +1679,33 @@ export function RadiologyWorkbench({
           <div className="rad-lightbox-footer">
             <span>
               Meja Baca Iluminator PACS ·{" "}
-              {canViewFilm ? "Geser untuk pan saat diperbesar" : "Menunggu pemasangan film di panel tindakan"}
+              {canViewFilm ? "Geser untuk pan saat diperbesar" : "Menunggu pemasangan film melalui kolom Free-Text"}
             </span>
             <span className="rad-shortcut-hint">Scroll: Zoom · Geser: Pan · [I]: Negatif · [0]: Reset</span>
           </div>
         </section>
 
-        {/* RIGHT COLUMN: PURE ESSAY REPORTING COMPOSER (SELAIN SALAM) */}
+        {/* RIGHT COLUMN: PURE ESSAY REPORTING COMPOSER (ZERO UPFRONT CONTEKAN) */}
         <section className="rad-essay-panel" aria-label="Lembar Essay Pelaporan Radiologi">
           <div className="rad-essay-head">
             <div className="rad-essay-title-group">
               <h3 className="rad-essay-title">Lembar Essay Pelaporan Radiologi</h3>
-              <p className="rad-essay-subtitle">
-                {mode === "terpandu"
-                  ? "Selain sapaan & tindakan ruang OSCE, tuliskan pembacaan foto secara ringkas sesuai poin tilik."
-                  : "Tuliskan laporan pembacaan radiologi Anda secara mandiri (selain sapaan & tindakan awal)."}
-              </p>
             </div>
             <span className="rad-word-counter" aria-live="polite">
               {wordCount} kata · {essayText.length} karakter
             </span>
           </div>
 
-          {/* Concise 1-Line Structure Reminder (STRICTLY mode === "terpandu" ONLY!) */}
+          {/* Optional Structure Reminder Collapsed by Default (STRICTLY mode === "terpandu" ONLY!) */}
           {mode === "terpandu" && !isSubmitted && (
-            <div className="rad-guided-reminder">
-              <strong>Pengingat Urutan Ringkas:</strong> Tulis ringkas sesuai tilik: Kalimat pembuka proyeksi & posisi -&gt; Kelayakan PIRA/Rule of Twos -&gt; Struktur sistematis utama -&gt; Kesan/Diagnosis & DDx
-            </div>
+            <details className="rx-live-preview">
+              <summary>
+                <span>Bantuan Pengingat Struktur Pelaporan (Mode Terpandu)</span>
+              </summary>
+              <div className="rad-guided-reminder" style={{ marginTop: 8 }}>
+                <strong>Pengingat Urutan Ringkas:</strong> Kalimat pembuka proyeksi &amp; posisi -&gt; Kelayakan teknis (PIRA / Rule of Twos) -&gt; Evaluasi struktur sistematis utama -&gt; Kesan / Diagnosis kerja &amp; DDx.
+              </div>
+            </details>
           )}
 
           {/* Voice Dictation & Utility Row */}
@@ -1769,11 +1777,7 @@ export function RadiologyWorkbench({
               value={essayText}
               readOnly={isSubmitted}
               onChange={(e) => onEssayChange(sanitizeText(e.target.value))}
-              placeholder={
-                mode === "terpandu"
-                  ? "Contoh alur ringkas: Ini adalah foto polos toraks proyeksi PA posisi berdiri. Penetrasi dan inspirasi cukup, tidak tampak rotasi, foto layak baca. Jantung tidak membesar (CTR < 50%), aorta dan trakea di tengah..."
-                  : "Tuliskan laporan pembacaan radiologi Anda..."
-              }
+              placeholder="Tuliskan laporan pembacaan radiologi Anda..."
             />
           </div>
 

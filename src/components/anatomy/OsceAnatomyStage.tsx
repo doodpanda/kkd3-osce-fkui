@@ -34,7 +34,6 @@ import type {
 } from "@/types/osce";
 import {
   P,
-  POSITION_LABELS,
   STAGE_H,
   STAGE_W,
   STATIC_ROOM_ART,
@@ -61,13 +60,13 @@ export interface OsceAnatomyStageProps {
 const HOME_HAND_POS: Point3 = [18, 44, 41];
 
 const GLOVE_LABELS: Record<GloveState, string> = {
-  bare: "Tangan Tanpa Sarung",
+  bare: "Tanpa Sarung Tangan",
   clean: "Handscoen Bersih",
   sterile: "Handscoen Steril",
 };
 
 const TOOL_LABELS: Record<ToolId, string> = {
-  none: "Palpasi / Inspeksi Tangan",
+  none: "Tanpa Alat",
   stethoscope: "Stetoskop",
   ecg_leads: "Elektroda EKG 12-Lead",
   ngt_tube: "Selang NGT 16Fr",
@@ -137,6 +136,11 @@ const SCENE_TARGET_NAMES: Record<string, string> = {
   wound_center_asepsis: "Pusat Luka Laserasi (Asepsis & Anestesi)",
   wound_edges_suture: "Tepi Luka Laserasi (Penjahitan & Simpul)",
 };
+
+function sanitizeStageText(val: string | undefined | null): string {
+  if (!val) return "";
+  return val.replace(/\u2014/g, " - ");
+}
 
 /* -------------------------------------------------------------------------- */
 /* Prebuilt Static JSX Layers (Stable Keys per `anatomy/references/react.md`) */
@@ -339,9 +343,12 @@ export function OsceAnatomyStage({
   guidedHighlightTarget,
   onSelectTarget,
 }: OsceAnatomyStageProps): React.JSX.Element {
-  // STRICT MODE DISCIPLINE: Never highlight `guidedHighlightTarget` in `osce_real`!
+  // STRICT MODE DISCIPLINE:
+  // 1. Never highlight `guidedHighlightTarget` in `osce_real`.
+  // 2. Disable clickable spoiler hotspots & target-label tooltips whenever `onSelectTarget` is undefined OR `mode === "osce_real"`.
   const guidedTarget =
     mode === "terpandu" ? (guidedHighlightTarget ?? null) : null;
+  const isHotspotInteractive = Boolean(onSelectTarget) && mode === "terpandu";
 
   // Synchronize `data-theme` from `<html>` / `<body>` onto `.iso.osce-stage-root`
   const [theme, setTheme] = React.useState<"dark" | "light">("dark");
@@ -372,6 +379,13 @@ export function OsceAnatomyStage({
 
   const [hoveredTarget, setHoveredTarget] = React.useState<string | null>(null);
   const [kbIndex, setKbIndex] = React.useState<number>(-1);
+
+  React.useEffect(() => {
+    if (!isHotspotInteractive) {
+      setHoveredTarget(null);
+      setKbIndex(-1);
+    }
+  }, [isHotspotInteractive]);
 
   // Build articulated bed + patient & station-specific sub-assemblies
   const posedPatient = React.useMemo(
@@ -428,8 +442,29 @@ export function OsceAnatomyStage({
     [roomState.gloveState, roomState.activeTool, roomState.handsWarmed]
   );
 
-  // Unique interactive `sceneTarget`s for this station
-  const interactiveTargets = React.useMemo(() => {
+  // Visible target markers:
+  // - In free-text-driven mode or `osce_real` (`!isHotspotInteractive`), NEVER render unperformed target rings
+  //   that could leak tilik examination points! Show ONLY the currently active AI-driven target (plus `guidedTarget` if in `terpandu`).
+  // - Only if `isHotspotInteractive` (`mode === "terpandu"` AND `onSelectTarget` explicitly passed) are station targets focusable.
+  const renderedTargets = React.useMemo(() => {
+    if (!isHotspotInteractive) {
+      const minimal: string[] = [];
+      if (
+        roomState.activeSceneTarget &&
+        posedPatient.targets[roomState.activeSceneTarget]
+      ) {
+        minimal.push(roomState.activeSceneTarget);
+      }
+      if (
+        guidedTarget &&
+        guidedTarget !== roomState.activeSceneTarget &&
+        posedPatient.targets[guidedTarget]
+      ) {
+        minimal.push(guidedTarget);
+      }
+      return minimal;
+    }
+
     const ordered: string[] = [];
     const seen = new Set<string>();
     for (const act of station.availableActions) {
@@ -450,7 +485,13 @@ export function OsceAnatomyStage({
       ordered.push(guidedTarget);
     }
     return ordered;
-  }, [station.availableActions, posedPatient.targets, guidedTarget]);
+  }, [
+    isHotspotInteractive,
+    roomState.activeSceneTarget,
+    guidedTarget,
+    station.availableActions,
+    posedPatient.targets,
+  ]);
 
   // Resolve target 3D world position for `ExaminerHandsRig`
   const goalPos: Point3 = React.useMemo(() => {
@@ -467,9 +508,10 @@ export function OsceAnatomyStage({
   const pressSpringRef = React.useRef<Spring>({ at: 0, rate: 0 });
   const visible = useInView(stageRef);
 
-  const defaultReadout =
+  const defaultReadout = sanitizeStageText(
     roomState.lastReadout ||
-    `${posedPatient.poseLabel} | ${GLOVE_LABELS[roomState.gloveState]}`;
+      `${posedPatient.poseLabel} | ${GLOVE_LABELS[roomState.gloveState]}`
+  );
 
   const kick = useLoop((dt, calm) => {
     const cur = currentPosRef.current;
@@ -516,14 +558,14 @@ export function OsceAnatomyStage({
   }, [goalPos, roomState.lastReadout, kick]);
 
   React.useEffect(() => {
-    if (!hoveredTarget) {
+    if (!isHotspotInteractive || !hoveredTarget) {
       say(defaultReadout);
     }
-  }, [defaultReadout, hoveredTarget, say]);
+  }, [defaultReadout, hoveredTarget, isHotspotInteractive, say]);
 
   const waterRunning =
     roomState.activeSceneTarget === "sink_faucet" ||
-    hoveredTarget === "sink_faucet";
+    (isHotspotInteractive && hoveredTarget === "sink_faucet");
 
   const xrayMounted = roomState.visualFlags.includes("xray_mounted");
   const xrayInverted = roomState.visualFlags.includes("xray_mounted_inverted");
@@ -532,34 +574,43 @@ export function OsceAnatomyStage({
     ? STATIC_ROOM_ART.lightboxAndDesk.xrayInverted
     : STATIC_ROOM_ART.lightboxAndDesk.xrayNormal;
 
+  // CRITICAL ZERO-SPOILER LEGEND:
+  // In `mode === "osce_real"`, NEVER display `"Belum cuci tangan"` or `"Cuci tangan selesai"` -
+  // show ONLY neutral physical state (`Posisi`, `Tangan`, `Alat`) so a student who forgot handwash is never reminded!
   const keys: LegendKey[] =
     mode === "terpandu"
       ? [
-          { mark: "lit", label: "Target tilik berikutnya / APD steril" },
+          {
+            mark: "lit",
+            label: guidedTarget
+              ? "Sorotan panduan 3D aktif"
+              : `Alat: ${TOOL_LABELS[roomState.activeTool]}`,
+          },
           { mark: "raised", label: `Posisi: ${posedPatient.poseLabel}` },
           {
-            mark: roomState.handWashed ? "green" : "dim",
+            mark: roomState.handWashed ? "green" : "flat",
             label: roomState.handWashed
               ? `Cuci tangan selesai (${GLOVE_LABELS[roomState.gloveState]})`
-              : "Wastafel cuci tangan & APD",
+              : `Tangan: ${GLOVE_LABELS[roomState.gloveState]}`,
           },
         ]
       : [
           { mark: "raised", label: `Posisi: ${posedPatient.poseLabel}` },
+          { mark: "flat", label: `Tangan: ${GLOVE_LABELS[roomState.gloveState]}` },
           { mark: "lit", label: `Alat: ${TOOL_LABELS[roomState.activeTool]}` },
-          { mark: "flat", label: `APD: ${GLOVE_LABELS[roomState.gloveState]}` },
         ];
 
   const handleSvgClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isHotspotInteractive || !onSelectTarget) return;
     const el = (event.target as Element | null)?.closest("[data-target]");
     const targetId = el?.getAttribute("data-target");
     if (targetId) {
-      onSelectTarget?.(targetId);
+      onSelectTarget(targetId);
     }
   };
 
   const handleSvgPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse") return;
+    if (!isHotspotInteractive || event.pointerType !== "mouse") return;
     const el = (event.target as Element | null)?.closest("[data-target]");
     const targetId = el?.getAttribute("data-target") ?? null;
     if (targetId !== hoveredTarget) {
@@ -574,34 +625,35 @@ export function OsceAnatomyStage({
   };
 
   const handleSvgPointerLeave = () => {
+    if (!isHotspotInteractive) return;
     setHoveredTarget(null);
     say(defaultReadout);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!interactiveTargets.length) return;
+    if (!isHotspotInteractive || !onSelectTarget || !renderedTargets.length) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
-      const next = (kbIndex + 1) % interactiveTargets.length;
+      const next = (kbIndex + 1) % renderedTargets.length;
       setKbIndex(next);
-      const t = interactiveTargets[next]!;
+      const t = renderedTargets[next]!;
       setHoveredTarget(t);
       say(`Zona: ${SCENE_TARGET_NAMES[t] ?? t}`);
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
       const prev =
-        (kbIndex - 1 + interactiveTargets.length) % interactiveTargets.length;
+        (kbIndex - 1 + renderedTargets.length) % renderedTargets.length;
       setKbIndex(prev);
-      const t = interactiveTargets[prev]!;
+      const t = renderedTargets[prev]!;
       setHoveredTarget(t);
       say(`Zona: ${SCENE_TARGET_NAMES[t] ?? t}`);
     } else if (
       (event.key === "Enter" || event.key === " ") &&
       kbIndex >= 0 &&
-      interactiveTargets[kbIndex]
+      renderedTargets[kbIndex]
     ) {
       event.preventDefault();
-      onSelectTarget?.(interactiveTargets[kbIndex]!);
+      onSelectTarget(renderedTargets[kbIndex]!);
     } else if (event.key === "Escape") {
       setKbIndex(-1);
       setHoveredTarget(null);
@@ -610,6 +662,9 @@ export function OsceAnatomyStage({
   };
 
   const initialHandTransform = translateAlong(P, goalPos);
+  const handApdStatusText = `${GLOVE_LABELS[roomState.gloveState]}${
+    roomState.handsWarmed ? " (Dihangatkan)" : ""
+  }`;
 
   return (
     <div
@@ -618,34 +673,81 @@ export function OsceAnatomyStage({
       }}
       className="iso osce-stage-root"
       data-theme={theme}
+      data-mode={mode}
+      data-interactive={isHotspotInteractive ? "true" : "false"}
     >
+      {/* Live Physical Status Pills Above 3D Plate (Zero Handwash Reminder in osce_real) */}
+      <div
+        className="osce-stage-status-bar"
+        role="status"
+        aria-live="polite"
+        aria-label="Status fisik terkini panggung ruang OSCE 3D"
+      >
+        <span className="osce-status-pill">
+          <span className="osce-status-pill__key">Posisi Pasien:</span>
+          <span className="osce-status-pill__val">{posedPatient.poseLabel}</span>
+        </span>
+
+        <span
+          className="osce-status-pill"
+          data-engaged={roomState.gloveState !== "bare" ? "true" : undefined}
+        >
+          <span className="osce-status-pill__key">Status Tangan/APD:</span>
+          <span className="osce-status-pill__val">{handApdStatusText}</span>
+        </span>
+
+        <span
+          className="osce-status-pill"
+          data-engaged={roomState.activeTool !== "none" ? "true" : undefined}
+        >
+          <span className="osce-status-pill__key">Alat Aktif:</span>
+          <span className="osce-status-pill__val">
+            {TOOL_LABELS[roomState.activeTool]}
+          </span>
+        </span>
+
+        {roomState.clothingExposed ? (
+          <span className="osce-status-pill" data-engaged="true">
+            <span className="osce-status-pill__key">Area Periksa:</span>
+            <span className="osce-status-pill__val">Terbuka</span>
+          </span>
+        ) : null}
+
+        {roomState.drapePlaced ? (
+          <span className="osce-status-pill" data-engaged="true">
+            <span className="osce-status-pill__key">Duk Steril:</span>
+            <span className="osce-status-pill__val">Terpasang</span>
+          </span>
+        ) : null}
+      </div>
+
       <Plate
         fig={`Station ${String(station.number).padStart(2, "0")}`}
-        title={`${station.shortTitle} - Ruang OSCE`}
-        hint={
-          mode === "terpandu"
-            ? "Klik sorotan 3D / panel tindakan"
-            : "Klik zona 3D / pilih tindakan"
-        }
+        title={`${sanitizeStageText(station.shortTitle)} - Ruang OSCE`}
+        hint="KETIK TINDAKAN FREE-TEXT -> ANIMASI 3D OTOMATIS"
         readout={defaultReadout}
         keys={keys}
-        caption={`Pasien: ${activeCase.patientName} (${activeCase.age} th, ${activeCase.sex}) - Keluhan: ${activeCase.chiefComplaint}`}
+        caption={`Pasien: ${sanitizeStageText(activeCase.patientName)} (${activeCase.age} th, ${sanitizeStageText(activeCase.sex)}) - Keluhan: ${sanitizeStageText(activeCase.chiefComplaint)}`}
       >
         <div
           ref={stageRef}
           className="osce-stage-canvas"
-          tabIndex={0}
+          tabIndex={isHotspotInteractive ? 0 : undefined}
           role="group"
-          aria-label={`Panggung klinis isometrik 3D ${station.title}. Gunakan panah kiri atau kanan untuk memilih zona anatomi atau alat, lalu tekan Enter untuk melakukan tindakan.`}
-          onClick={handleSvgClick}
-          onPointerMove={handleSvgPointerMove}
-          onPointerLeave={handleSvgPointerLeave}
-          onKeyDown={handleKeyDown}
+          aria-label={
+            isHotspotInteractive
+              ? `Panggung klinis isometrik 3D ${sanitizeStageText(station.title)}. Ketik tindakan pada kolom Free-Text atau pilih zona panduan.`
+              : `Panggung klinis isometrik 3D ${sanitizeStageText(station.title)}. Ketik tindakan pada kolom Free-Text untuk menggerakkan animasi 3D secara otomatis.`
+          }
+          onClick={isHotspotInteractive ? handleSvgClick : undefined}
+          onPointerMove={isHotspotInteractive ? handleSvgPointerMove : undefined}
+          onPointerLeave={isHotspotInteractive ? handleSvgPointerLeave : undefined}
+          onKeyDown={isHotspotInteractive ? handleKeyDown : undefined}
         >
           <IsoFigure
             width={STAGE_W}
             height={STAGE_H}
-            label={`Ruang ujian OSCE 3D untuk ${station.title}: wastafel cuci tangan dan APD di sisi kiri, meja baca iluminator dan meja resep di dinding belakang, bed pemeriksaan artikulasi dengan pasien dalam posisi ${posedPatient.poseLabel} di tengah, troli instrumen Mayo di depan, serta tangan pemeriksa 3D memegang ${TOOL_LABELS[roomState.activeTool]}.`}
+            label={`Ruang ujian OSCE 3D ${sanitizeStageText(station.title)}: posisi pasien ${posedPatient.poseLabel}, status tangan ${GLOVE_LABELS[roomState.gloveState]}, alat aktif ${TOOL_LABELS[roomState.activeTool]}.`}
           >
             {/* 1. Floor Deck & Architectural Plinths */}
             {FLOOR_STATIC_JSX}
@@ -887,15 +989,19 @@ export function OsceAnatomyStage({
             {/* 6. Foreground Mayo Stainless Instrument Trolley */}
             {MAYO_TROLLEY_STATIC_JSX}
 
-            {/* 7. Interactive Clickable Hotspots & `terpandu`-Only Guided Beacon */}
-            <g key="interactive-hotspots">
-              {interactiveTargets.map((targetId) => {
+            {/* 7. Active Target Ring & `terpandu`-Only Guided Beacon (Zero Spoiler Tooltips in osce_real) */}
+            <g
+              key="interactive-hotspots"
+              className="osce-hotspot-layer"
+              style={isHotspotInteractive ? undefined : { pointerEvents: "none" }}
+            >
+              {renderedTargets.map((targetId) => {
                 const pt3 = posedPatient.targets[targetId];
                 if (!pt3) return null;
                 const [sx, sy] = at(pt3);
                 const isGuided = guidedTarget === targetId;
                 const isActive = roomState.activeSceneTarget === targetId;
-                const isHovered = hoveredTarget === targetId;
+                const isHovered = isHotspotInteractive && hoveredTarget === targetId;
                 const ringPath = ring(pt3[0], pt3[1], 3.1, pt3[2] + 0.15, P, 20);
                 const outerBeacon = isGuided
                   ? ring(pt3[0], pt3[1], 5.6, pt3[2] + 0.2, P, 24)
@@ -904,21 +1010,26 @@ export function OsceAnatomyStage({
                   <g
                     key={`hs-${targetId}`}
                     className="osce-hotspot-node"
-                    data-target={targetId}
+                    data-target={isHotspotInteractive ? targetId : undefined}
                     data-active={isActive ? "" : undefined}
                     data-hovered={isHovered ? "" : undefined}
+                    style={isHotspotInteractive ? undefined : { pointerEvents: "none" }}
                   >
-                    <title>{SCENE_TARGET_NAMES[targetId] ?? targetId}</title>
+                    {isHotspotInteractive ? (
+                      <title>{SCENE_TARGET_NAMES[targetId] ?? targetId}</title>
+                    ) : null}
                     <path className="osce-hotspot-ring" d={ringPath} />
                     {isGuided ? (
                       <path className="osce-guide-beacon" d={outerBeacon} />
                     ) : null}
-                    <circle
-                      className="osce-hotspot-hit"
-                      cx={Math.round(sx * 10) / 10}
-                      cy={Math.round(sy * 10) / 10}
-                      r={10.5}
-                    />
+                    {isHotspotInteractive ? (
+                      <circle
+                        className="osce-hotspot-hit"
+                        cx={Math.round(sx * 10) / 10}
+                        cy={Math.round(sy * 10) / 10}
+                        r={10.5}
+                      />
+                    ) : null}
                   </g>
                 );
               })}

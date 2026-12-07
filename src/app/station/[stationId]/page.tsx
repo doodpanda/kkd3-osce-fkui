@@ -3,11 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ALL_STATIONS, getStationById } from "@/data/stations-index";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
-import type { SimMode } from "@/types/osce";
 
 interface StationRouteProps {
   params: Promise<{ stationId: string }>;
-  searchParams: Promise<{ mode?: string; caseId?: string }>;
 }
 
 export function generateStaticParams(): Array<{ stationId: string }> {
@@ -29,25 +27,14 @@ export async function generateMetadata({ params }: StationRouteProps): Promise<M
 }
 
 export default async function StationPage({
-  params,
-  searchParams
+  params
 }: StationRouteProps): Promise<React.JSX.Element> {
   const { stationId } = await params;
-  const { mode, caseId } = await searchParams;
 
   const station = getStationById(stationId);
   if (!station) {
     notFound();
   }
 
-  const initialMode: SimMode | undefined =
-    mode === "osce_real" ? "osce_real" : mode === "terpandu" ? "terpandu" : undefined;
-
-  return (
-    <SimulatorWorkspace
-      station={station}
-      initialMode={initialMode}
-      initialCaseId={caseId}
-    />
-  );
+  return <SimulatorWorkspace station={station} />;
 }

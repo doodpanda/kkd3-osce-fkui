@@ -32,6 +32,17 @@
   --osce-hotspot-fill: rgba(34, 184, 207, 0.01);
   --osce-hotspot-hover: rgba(34, 184, 207, 0.16);
   --osce-beacon-stroke: #3bc9db;
+
+  --osce-pill-bg: #121a24;
+  --osce-pill-border: #2b3b4e;
+  --osce-pill-label: #8da2b8;
+  --osce-pill-value: #edf2f7;
+  --osce-pill-active-bg: rgba(34, 184, 207, 0.13);
+  --osce-pill-active-border: #22b8cf;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
 }
 
@@ -77,6 +88,53 @@
   --osce-lightbox-glow: #1b3142;
   --osce-hotspot-hover: rgba(11, 114, 133, 0.15);
   --osce-beacon-stroke: #0b7285;
+
+  --osce-pill-bg: #f6f5f0;
+  --osce-pill-border: #cfc9bc;
+  --osce-pill-label: #586577;
+  --osce-pill-value: #12171e;
+  --osce-pill-active-bg: rgba(11, 114, 133, 0.1);
+  --osce-pill-active-border: #0b7285;
+}
+
+/* Live Physical Status Bar Above 3D Plate (Neutral State, Zero Tilik Spoilers) */
+.osce-stage-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.osce-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background-color: var(--osce-pill-bg);
+  border: 1px solid var(--osce-pill-border);
+  font-family: var(--font-sans, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--osce-pill-value);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.osce-status-pill[data-engaged="true"] {
+  background-color: var(--osce-pill-active-bg);
+  border-color: var(--osce-pill-active-border);
+}
+
+.osce-status-pill__key {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--osce-pill-label);
+}
+
+.osce-status-pill__val {
+  font-weight: 600;
+  color: var(--osce-pill-value);
 }
 
 .osce-stage-root .iso-figure {
@@ -84,7 +142,7 @@
 }
 
 .osce-stage-root .iso-plate {
-  padding: 40px 14px 38px;
+  padding: 40px 14px 52px;
   border-radius: 8px;
   box-shadow: 0 0 0 1px var(--border-subtle, var(--anatomy-lo));
   overflow: hidden;
@@ -95,13 +153,25 @@
 }
 
 .osce-stage-root .iso-plate-corner {
-  max-width: 48%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.osce-stage-root .iso-plate-corner[data-corner="fig"] {
+  max-width: 28%;
+}
+
+.osce-stage-root .iso-plate-corner[data-corner="title"] {
+  max-width: 68%;
+}
+
+.osce-stage-root .iso-plate-corner[data-corner="hint"] {
+  bottom: 16px;
+  max-width: 100%;
+}
+
 .osce-stage-root .iso-plate-corner[data-corner="readout"] {
-  max-width: 56%;
+  max-width: 100%;
   color: var(--anatomy-strong);
 }
 
@@ -158,9 +228,19 @@
   fill: var(--osce-lightbox-glow);
 }
 
-/* Interactive Clickable Hotspots */
-.osce-stage-root [data-target] {
+/* Hotspot Discipline: Clickable ONLY in `terpandu` when `onSelectTarget` is provided;
+   strictly `pointer-events: none` and `cursor: default` in `osce_real` or free-text mode! */
+.osce-stage-root[data-interactive="true"] [data-target] {
   cursor: pointer;
+}
+
+.osce-stage-root[data-interactive="false"] [data-target] {
+  cursor: default;
+}
+
+.osce-stage-root[data-interactive="false"] .osce-hotspot-layer,
+.osce-stage-root[data-interactive="false"] .osce-hotspot-node {
+  pointer-events: none;
 }
 
 .osce-hotspot-hit {
@@ -177,13 +257,13 @@
   transition: opacity 150ms ease-out, stroke 150ms ease-out, stroke-width 150ms ease-out;
 }
 
-.osce-hotspot-node:hover .osce-hotspot-hit,
-.osce-hotspot-node[data-hovered] .osce-hotspot-hit {
+.osce-stage-root[data-interactive="true"] .osce-hotspot-node:hover .osce-hotspot-hit,
+.osce-stage-root[data-interactive="true"] .osce-hotspot-node[data-hovered] .osce-hotspot-hit {
   fill: var(--osce-hotspot-hover);
 }
 
-.osce-hotspot-node:hover .osce-hotspot-ring,
-.osce-hotspot-node[data-hovered] .osce-hotspot-ring,
+.osce-stage-root[data-interactive="true"] .osce-hotspot-node:hover .osce-hotspot-ring,
+.osce-stage-root[data-interactive="true"] .osce-hotspot-node[data-hovered] .osce-hotspot-ring,
 .osce-hotspot-node[data-active] .osce-hotspot-ring {
   opacity: 0.95;
   stroke: var(--anatomy-hi);
@@ -219,6 +299,13 @@
 }
 
 @media (max-width: 640px) {
+  .osce-stage-status-bar {
+    gap: 5px;
+  }
+  .osce-status-pill {
+    font-size: 0.7rem;
+    padding: 3px 7px;
+  }
   .osce-stage-root .iso-plate {
     padding: 38px 6px 50px;
   }
@@ -249,7 +336,8 @@
     animation: none;
   }
   .osce-hotspot-hit,
-  .osce-hotspot-ring {
+  .osce-hotspot-ring,
+  .osce-status-pill {
     transition: none;
   }
 }

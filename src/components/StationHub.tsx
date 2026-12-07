@@ -21,6 +21,7 @@ import {
   saveTheme,
   StationAttemptRecord
 } from "@/lib/storage";
+import { callExaminerDirectBrowser } from "@/lib/nebius-browser-fallback";
 
 type TrackFilter = "ALL" | "Interpretasi & Tertulis" | "Track A" | "Track B";
 
@@ -48,6 +49,12 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
     setSimMode(loadPreferredMode());
     setProgressRecords(loadProgressRecords());
     setAiSettings(loadAiSettings());
+
+    const onHashChange = () => {
+      setAiSettings(loadAiSettings());
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
   useEffect(() => {
@@ -85,34 +92,61 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
     setAiTestStatus("Menguji koneksi ke Penguji AI...");
     const startMs = performance.now();
     try {
-      const res = await fetch("/api/examiner", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      let ok = false;
+      let modelUsed = "";
+      let errLabel = "";
+
+      try {
+        const res = await fetch("/api/examiner", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "viva",
+            stationTitle: "Uji Koneksi OSCE KKD 3",
+            caseSummary: "Verifikasi respons penguji AI.",
+            essayText: "Foto toraks PA dalam batas normal.",
+            vivaHistory: [],
+            studentReply: "Siap dokter, terima kasih.",
+            apiKey: aiSettings.apiKey || undefined,
+            model: aiSettings.model || undefined
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.ok) {
+          ok = true;
+          modelUsed = String(data.modelUsed || aiSettings.model);
+        } else {
+          errLabel = String(data?.error || `HTTP ${res.status}`);
+        }
+      } catch (e: unknown) {
+        errLabel = e instanceof Error ? e.message : "Server API tidak tersedia";
+      }
+
+      if (!ok && aiSettings.apiKey) {
+        const direct = await callExaminerDirectBrowser({
           action: "viva",
           stationTitle: "Uji Koneksi OSCE KKD 3",
           caseSummary: "Verifikasi respons penguji AI.",
           essayText: "Foto toraks PA dalam batas normal.",
           vivaHistory: [],
           studentReply: "Siap dokter, terima kasih.",
-          apiKey: aiSettings.apiKey || undefined,
+          apiKey: aiSettings.apiKey,
           model: aiSettings.model || undefined
-        })
-      });
+        });
+        if (direct.ok) {
+          ok = true;
+          modelUsed = String(direct.modelUsed || aiSettings.model);
+        }
+      }
+
       const elapsed = Math.round(performance.now() - startMs);
-      const data = await res.json();
-      if (res.ok && data?.ok) {
-        setAiTestStatus(`Koneksi aktif (${elapsed} ms) menggunakan model ${data.modelUsed}.`);
+      if (ok) {
+        setAiTestStatus(`Koneksi aktif (${elapsed} ms) menggunakan model ${modelUsed}.`);
       } else {
         setAiTestStatus(
-          `Gagal terhubung (${data?.error || `HTTP ${res.status}`}). Sistem otomatis memakai rubrik deterministik lokal.`
+          `Gagal terhubung (${errLabel || "kunci API belum diset"}). Sistem otomatis memakai rubrik deterministik lokal.`
         );
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Jaringan tidak terjangkau";
-      setAiTestStatus(
-        `Koneksi gagal (${msg}). Sistem tetap berfungsi penuh dengan rubrik deterministik lokal.`
-      );
     } finally {
       setAiTesting(false);
     }

@@ -13,6 +13,7 @@ import {
   TilikRowGrade
 } from "@/types/osce";
 import { AiExaminerSettings } from "@/lib/storage";
+import { callExaminerDirectBrowser } from "@/lib/nebius-browser-fallback";
 
 export const POSITION_LABELS: Record<PatientPosition, string> = {
   duduk_konsultasi: "Duduk Konsultasi",
@@ -1181,32 +1182,65 @@ export async function gradeStationWithAi(
       `Kunci Ringkas: ${buildIdealReferenceText(station, activeCase)}`
     ].join(" | ");
 
-    const res = await fetch("/api/examiner", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const tilikPayload = station.tilikItems.map((t) => ({
+      id: t.id,
+      stepNumber: t.stepNumber,
+      label: t.label,
+      criteria: t.criteria,
+      evaluatedFromEssay: Boolean(t.evaluatedFromEssay)
+    }));
+
+    let data: {
+      ok?: boolean;
+      modelUsed?: string;
+      rowGrades?: Array<{ tilikId?: string; score?: number; note?: string }>;
+      overallFeedback?: string;
+      vivaQuestion?: string;
+    } | null = null;
+
+    try {
+      const res = await fetch("/api/examiner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "evaluate",
+          stationTitle: station.title,
+          caseSummary,
+          tilikItems: tilikPayload,
+          performedActions: performed,
+          discrepancies: deterministic.discrepancies,
+          essayText,
+          apiKey: aiSettings.apiKey || undefined,
+          model: aiSettings.model || undefined
+        })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.ok) {
+          data = json;
+        }
+      }
+    } catch {
+      // Server route unavailable; fall through to direct browser CORS fallback
+    }
+
+    if (!data?.ok && aiSettings.apiKey) {
+      const direct = await callExaminerDirectBrowser({
         action: "evaluate",
         stationTitle: station.title,
         caseSummary,
-        tilikItems: station.tilikItems.map((t) => ({
-          id: t.id,
-          stepNumber: t.stepNumber,
-          label: t.label,
-          criteria: t.criteria,
-          evaluatedFromEssay: Boolean(t.evaluatedFromEssay)
-        })),
+        tilikItems: tilikPayload,
         performedActions: performed,
         discrepancies: deterministic.discrepancies,
         essayText,
-        apiKey: aiSettings.apiKey || undefined,
+        apiKey: aiSettings.apiKey,
         model: aiSettings.model || undefined
-      })
-    });
-
-    if (!res.ok) {
-      return deterministic;
+      });
+      if (direct.ok) {
+        data = direct;
+      }
     }
-    const data = await res.json();
+
     if (!data?.ok) {
       return deterministic;
     }
@@ -1295,6 +1329,14 @@ export async function askVivaExaminer(params: {
   const { station, activeCase, essayText, vivaHistory, studentReply, aiSettings } = params;
 
   if (aiSettings.enabled) {
+    const caseSummary = `${activeCase.title} | Kunci Viva: ${activeCase.vivaAnswerKey}`;
+    let vivaData: {
+      ok?: boolean;
+      verdict?: string;
+      reply?: string;
+      nextQuestion?: string;
+    } | null = null;
+
     try {
       const res = await fetch("/api/examiner", {
         method: "POST",
@@ -1302,7 +1344,7 @@ export async function askVivaExaminer(params: {
         body: JSON.stringify({
           action: "viva",
           stationTitle: station.title,
-          caseSummary: `${activeCase.title} | Kunci Viva: ${activeCase.vivaAnswerKey}`,
+          caseSummary,
           essayText,
           vivaHistory,
           studentReply,
@@ -1312,25 +1354,45 @@ export async function askVivaExaminer(params: {
       });
 
       if (res.ok) {
-        const data = await res.json();
-        if (data?.ok) {
-          const rawVerdict = String(data.verdict || "");
-          const verdict: "Tepat" | "Kurang Lengkap" | "Perlu Koreksi" =
-            rawVerdict === "Tepat"
-              ? "Tepat"
-              : rawVerdict === "Perlu Koreksi"
-                ? "Perlu Koreksi"
-                : "Kurang Lengkap";
-          return {
-            verdict,
-            reply: stripEmDash(data.reply || "Jawaban lisan Anda telah dicatat."),
-            nextQuestion: stripEmDash(data.nextQuestion || ""),
-            usedAi: true
-          };
+        const json = await res.json();
+        if (json?.ok) {
+          vivaData = json;
         }
       }
     } catch {
-      // Fall back to deterministic viva check below
+      // Server route unavailable; try direct browser CORS fallback below
+    }
+
+    if (!vivaData?.ok && aiSettings.apiKey) {
+      const direct = await callExaminerDirectBrowser({
+        action: "viva",
+        stationTitle: station.title,
+        caseSummary,
+        essayText,
+        vivaHistory,
+        studentReply,
+        apiKey: aiSettings.apiKey,
+        model: aiSettings.model || undefined
+      });
+      if (direct.ok) {
+        vivaData = direct;
+      }
+    }
+
+    if (vivaData?.ok) {
+      const rawVerdict = String(vivaData.verdict || "");
+      const verdict: "Tepat" | "Kurang Lengkap" | "Perlu Koreksi" =
+        rawVerdict === "Tepat"
+          ? "Tepat"
+          : rawVerdict === "Perlu Koreksi"
+            ? "Perlu Koreksi"
+            : "Kurang Lengkap";
+      return {
+        verdict,
+        reply: stripEmDash(vivaData.reply || "Jawaban lisan Anda telah dicatat."),
+        nextQuestion: stripEmDash(vivaData.nextQuestion || ""),
+        usedAi: true
+      };
     }
   }
 

@@ -973,6 +973,14 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       ]
     },
     {
+      actionId: "palpasi_ballottement",
+      priority: 25,
+      patterns: [
+        /\b(?:balotemen|ballotement|ballottement|bimanual\s+ginjal)\b/,
+        /\b(?:palpasi|raba|meraba|periksa)\b.{0,25}\bginjal\b/
+      ]
+    },
+    {
       actionId: "palpasi_kuadran_abdomen",
       priority: 20,
       patterns: [
@@ -1339,6 +1347,13 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       priority: 24,
       patterns: [
         /\b(?:preoksigenasi|ventilasi\s+(?:bvm|bag|ambu)|bvm|bag[- ]?valve[- ]?mask|ambu\s*bag|c[- ]?e\s+clamp|oksigen\s+100)\b/
+      ]
+    },
+    {
+      actionId: "anestesi_topikal_xylocaine",
+      priority: 26,
+      patterns: [
+        /\b(?:xylocaine|xilokain|lidokain\s+spray|analgesia\s+topikal|anestesi\s+(?:topikal|spray|semprot|orofaring)|semprot\s+(?:xylocaine|xilokain|anestesi|orofaring)|sellick)\b/
       ]
     },
     {

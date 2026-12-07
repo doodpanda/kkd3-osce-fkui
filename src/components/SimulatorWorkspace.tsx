@@ -55,6 +55,7 @@ import {
 } from "@/data/heart-sounds";
 import { HeartAudioController, startRealHeartSoundLoop } from "@/lib/heart-audio";
 import { HeartSoundLab } from "@/components/HeartSoundLab";
+import { getMnemonicForStation } from "@/data/pf-mnemonics";
 import { OsceAnatomyStage } from "@/components/anatomy/OsceAnatomyStage";
 import { RadiologyWorkbench } from "@/components/stations/RadiologyWorkbench";
 import { PrescriptionPad } from "@/components/stations/PrescriptionPad";
@@ -303,6 +304,7 @@ export function SimulatorWorkspace({
 
   const [guideAlert, setGuideAlert] = useState<string | null>(null);
   const [hintRevealed, setHintRevealed] = useState<boolean>(false);
+  const [showMnemonicCard, setShowMnemonicCard] = useState<boolean>(false);
   const [collapse3dStage, setCollapse3dStage] = useState<boolean>(false);
   const [showHeartLabDrawer, setShowHeartLabDrawer] = useState<boolean>(false);
   const [caseHeartPlaying, setCaseHeartPlaying] = useState<boolean>(false);
@@ -322,6 +324,25 @@ export function SimulatorWorkspace({
   const [vivaInput, setVivaInput] = useState<string>("");
   const [vivaLoading, setVivaLoading] = useState<boolean>(false);
   const [showVivaKey, setShowVivaKey] = useState<boolean>(false);
+
+  // Two-Way Viva Voce Voice Mode (Examiner Indonesian TTS + Student Voice-to-Text Mic)
+  const [vivaVoiceMode, setVivaVoiceMode] = useState<boolean>(false);
+  const [vivaAutoListen, setVivaAutoListen] = useState<boolean>(true);
+  const [vivaSpeakingIdx, setVivaSpeakingIdx] = useState<number | null>(null);
+  const [vivaListening, setVivaListening] = useState<boolean>(false);
+  const [vivaInterim, setVivaInterim] = useState<string>("");
+  const [vivaSpeechError, setVivaSpeechError] = useState<string>("");
+  const vivaRecRef = useRef<{
+    start: () => void;
+    stop: () => void;
+    abort: () => void;
+    onresult: ((ev: unknown) => void) | null;
+    onerror: ((ev: unknown) => void) | null;
+    onend: (() => void) | null;
+  } | null>(null);
+  const vivaVoiceModeRef = useRef<boolean>(false);
+  const vivaAutoListenRef = useRef<boolean>(true);
+  const vivaDraftVoiceRef = useRef<string>("");
 
   // Synchronous refs so sequential 800ms 3D animation steps and timer expiry never hit stale closures
   const roomStateRef = useRef<OsceRoomState>(roomState);
@@ -1118,43 +1139,336 @@ export function SimulatorWorkspace({
     };
   }, [station.id, station.availableActions, performed, roomState.visualFlags]);
 
+  const stopVivaSpeechAndMic = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech synthesis cancel errors
+      }
+    }
+    setVivaSpeakingIdx(null);
+    if (vivaRecRef.current) {
+      try {
+        vivaRecRef.current.onresult = null;
+        vivaRecRef.current.onerror = null;
+        vivaRecRef.current.onend = null;
+        vivaRecRef.current.abort();
+      } catch {
+        // Ignore speech recognition abort errors
+      }
+      vivaRecRef.current = null;
+    }
+    setVivaListening(false);
+    setVivaInterim("");
+  }, []);
+
+  useEffect(() => {
+    vivaVoiceModeRef.current = vivaVoiceMode;
+  }, [vivaVoiceMode]);
+
+  useEffect(() => {
+    vivaAutoListenRef.current = vivaAutoListen;
+  }, [vivaAutoListen]);
+
+  useEffect(() => {
+    if (phase !== "debrief") {
+      stopVivaSpeechAndMic();
+    }
+  }, [phase, stopVivaSpeechAndMic]);
+
+  useEffect(() => {
+    return () => {
+      stopVivaSpeechAndMic();
+    };
+  }, [stopVivaSpeechAndMic]);
+
+  const submitVivaAnswerText = useCallback(
+    async (rawAnswer: string, speakReplyAloud: boolean) => {
+      const replyText = sanitizeNoEmDash(rawAnswer).trim();
+      if (!replyText || vivaLoading) return;
+
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore cancel error
+        }
+      }
+      setVivaSpeakingIdx(null);
+
+      const nextHistory: VivaTurn[] = [
+        ...vivaHistory,
+        { role: "student", text: replyText }
+      ];
+      setVivaHistory(nextHistory);
+      setVivaInput("");
+      vivaDraftVoiceRef.current = "";
+      setVivaInterim("");
+      setVivaLoading(true);
+
+      try {
+        const resp = await askVivaExaminer({
+          station,
+          activeCase,
+          essayText: liveEffectiveEssay,
+          vivaHistory: nextHistory,
+          studentReply: replyText,
+          aiSettings
+        });
+
+        const examinerFullText = resp.nextQuestion
+          ? `${resp.reply} Pertanyaan lanjutan: ${resp.nextQuestion}`
+          : resp.reply;
+
+        const appended: VivaTurn[] = [
+          ...nextHistory,
+          {
+            role: "examiner",
+            text: examinerFullText,
+            verdict: resp.verdict
+          }
+        ];
+        setVivaHistory(appended);
+
+        if (speakReplyAloud || vivaVoiceModeRef.current) {
+          // Speak the new examiner turn aloud
+          window.setTimeout(() => {
+            speakExaminerTurn(examinerFullText, appended.length - 1, Boolean(resp.nextQuestion));
+          }, 80);
+        }
+      } finally {
+        setVivaLoading(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeCase, aiSettings, liveEffectiveEssay, station, vivaHistory, vivaLoading]
+  );
+
+  const startVivaVoiceListening = useCallback(
+    (autoSubmitOnStop: boolean) => {
+      if (typeof window === "undefined") return;
+      const win = window as unknown as {
+        SpeechRecognition?: new () => {
+          lang: string;
+          continuous: boolean;
+          interimResults: boolean;
+          start: () => void;
+          stop: () => void;
+          abort: () => void;
+          onresult: ((ev: unknown) => void) | null;
+          onerror: ((ev: unknown) => void) | null;
+          onend: (() => void) | null;
+        };
+        webkitSpeechRecognition?: new () => {
+          lang: string;
+          continuous: boolean;
+          interimResults: boolean;
+          start: () => void;
+          stop: () => void;
+          abort: () => void;
+          onresult: ((ev: unknown) => void) | null;
+          onerror: ((ev: unknown) => void) | null;
+          onend: (() => void) | null;
+        };
+      };
+      const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+      if (!Ctor) {
+        setVivaSpeechError("Browser ini belum mendukung mikrofon Web Speech API (gunakan Chrome/Edge).");
+        return;
+      }
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore
+        }
+      }
+      setVivaSpeakingIdx(null);
+
+      if (vivaRecRef.current) {
+        try {
+          vivaRecRef.current.abort();
+        } catch {
+          // Ignore
+        }
+        vivaRecRef.current = null;
+      }
+
+      setVivaSpeechError("");
+      const rec = new Ctor();
+      rec.lang = "id-ID";
+      // In hands-free auto-submit voice dialog, non-continuous automatically finalizes when student finishes speaking!
+      rec.continuous = !autoSubmitOnStop;
+      rec.interimResults = true;
+
+      let capturedFinal = vivaInput.trim();
+      vivaDraftVoiceRef.current = capturedFinal;
+
+      rec.onresult = (rawEv: unknown) => {
+        const ev = rawEv as {
+          resultIndex: number;
+          results: ArrayLike<{ isFinal: boolean; 0?: { transcript?: string } }>;
+        };
+        let interimChunk = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+          const item = ev.results[i];
+          const piece = (item?.[0]?.transcript || "").trim();
+          if (!piece) continue;
+          if (item.isFinal) {
+            capturedFinal = capturedFinal ? `${capturedFinal} ${piece}` : piece;
+            vivaDraftVoiceRef.current = capturedFinal;
+            setVivaInput(capturedFinal);
+          } else {
+            interimChunk = interimChunk ? `${interimChunk} ${piece}` : piece;
+          }
+        }
+        setVivaInterim(interimChunk);
+      };
+
+      rec.onerror = (rawErr: unknown) => {
+        const errCode = (rawErr as { error?: string })?.error || "";
+        if (errCode && errCode !== "no-speech" && errCode !== "aborted") {
+          setVivaSpeechError(`Mikrofon Viva: ${errCode}`);
+        }
+        setVivaListening(false);
+        setVivaInterim("");
+      };
+
+      rec.onend = () => {
+        vivaRecRef.current = null;
+        setVivaListening(false);
+        setVivaInterim("");
+        const finalSpoken = vivaDraftVoiceRef.current.trim();
+        if (autoSubmitOnStop && finalSpoken && vivaVoiceModeRef.current) {
+          void submitVivaAnswerText(finalSpoken, true);
+        }
+      };
+
+      try {
+        vivaRecRef.current = rec;
+        setVivaListening(true);
+        rec.start();
+      } catch {
+        setVivaListening(false);
+        setVivaSpeechError("Gagal menyalakan mikrofon Viva.");
+      }
+    },
+    [submitVivaAnswerText, vivaInput]
+  );
+
+  const speakExaminerTurn = useCallback(
+    (textToSpeak: string, turnIdx: number, canFollowUpListen = true) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setVivaSpeechError("Browser ini belum mendukung suara sintesis penguji (TTS).");
+        return;
+      }
+
+      if (vivaSpeakingIdx === turnIdx) {
+        window.speechSynthesis.cancel();
+        setVivaSpeakingIdx(null);
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+
+      const cleanSpeech = sanitizeNoEmDash(textToSpeak);
+      const utter = new SpeechSynthesisUtterance(cleanSpeech);
+      utter.lang = "id-ID";
+      utter.rate = 1.03;
+      utter.pitch = 0.98;
+
+      const voices = window.speechSynthesis.getVoices();
+      const idVoice =
+        voices.find((v) => /^id[-_]/i.test(v.lang) && /natural|google|gadis|ardi/i.test(v.name)) ||
+        voices.find((v) => /^id[-_]/i.test(v.lang));
+      if (idVoice) {
+        utter.voice = idVoice;
+      }
+
+      utter.onstart = () => {
+        setVivaSpeakingIdx(turnIdx);
+      };
+      utter.onend = () => {
+        setVivaSpeakingIdx(null);
+        if (canFollowUpListen && vivaVoiceModeRef.current && vivaAutoListenRef.current) {
+          window.setTimeout(() => {
+            if (vivaVoiceModeRef.current) {
+              startVivaVoiceListening(true);
+            }
+          }, 260);
+        }
+      };
+      utter.onerror = () => {
+        setVivaSpeakingIdx(null);
+      };
+
+      setVivaSpeakingIdx(turnIdx);
+      window.speechSynthesis.speak(utter);
+    },
+    [startVivaVoiceListening, vivaSpeakingIdx]
+  );
+
+  const toggleVivaVoiceMode = useCallback(() => {
+    if (vivaVoiceMode) {
+      setVivaVoiceMode(false);
+      vivaVoiceModeRef.current = false;
+      stopVivaSpeechAndMic();
+      return;
+    }
+    setVivaVoiceMode(true);
+    vivaVoiceModeRef.current = true;
+    setVivaSpeechError("");
+
+    // Immediately speak the latest examiner question aloud when Voice Mode turns ON
+    let lastExaminerIdx = -1;
+    for (let i = vivaHistory.length - 1; i >= 0; i -= 1) {
+      if (vivaHistory[i].role === "examiner") {
+        lastExaminerIdx = i;
+        break;
+      }
+    }
+    if (lastExaminerIdx >= 0) {
+      speakExaminerTurn(vivaHistory[lastExaminerIdx].text, lastExaminerIdx, true);
+    }
+  }, [speakExaminerTurn, stopVivaSpeechAndMic, vivaHistory, vivaVoiceMode]);
+
+  const handleVivaMicButton = () => {
+    if (vivaListening) {
+      const draft = vivaDraftVoiceRef.current.trim() || vivaInput.trim();
+      if (vivaRecRef.current) {
+        try {
+          vivaRecRef.current.stop();
+        } catch {
+          // Ignore
+        }
+      }
+      setVivaListening(false);
+      if (vivaVoiceMode && draft) {
+        void submitVivaAnswerText(draft, true);
+      }
+      return;
+    }
+    startVivaVoiceListening(vivaVoiceMode && vivaAutoListen);
+  };
+
   const handleVivaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const replyText = vivaInput.trim();
-    if (!replyText || vivaLoading) return;
-
-    const nextHistory: VivaTurn[] = [
-      ...vivaHistory,
-      { role: "student", text: replyText }
-    ];
-    setVivaHistory(nextHistory);
-    setVivaInput("");
-    setVivaLoading(true);
-
-    try {
-      const resp = await askVivaExaminer({
-        station,
-        activeCase,
-        essayText: liveEffectiveEssay,
-        vivaHistory: nextHistory,
-        studentReply: replyText,
-        aiSettings
-      });
-
-      const appended: VivaTurn[] = [
-        ...nextHistory,
-        {
-          role: "examiner",
-          text: resp.nextQuestion
-            ? `${resp.reply} Pertanyaan lanjutan: ${resp.nextQuestion}`
-            : resp.reply,
-          verdict: resp.verdict
-        }
-      ];
-      setVivaHistory(appended);
-    } finally {
-      setVivaLoading(false);
+    if (vivaListening && vivaRecRef.current) {
+      try {
+        vivaRecRef.current.abort();
+      } catch {
+        // Ignore
+      }
+      vivaRecRef.current = null;
+      setVivaListening(false);
     }
+    await submitVivaAnswerText(vivaInput, vivaVoiceMode);
   };
 
   const handleNextCase = () => {
@@ -1839,6 +2153,58 @@ export function SimulatorWorkspace({
 
             {/* RIGHT COLUMN: ZERO-CHEAT-SHEET FREE-TEXT -> AI -> 3D ACTION CONSOLE */}
             <aside className="sim-console-col" id="osce-console-anchor">
+              {mode === "terpandu" && getMnemonicForStation(station.id) && (
+                <section
+                  className="surface-card"
+                  style={{ padding: "10px 12px", marginBottom: 10, display: "grid", gap: 8 }}
+                >
+                  <div className="spread" style={{ flexWrap: "wrap", gap: 6 }}>
+                    <div>
+                      <span className="section-label">JEMBATAN KELEDAI ANTI-LUPA</span>
+                      <div className="mono" style={{ fontSize: "0.78rem", color: "var(--accent-primary)", fontWeight: 700 }}>
+                        {getMnemonicForStation(station.id)!.headlineFormula}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setShowMnemonicCard((v) => !v)}
+                    >
+                      {showMnemonicCard ? "Tutup Rincian" : "Lihat Jembatan Keledai"}
+                    </button>
+                  </div>
+                  {showMnemonicCard && (
+                    <div style={{ display: "grid", gap: 5 }}>
+                      <div style={{ fontSize: "0.81rem", fontWeight: 600 }}>
+                        {getMnemonicForStation(station.id)!.memoryHook}
+                      </div>
+                      {getMnemonicForStation(station.id)!.chunks.map((ch) => (
+                        <div
+                          key={ch.code}
+                          style={{
+                            fontSize: "0.78rem",
+                            padding: "5px 8px",
+                            borderRadius: "var(--radius-xs)",
+                            background: "var(--bg-app)",
+                            border: "1px solid var(--border-subtle)"
+                          }}
+                        >
+                          <strong className="mono" style={{ color: "var(--accent-primary)" }}>
+                            [{ch.code}]
+                          </strong>{" "}
+                          {ch.meaning}
+                          {ch.oftenForgottenTip && (
+                            <div style={{ color: "var(--score-1-text)", marginTop: 2 }}>
+                              <strong>Sering Terlupa:</strong> {ch.oftenForgottenTip}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
               <FreeTextActionConsole
                 station={station}
                 activeCase={activeCase}
@@ -2059,20 +2425,74 @@ export function SimulatorWorkspace({
                   )}
                 </section>
 
-                {/* Viva Voce Examiner Q&A */}
+                {/* Viva Voce Examiner Q&A + Two-Way Voice Mode */}
                 <section className="sim-panel-card" aria-labelledby="viva-heading">
-                  <div className="station-meta-row">
+                  <div className="station-meta-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
                     <h2 id="viva-heading" style={{ fontSize: "var(--text-lg)" }}>
                       Tanya-Jawab Lisan Penguji (Viva Voce)
                     </h2>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost"
-                      onClick={() => setShowVivaKey((s) => !s)}
-                    >
-                      {showVivaKey ? "Sembunyikan Kunci" : "Lihat Kunci Viva"}
-                    </button>
+                    <div className="row" style={{ flexWrap: "wrap", gap: "0.4rem" }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${vivaVoiceMode ? "btn-danger" : "btn-primary"}`}
+                        onClick={toggleVivaVoiceMode}
+                      >
+                        {vivaVoiceMode ? "Voice Mode Penguji: AKTIF" : "Aktifkan Voice Mode"}
+                      </button>
+                      {vivaVoiceMode && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setVivaAutoListen((v) => !v)}
+                        >
+                          Dialog Otomatis: {vivaAutoListen ? "ON" : "Manual"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => setShowVivaKey((s) => !s)}
+                      >
+                        {showVivaKey ? "Sembunyikan Kunci" : "Lihat Kunci Viva"}
+                      </button>
+                    </div>
                   </div>
+
+                  {vivaVoiceMode && (
+                    <div
+                      className="surface-card"
+                      style={{
+                        padding: "8px 12px",
+                        fontSize: "var(--text-xs)",
+                        borderColor: vivaListening
+                          ? "var(--score-0)"
+                          : vivaSpeakingIdx !== null
+                            ? "var(--accent-primary)"
+                            : "var(--border-subtle)"
+                      }}
+                    >
+                      <strong>
+                        {vivaSpeakingIdx !== null
+                          ? "Penguji sedang berbicara membacakan pertanyaan/umpan balik..."
+                          : vivaListening
+                            ? "Mikrofon aktif mendengarkan jawaban lisan Anda (berhenti bicara otomatis mengirim, atau tekan Stop & Kirim)..."
+                            : vivaLoading
+                              ? "Penguji sedang mengevaluasi jawaban lisan Anda..."
+                              : "Voice Mode siap. Tekan Jawab via Suara atau klik Putar Suara pada pertanyaan penguji."}
+                      </strong>
+                      {vivaInterim && (
+                        <div style={{ marginTop: 4, color: "var(--accent-primary)" }}>
+                          Terdengar: &quot;{vivaInterim}&quot;
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {vivaSpeechError && (
+                    <div style={{ fontSize: "var(--text-xs)", color: "var(--score-0-text)" }}>
+                      {vivaSpeechError}
+                    </div>
+                  )}
 
                   <div className="viva-thread">
                     {vivaHistory.map((turn, i) => (
@@ -2081,19 +2501,31 @@ export function SimulatorWorkspace({
                           <strong style={{ fontSize: "var(--text-xs)" }}>
                             {turn.role === "examiner" ? "PENGUJI OSCE FKUI" : "JAWABAN ANDA"}
                           </strong>
-                          {turn.verdict && (
-                            <span
-                              className={
-                                turn.verdict === "Tepat"
-                                  ? "pill-badge pill-ok"
-                                  : turn.verdict === "Kurang Lengkap"
-                                    ? "pill-badge pill-warn"
-                                    : "pill-badge pill-danger"
-                              }
-                            >
-                              {turn.verdict}
-                            </span>
-                          )}
+                          <div className="row" style={{ gap: 6 }}>
+                            {turn.role === "examiner" && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-ghost"
+                                style={{ padding: "2px 8px", fontSize: "0.72rem" }}
+                                onClick={() => speakExaminerTurn(turn.text, i, false)}
+                              >
+                                {vivaSpeakingIdx === i ? "Stop Suara" : "Putar Suara"}
+                              </button>
+                            )}
+                            {turn.verdict && (
+                              <span
+                                className={
+                                  turn.verdict === "Tepat"
+                                    ? "pill-badge pill-ok"
+                                    : turn.verdict === "Kurang Lengkap"
+                                      ? "pill-badge pill-warn"
+                                      : "pill-badge pill-danger"
+                                }
+                              >
+                                {turn.verdict}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <p>{turn.text}</p>
                       </div>
@@ -2102,17 +2534,39 @@ export function SimulatorWorkspace({
 
                   <form onSubmit={handleVivaSubmit} style={{ display: "grid", gap: "0.5rem" }}>
                     <label className="field-label" htmlFor="viva-reply-input">
-                      Jawab Pertanyaan Penguji Secara Ringkas
+                      Jawab Pertanyaan Penguji (Ketik atau Bicara dengan Mikrofon)
                     </label>
                     <textarea
                       id="viva-reply-input"
                       className="textarea-field"
                       style={{ minHeight: "80px" }}
                       value={vivaInput}
-                      onChange={(e) => setVivaInput(e.target.value)}
-                      placeholder="Ketik jawaban lisan singkat Anda di sini..."
+                      onChange={(e) => {
+                        setVivaInput(e.target.value);
+                        vivaDraftVoiceRef.current = e.target.value;
+                      }}
+                      placeholder="Ketik jawaban lisan singkat Anda atau tekan tombol Jawab via Suara..."
                     />
-                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "0.5rem"
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className={`btn ${vivaListening ? "btn-danger" : ""}`}
+                        disabled={vivaLoading}
+                        onClick={handleVivaMicButton}
+                      >
+                        {vivaListening
+                          ? vivaVoiceMode
+                            ? "Stop & Kirim Suara"
+                            : "Stop Dikte Suara"
+                          : "Jawab via Suara (Mic)"}
+                      </button>
                       <button
                         type="submit"
                         className="btn btn-primary"

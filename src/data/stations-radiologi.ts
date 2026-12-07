@@ -8,17 +8,17 @@ export const RADIOLOGI_STATION: StationDefinition = {
   "track": "Interpretasi & Tertulis",
   "category": "Interpretasi & Resep",
   "durationSec": 420,
-  "summary": "Verifikasi 6 komponen surat permintaan radiologi, pemasangan film sesuai orientasi marker R/L di iluminator PACS, serta pelaporan esai sistematis ringkas 26 kasus foto polos sesuai daftar tilik FKUI.",
+  "summary": "Skrining indikasi/kontraindikasi sinar-X, verifikasi 6 komponen surat permintaan radiologi, pemasangan film sesuai orientasi marker R/L di iluminator PACS, serta pelaporan esai sistematis Syair Final FKUI pada 26 kasus foto polos toraks, muskuloskeletal, dan abdomen.",
   "anatomyRigKind": "radiology_lightbox",
   "requiresEssayReport": true,
-  "essayPromptLabel": "Lembar Esai Pelaporan Radiologi (Sesuai Daftar Tilik FKUI)",
-  "essayPlaceholder": "Tulis ringkas sesuai urutan tilik: (1) Kalimat pembuka modalitas, proyeksi, dan posisi; (2) Kelayakan foto singkat PIRA / Rule of Twos dan validitas CTR; (3) Evaluasi struktur anatomis sistematis utama; (4) Kesan / suspek diagnosis dan diagnosis banding singkat...",
+  "essayPromptLabel": "Lembar Esai Pelaporan Radiologi (Sesuai Syair Final & Daftar Tilik FKUI)",
+  "essayPlaceholder": "Tulis ringkas sesuai Syair Final & tilik FKUI: (1) Identitas, modalitas X-ray, proyeksi PA/AP/Lateral & posisi; (2) Kelayakan baca PIRA (Penetrasi, Inspirasi, Rotasi, Angulasi klavikula) / Rule of Twos & validitas CTR; (3) Evaluasi anatomis sistematis (Toraks: Jantung-CTR, Aorta, Trakea, Mediastinum, Hilus, Corakan vaskular, Paru, Diafragma, Sinus kostofrenikus, Tulang & jaringan lunak | Tulang: Alignment, Densitas, Celah sendi, Kelainan tulang/intak, Jaringan lunak); (4) Kesan Akhir & DDx singkat...",
   "tilikItems": [
     {
       "id": "rad_01_salam_identitas",
       "stepNumber": 1,
-      "label": "Salam, identifikasi pasien & verifikasi surat pengantar",
-      "criteria": "Menyapa, memperkenalkan diri, memverifikasi nama serta tanggal lahir pasien, mengecek 6 komponen surat pengantar radiologi, dan meminta informed consent.",
+      "label": "Salam, identifikasi pasien, skrining sinar-X & cek 6 komponen surat permintaan",
+      "criteria": "Menyapa, memperkenalkan diri, memverifikasi nama & tanggal lahir pasien, mengecek 6 komponen surat permintaan radiologi (nama, umur, alamat/telepon pasien, klinis/indikasi, nama/telepon dokter, jenis & posisi foto), menjelaskan indikasi/kontraindikasi sinar-X (kehamilan), serta meminta informed consent.",
       "satisfiedByActions": [
         "salam_identitas",
         "informed_consent"
@@ -27,8 +27,8 @@ export const RADIOLOGI_STATION: StationDefinition = {
     {
       "id": "rad_02_pasang_film",
       "stepNumber": 2,
-      "label": "Cuci tangan & pasang film di iluminator sesuai marker",
-      "criteria": "Mencuci tangan sesuai panduan WHO lalu memasang film di lightbox sesuai orientasi anatomis marker R/L (tidak terbalik).",
+      "label": "Cuci tangan & pasang film di iluminator sesuai marker R/L",
+      "criteria": "Mencuci tangan 6 langkah WHO lalu memasang film di iluminator sesuai orientasi anatomis marker R/L (kanan pasien di kiri pemeriksa, tidak terbalik) dengan memahami densitas udara (radiolusen) hingga cairan/jaringan lunak dan tulang (radioopak).",
       "satisfiedByActions": [
         "pasang_film_lightbox"
       ],
@@ -41,12 +41,17 @@ export const RADIOLOGI_STATION: StationDefinition = {
     {
       "id": "rad_03_pembuka_proyeksi",
       "stepNumber": 3,
-      "label": "Kalimat pembuka proyeksi & posisi foto [Esai]",
-      "criteria": "Menyebutkan jenis modalitas foto polos, regio anatomis, proyeksi (PA/AP/Lateral), serta posisi pemeriksaan (erect/berdiri atau supine/telentang).",
+      "label": "Identitas, Modalitas & Proyeksi Foto (PA/AP/Lateral) [Esai]",
+      "criteria": "Menyebutkan identitas pasien/tanggal pemeriksaan (Syair Final), modalitas X-ray foto polos & regio anatomis, proyeksi/lapang pandang (PA/AP/Lateral), serta posisi pemeriksaan (erect/berdiri atau supine/telentang).",
       "evaluatedFromEssay": true,
       "essayKeywords": [
+        "identitas",
+        "pasien",
+        "tanggal",
         "foto",
         "polos",
+        "x-ray",
+        "sinar-x",
         "toraks",
         "rontgen",
         "proyeksi",
@@ -59,14 +64,15 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "supine",
         "telentang",
         "bno",
-        "abdomen"
+        "abdomen",
+        "muskuloskeletal"
       ]
     },
     {
       "id": "rad_04_kelayakan_ctr",
       "stepNumber": 4,
-      "label": "Kelayakan foto singkat PIRA / Rule of Twos & validitas CTR [Esai]",
-      "criteria": "Menilai kelayakan baca secara ringkas (penetrasi, inspirasi, rotasi, angulasi atau dua proyeksi/dua sendi) serta menyatakan apakah CTR valid dievaluasi.",
+      "label": "Kelayakan Baca PIRA (Penetrasi, Inspirasi, Rotasi, Angulasi Klavikula) / Rule of Twos [Esai]",
+      "criteria": "Toraks: menilai PIRA (Penetrasi cukup, Inspirasi cukup VTh 8-10 / iga posterior 9-10, Rotasi normal & posisi skapula di luar vs menutupi lapang paru, Angulasi klavikula di vertebra torakal T3-T4 mendatar pada PA vs bentuk huruf V pada AP) serta validitas CTR. Tulang: Rule of Twos (2 proyeksi, 2 sendi) & eksposi.",
       "evaluatedFromEssay": true,
       "essayKeywords": [
         "layak",
@@ -78,30 +84,44 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "ctr",
         "skapula",
         "klavikula",
+        "clavicula",
+        "mendatar",
+        "huruf v",
+        "vertebra",
+        "torakal",
+        "iga",
+        "kosta",
         "eksposi",
         "proyeksi",
         "sendi",
         "magnifikasi",
+        "termagnifikasi",
+        "tidak valid",
         "tidak dapat dievaluasi"
       ]
     },
     {
       "id": "rad_05_jantung_mediastinum_alignment",
       "stepNumber": 5,
-      "label": "Evaluasi Jantung-Aorta-Trakea-Mediastinum / Alignment-Densitas tulang [Esai]",
-      "criteria": "Toraks: menilai ukuran/CTR jantung, aorta, posisi trakea, dan mediastinum. Muskuloskeletal/Abdomen: menilai kesegarisan (alignment), densitas tulang, atau distribusi udara usus.",
+      "label": "Jantung & CTR + Aorta, Trakea & Mediastinum / Alignment & Densitas Tulang [Esai]",
+      "criteria": "Toraks: menilai Jantung & CTR (kardiomegali atau tidak, CTR di atas/bawah 50% pada PA; pada AP supine jantung termagnifikasi sehingga CTR tidak valid dievaluasi), Aorta (elongasi/pelebaran/kalsifikasi), Trakea (di tengah/deviasi), dan Mediastinum (melebar/tidak). Tulang/Abdomen: Alignment (kesegarisan) & Densitas tulang, atau preperitoneal fat & psoas line.",
       "evaluatedFromEssay": true,
       "essayKeywords": [
         "jantung",
         "ctr",
         "kardiomegali",
+        "termagnifikasi",
+        "magnifikasi",
         "aorta",
+        "elongasi",
         "trakea",
         "mediastinum",
         "alignment",
         "kesegarisan",
         "densitas",
         "trabekula",
+        "sklerosis",
+        "osteopenia",
         "usus",
         "psoas",
         "preperitoneal"
@@ -110,22 +130,31 @@ export const RADIOLOGI_STATION: StationDefinition = {
     {
       "id": "rad_06_hilus_parenkim_korteks",
       "stepNumber": 6,
-      "label": "Evaluasi Hilus-Corakan-Parenkim Paru / Korteks-Fraktur tulang [Esai]",
-      "criteria": "Toraks: menilai kedua hilus, corakan bronkovaskular, dan parenkim paru (bersih atau jenis/lokasi lesi). Muskuloskeletal/Abdomen: menilai korteks, garis fraktur/dislokasi, air-fluid level, atau batu radioopak.",
+      "label": "Hilus, Corakan Vaskular & Parenkim Paru / Korteks & Kelainan Tulang [Esai]",
+      "criteria": "Toraks: menilai kedua Hilus (penebalan/retraksi), Corakan vaskular/bronkovaskular (baik/meningkat/avaskular), dan Parenkim Paru (bersih atau lokasi & lesi: konsolidasi, atelektasis, nodul < 3 cm, massa > 3 cm, kavitas, atau pola interstisial/milier). Tulang/Abdomen: Kelainan tulang & korteks (kesan intak atau jenis & lokasi fraktur/lesi), air-fluid level, atau batu radioopak.",
       "evaluatedFromEssay": true,
       "essayKeywords": [
         "hilus",
         "corakan",
+        "vaskular",
+        "vaskuler",
         "bronkovaskular",
+        "bronkovaskuler",
         "parenkim",
         "paru",
         "bersih",
         "infiltrat",
         "konsolidasi",
+        "atelektasis",
+        "nodul",
+        "massa",
+        "interstisial",
+        "interstitial",
+        "mikronoduler",
         "kavitas",
         "perselubungan",
         "hiperlusen",
-        "massa",
+        "avaskular",
         "korteks",
         "fraktur",
         "intak",
@@ -137,20 +166,25 @@ export const RADIOLOGI_STATION: StationDefinition = {
     {
       "id": "rad_07_diafragma_pleura_sendi",
       "stepNumber": 7,
-      "label": "Evaluasi Diafragma-Sinus-Pleura-Tulang / Celah Sendi-Soft Tissue [Esai]",
-      "criteria": "Toraks: menilai kedua hemidiafragma, sudut kostofrenikus (lancip/tumpul/meniscus), pleura, keutuhan tulang dinding dada, dan jaringan lunak. Muskuloskeletal: menilai celah sendi dan soft tissue.",
+      "label": "Diafragma, Sinus Kostofrenikus, Tulang & Jaringan Lunak / Celah Sendi & Soft Tissue [Esai]",
+      "criteria": "Toraks: menilai lengkungan & kelicinan kedua Diafragma, Sinus/sudut kostofrenikus (normal/lancip atau tumpul/meniscus) & pleura, serta Tulang dan Jaringan Lunak dinding toraks (kesan baik/intak atau lokasi fraktur, sela iga, alat medis). Tulang: menilai Celah sendi dan Jaringan lunak (soft tissue).",
       "evaluatedFromEssay": true,
       "essayKeywords": [
         "diafragma",
         "hemidiafragma",
+        "licin",
         "sinus",
+        "sudut",
         "kostofrenikus",
         "pleura",
         "lancip",
         "tumpul",
         "meniscus",
+        "tulang",
         "intak",
+        "sela iga",
         "celah sendi",
+        "kongruen",
         "osteofit",
         "jaringan lunak",
         "soft tissue",
@@ -160,8 +194,8 @@ export const RADIOLOGI_STATION: StationDefinition = {
     {
       "id": "rad_08_kesan_ddx",
       "stepNumber": 8,
-      "label": "Kesan / Suspek Diagnosis & DDx singkat [Esai]",
-      "criteria": "Menyimpulkan Kesan radiologis utama atau suspek diagnosis secara tepat disertai diagnosis banding singkat yang relevan.",
+      "label": "Kesan Akhir (Kesan Overall / Suspek Diagnosis) & DDx Singkat [Esai]",
+      "criteria": "Menyimpulkan Kesan Akhir (Kesan Overall) radiologis utama atau suspek diagnosis secara tepat (pada foto normal/tulang normal wajib menyebut dalam batas normal / kesan intak) disertai diagnosis banding singkat yang relevan.",
       "evaluatedFromEssay": true,
       "essayKeywords": [
         "kesan",
@@ -169,6 +203,7 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "dd",
         "banding",
         "normal",
+        "intak",
         "tb",
         "tuberkulosis",
         "pneumonia",
@@ -209,21 +244,21 @@ export const RADIOLOGI_STATION: StationDefinition = {
   "availableActions": [
     {
       "id": "salam_identitas",
-      "label": "Salam, Perkenalan Diri & Verifikasi Identitas + Surat Pengantar",
-      "shortLabel": "Salam & Cek Identitas",
+      "label": "Salam, Perkenalan Diri & Verifikasi Identitas + 6 Komponen Surat Permintaan",
+      "shortLabel": "Salam & Cek 6 Komponen",
       "category": "komunikasi",
       "sceneTarget": "chair_dialog",
       "toolUsed": "none",
-      "clinicalReadout": "Pasien dan penguji menyapa balik; nama lengkap, tanggal lahir, nomor rekam medis, serta 6 komponen surat permintaan radiologi telah diverifikasi."
+      "clinicalReadout": "Pasien dan penguji menyapa balik; nama lengkap, tanggal lahir, nomor RM, serta 6 komponen surat permintaan radiologi (nama pasien, umur, alamat & no. telepon pasien, klinis/indikasi, nama & no. telepon dokter pengirim, jenis & posisi pemeriksaan) telah diverifikasi."
     },
     {
       "id": "informed_consent",
-      "label": "Jelaskan Tujuan Pembacaan Foto & Minta Informed Consent",
-      "shortLabel": "Informed Consent",
+      "label": "Jelaskan Indikasi/Kontraindikasi Sinar-X, Tujuan Pembacaan & Minta Informed Consent",
+      "shortLabel": "Indikasi & Informed Consent",
       "category": "komunikasi",
       "sceneTarget": "chair_dialog",
       "toolUsed": "none",
-      "clinicalReadout": "Tujuan pembacaan foto sinar-X serta skrining indikasi/kontraindikasi (termasuk status kehamilan bila perempuan usia subur) dijelaskan; persetujuan diperoleh."
+      "clinicalReadout": "Tujuan pembacaan foto serta indikasi dan kontraindikasi pemeriksaan sinar-X (termasuk skrining kehamilan pada perempuan usia subur) dijelaskan; persetujuan informed consent diperoleh."
     },
     {
       "id": "cuci_tangan_awal",
@@ -316,11 +351,11 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "ctrValid": true,
         "ctrPercent": 47.4,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Penetrasi cukup, inspirasi cukup setinggi iga anterior ke-6 / posterior ke-10, rotasi simetris dengan skapula di luar lapang paru, proyeksi PA sehingga CTR valid, dan angulasi klavikula normal setinggi T3. Secara teknis foto layak dibaca.",
-          "temuanInti": "Seluruh struktur anatomis sistematis dalam batas normal; tulang kesan intak tanpa tanda fraktur atau lesi patologis.",
-          "kesanDiagnosis": "Foto Toraks PA Normal (Cor dan Pulmo Tidak Tampak Kelainan Radiologis). DD: Kontusio dinding dada jaringan lunak ringan tanpa kelainan radiologis intratorakal (klinis); Fraktur iga okulta nondislokasi (bila nyeri fokal menetap berat secara klinis)"
+          "proyeksiKelayakan": "Proyeksi PA berdiri: penetrasi cukup, inspirasi cukup (diafragma setinggi V. Thorakal 9-10 / iga anterior ke-6 dan kosta belakang jelas terlihat), rotasi normal/simetris dengan kedua skapula tidak menutupi lapangan paru, serta angulasi klavikula mendatar setinggi T3. Foto layak baca dan pengukuran CTR valid.",
+          "temuanInti": "Jantung tidak membesar dengan CTR sekitar 47% (< 50%), aorta tidak ada elongasi dan tidak melebar, trakea relatif di tengah, serta mediastinum tidak melebar. Kedua hilus tidak ada penebalan, corakan vaskular baik, dan parenkim kedua paru bersih tanpa konsolidasi, atelektasis, nodul (< 3 cm), massa (> 3 cm), maupun pola interstisial. Kedua hemidiafragma lengkungan normal dan licin, kedua sinus kostofrenikus lancip, serta tulang dan jaringan lunak dinding toraks kesan baik dan intak tanpa fraktur.",
+          "kesanDiagnosis": "Foto Toraks PA Normal (Cor dan Pulmo Tidak Tampak Kelainan Radiologis, Tulang Kesan Intak). DD: Kontusio dinding dada jaringan lunak ringan tanpa kelainan radiologis intratorakal (klinis); Fraktur iga okulta nondislokasi (bila nyeri fokal menetap berat secara klinis)"
         },
-        "sampleEssay": "Foto polos toraks proyeksi PA posisi berdiri (erect). Kelayakan PIRA baik: penetrasi cukup, inspirasi cukup setinggi iga anterior ke-6 / posterior ke-10, simetris tanpa rotasi dengan skapula di luar lapang paru, angulasi klavikula di T3; foto layak baca dan CTR valid. Jantung tidak membesar (CTR sekitar 47%, di bawah 50%), aorta normal, trakea di tengah, dan mediastinum superior tidak melebar. Kedua hilus dan corakan bronkovaskular normal; parenkim kedua paru dari apeks hingga basal bersih tanpa infiltrat, konsolidasi, nodul, maupun kavitas. Kedua hemidiafragma licin dengan gastric bubble fisiologis di kiri bawah, kedua sinus kostofrenikus lancip, tulang dinding toraks kesan intak, dan jaringan lunak baik. Kesan: Cor dan pulmo dalam batas normal, tulang dinding toraks kesan intak (DD: kontusio jaringan lunak dinding dada tanpa kelainan radiologis intratorakal).",
+        "sampleEssay": "Foto polos toraks (X-ray) atas nama Nn. Nadia Putri Maharani (14-05-2004) proyeksi PA posisi berdiri (erect). Kelayakan PIRA baik: penetrasi cukup, inspirasi cukup setinggi V. Thorakal 10 / iga anterior ke-6 (kosta belakang tampak jelas), rotasi normal/simetris dengan kedua skapula tidak menutupi lapangan paru, dan angulasi klavikula mendatar setinggi T3; foto layak baca serta nilai CTR valid. Jantung tidak membesar (CTR sekitar 47%, di bawah 50%), aorta tidak ada elongasi dan tidak melebar, trakea relatif di tengah, serta mediastinum tidak melebar. Kedua hilus tidak ada penebalan, corakan vaskular sudah baik, dan parenkim kedua paru dari apeks hingga basal bersih tanpa infiltrat, konsolidasi, atelektasis, nodul (< 3 cm), massa (> 3 cm), maupun kavitas. Kedua hemidiafragma lengkungan normal dan licin dengan gastric bubble fisiologis di kiri bawah, kedua sinus kostofrenikus lancip, serta tulang dan jaringan lunak dinding toraks kesan baik dan intak. Kesan: Cor dan pulmo dalam batas normal, tulang dinding toraks kesan intak (DD: kontusio jaringan lunak dinding dada tanpa kelainan radiologis intratorakal).",
         "rois": [
           {
             "id": "roi_marker_dx",
@@ -382,7 +417,7 @@ export const RADIOLOGI_STATION: StationDefinition = {
       },
       "expectedSummary": "Kesan: Cor dan pulmo dalam batas normal; tulang-tulang dinding toraks kesan intak (tidak tampak kardiomegali, kelainan parenkim paru aktif, pneumotoraks, maupun fraktur iga pada foto toraks ini). DD: Kontusio dinding dada jaringan lunak ringan tanpa kelainan radiologis intratorakal (klinis); Fraktur iga okulta nondislokasi (bila nyeri fokal menetap berat secara klinis)",
       "vivaQuestion": "Sebutkan alasan objektif mengapa Anda menyimpulkan foto ini diambil dengan proyeksi PA berdiri, bukan AP telentang!",
-      "vivaAnswerKey": "Kedua skapula terputar keluar sehingga tidak menutupi lapangan paru, klavikula mendatar miring ke mediodistal setinggi T3, kubah diafragma rendah setinggi iga posterior ke-10 (inspirasi optimal berdiri), serta tampak udara fundus gaster di bawah hemidiafragma kiri."
+      "vivaAnswerKey": "Kedua skapula terputar keluar sehingga tidak menutupi lapangan paru, klavikula mendatar setinggi T3 (bukan berbentuk huruf V seperti pada AP), jantung besarnya mendekati ukuran normal sehingga CTR valid dievaluasi, kubah diafragma letak normal setinggi V. Thorakal 8-10 dengan kosta belakang terlihat jelas, corakan bronkovaskular normal, serta tampak udara fundus gaster di bawah hemidiafragma kiri."
     },
     {
       "id": "cxr-02",
@@ -420,14 +455,14 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "height": 1084,
         "markerText": "Tampak label posisi 'liegend' (telentang/supine) di sudut kanan bawah; orientasi anatomis standar (apeks gaster & arkus aorta di sisi kiri pasien / kanan layar)",
         "ctrValid": false,
-        "ctrInvalidReason": "Proyeksi AP supine + inspirasi kurang (< 8 iga posterior) menyebabkan magnifikasi geometris dan pendataran jantung (pseudo-kardiomegali ~57%)",
+        "ctrInvalidReason": "Proyeksi AP supine (klavikula berbentuk huruf V/agak naik, kedua skapula menutupi lapang paru, diafragma letak tinggi dengan inspirasi kurang < 8 iga posterior) menyebabkan jantung termagnifikasi (pseudo-kardiomegali ~57%) sehingga ukuran jantung/CTR tidak valid dievaluasi untuk kardiomegali.",
         "ctrPercent": 57.1,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Foto diambil dengan proyeksi AP posisi telentang (supine). Penetrasi cukup, namun inspirasi kurang optimal (diafragma tinggi setinggi iga anterior ke-5 / posterior ke-7-8), tampak rotasi ringan, kedua skapula menutupi lapang paru, serta terjadi magnifikasi bayangan jantung dan mediastinum sehingga nilai CTR tidak valid. Foto kurang layak baca ideal, namun tetap saya baca dengan catatan keterbatasan evaluasi ukuran jantung dan parenkim basal.",
-          "temuanInti": "Jantung tampak mengalami magnifikasi akibat proyeksi AP telentang dan kurang inspirasi sehingga nilai CTR tidak valid untuk menegakkan kardiomegali.",
-          "kesanDiagnosis": "Foto Toraks AP Supine dengan Keterbatasan Teknis (Inspirasi Kurang, Magnifikasi Jantung Semu / Pseudo-Kardiomegali, & Artefak Lipatan Kulit) - Tanpa Kelainan Paru Akut. DD: Kardiomegali sejati (hanya dapat dikonfirmasi bila dilakukan foto ulang proyeksi PA berdiri inspirasi cukup atau ekokardiografi); Atelektasis subsegmental basal minimal akibat hipoinspirasi (crowding vaskular)"
+          "proyeksiKelayakan": "Foto diambil dengan proyeksi AP posisi telentang (supine): klavikula berbentuk huruf V dan agak naik mendekati apeks (berbeda dari proyeksi PA yang klavikulanya mendatar), kedua skapula menutupi lapangan paru, kosta depan lebih terlihat, penetrasi cukup, rotasi ringan, serta diafragma letak tinggi akibat inspirasi kurang (iga anterior ke-5 / posterior ke-7-8). Pada proyeksi AP supine bayangan jantung termagnifikasi sehingga nilai CTR membesar semu dan tidak valid dievaluasi untuk kardiomegali.",
+          "temuanInti": "Jantung tampak termagnifikasi akibat proyeksi AP supine dan hipoinspirasi (pseudo-kardiomegali) sehingga ukuran jantung / CTR tidak valid dievaluasi; aorta menonjol sesuai usia, trakea di tengah, dan mediastinum tidak melebar. Kedua hilus tidak menebal, corakan bronkovaskular tampak lebih meningkat/ramai khas foto AP kurang inspirasi, dan parenkim paru bersih tanpa konsolidasi maupun nodul/massa. Kedua hemidiafragma licin letak tinggi, kedua sinus kostofrenikus lancip, tulang dinding toraks kesan intak, serta tampak artefak lipatan kulit punggung.",
+          "kesanDiagnosis": "Foto Toraks AP Supine dengan Keterbatasan Teknis (Klavikula Huruf V, Skapula Menutupi Lapang Paru, Inspirasi Kurang, Jantung Termagnifikasi / CTR Tidak Valid & Artefak Lipatan Kulit) - Tanpa Kelainan Paru Akut. DD: Kardiomegali sejati (hanya dapat dikonfirmasi bila dilakukan foto ulang proyeksi PA berdiri inspirasi cukup atau ekokardiografi); Atelektasis subsegmental basal minimal akibat hipoinspirasi (crowding vaskular)"
         },
-        "sampleEssay": "Foto polos toraks proyeksi AP posisi telentang (supine). Penetrasi cukup, namun inspirasi kurang (diafragma setinggi iga posterior ke-7-8), rotasi ringan, kedua skapula menutupi lapang paru, dan terdapat magnifikasi proyeksi AP sehingga foto kurang layak ideal dan nilai CTR tidak valid dievaluasi. Ukuran jantung tidak dapat dinilai dengan CTR akibat magnifikasi AP dan hipoinspirasi (pseudokardiomegali); aorta tampak menonjol sesuai usia, trakea di tengah, dan mediastinum tidak melebar. Kedua hilus baik, corakan bronkovaskular basal tampak ramai karena hipoinspirasi, parenkim paru bersih tanpa konsolidasi atau kavitas. Kedua hemidiafragma licin letak tinggi, kedua sinus kostofrenikus lancip, tulang dinding toraks kesan intak, dan tampak artefak lipatan kulit punggung. Kesan: Tidak tampak kelainan parenkim paru aktif maupun efusi/pneumotoraks; ukuran jantung (CTR) tidak dapat dievaluasi pada proyeksi AP kurang inspirasi (DD: kardiomegali sejati perlu konfirmasi foto PA berdiri, crowding vaskular basal).",
+        "sampleEssay": "Foto polos toraks atas nama Tn. Haryanto Wibowo proyeksi AP posisi telentang (supine). Ciri proyeksi AP tampak dari klavikula berbentuk huruf V dan letak agak naik, kedua skapula menutupi lapangan paru, kosta depan terlihat jelas, penetrasi cukup, rotasi ringan, serta diafragma letak tinggi karena inspirasi kurang (iga posterior ke-7-8); foto kurang layak ideal dan pada proyeksi AP supine jantung termagnifikasi sehingga ukuran jantung / CTR tidak valid dievaluasi untuk kardiomegali. Ukuran jantung tidak dapat dinilai dengan CTR akibat magnifikasi AP supine dan hipoinspirasi (pseudokardiomegali); aorta tampak menonjol sesuai usia, trakea relatif di tengah, dan mediastinum tidak melebar. Kedua hilus tidak menebal, corakan bronkovaskular tampak lebih meningkat/ramai di basal karena proyeksi AP dan hipoinspirasi, sedangkan parenkim paru bersih tanpa konsolidasi, nodul, maupun kavitas. Kedua hemidiafragma licin letak tinggi, kedua sinus kostofrenikus lancip, tulang dinding toraks kesan intak, dan jaringan lunak memperlihatkan artefak lipatan kulit punggung. Kesan: Tidak tampak kelainan parenkim paru aktif maupun efusi/pneumotoraks; ukuran jantung (CTR) tidak valid dievaluasi karena jantung termagnifikasi pada proyeksi AP supine kurang inspirasi (DD: kardiomegali sejati perlu konfirmasi foto PA berdiri, crowding vaskular basal).",
         "rois": [
           {
             "id": "roi_scapula_r",
@@ -471,17 +506,17 @@ export const RADIOLOGI_STATION: StationDefinition = {
           },
           {
             "id": "roi_clavicle_rot2",
-            "label": "Klavikula Tinggi & Rotasi Ringan",
+            "label": "Klavikula Berbentuk Huruf V (Letak Tinggi) & Rotasi Ringan",
             "x": 49,
             "y": 11,
             "r": 9,
-            "finding": "Klavikula terletak tinggi di apeks dengan jarak ujung medial ke prosesus spinosus sedikit tidak simetris."
+            "finding": "Khas proyeksi AP supine: klavikula berbentuk huruf V dan agak naik mendekati apeks (berbeda dari foto PA yang mendatar di T3-T4), dengan jarak ujung medial ke prosesus spinosus sedikit asimetris."
           }
         ]
       },
-      "expectedSummary": "Kesan: Tidak tampak konsolidasi paru aktif, efusi pleura, maupun pneumotoraks pada foto toraks proyeksi AP telentang ini; ukuran jantung (CTR) tidak dapat dievaluasi secara akurat karena faktor magnifikasi proyeksi AP supine dan inspirasi yang kurang (pseudo-kardiomegali). Tulang dinding toraks kesan intak. DD: Kardiomegali sejati (hanya dapat dikonfirmasi bila dilakukan foto ulang proyeksi PA berdiri inspirasi cukup atau ekokardiografi); Atelektasis subsegmental basal minimal akibat hipoinspirasi (crowding vaskular)",
+      "expectedSummary": "Kesan: Tidak tampak konsolidasi paru aktif, efusi pleura, maupun pneumotoraks pada foto toraks proyeksi AP supine ini (klavikula berbentuk huruf V, skapula menutupi lapang paru, diafragma letak tinggi); ukuran jantung (CTR) tidak valid dievaluasi karena jantung termagnifikasi pada proyeksi AP supine dan inspirasi kurang (pseudo-kardiomegali). Tulang dinding toraks kesan intak. DD: Kardiomegali sejati (hanya dapat dikonfirmasi bila dilakukan foto ulang proyeksi PA berdiri inspirasi cukup atau ekokardiografi); Atelektasis subsegmental basal minimal akibat hipoinspirasi (crowding vaskular)",
       "vivaQuestion": "Sebutkan minimal 5 perbedaan gambaran radiologis antara foto toraks proyeksi PA berdiri dan proyeksi AP telentang!",
-      "vivaAnswerKey": "(1) Skapula: PA di luar lapang paru vs AP menutupi lapang paru; (2) Klavikula: PA mendatar miring di T3-T4 vs AP tinggi/bentuk V dekat apeks; (3) Jantung: PA ukuran sesuai anatomis (CTR valid) vs AP termagnifikasi (CTR tidak valid); (4) Diafragma: PA letak normal rendah (iga post 9-10) vs AP letak tinggi; (5) Corakan bronkovaskular & iga: PA basal > apeks & iga posterior jelas vs AP redistribusi merata & iga anterior lebih jelas."
+      "vivaAnswerKey": "(1) Skapula: pada PA tidak menutupi lapangan paru vs pada AP menutupi lapangan paru; (2) Klavikula: pada PA mendatar setinggi T3-T4 vs pada AP berbentuk huruf V dan agak naik/tinggi; (3) Jantung & CTR: pada PA besarnya mendekati normal sehingga CTR valid dievaluasi vs pada AP supine jantung termagnifikasi sehingga CTR tidak valid dievaluasi untuk kardiomegali; (4) Diafragma: pada PA letak normal (V. Thorakal 8-10) vs pada AP letak tinggi; (5) Corakan bronkovaskular & kosta: pada PA corakan normal dan kosta belakang terlihat jelas vs pada AP corakan bronkovaskular tampak lebih meningkat dan kosta depan yang lebih terlihat."
     },
     {
       "id": "cxr-03",
@@ -1060,10 +1095,10 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "height": 1334,
         "markerText": "Penanda PACS kotak hitam-putih kecil di tepi kanan atas pasien (kiri atas layar); orientasi anatomis standar AP ICU (gelembung gaster & NGT di kiri bawah pasien / kanan bawah layar)",
         "ctrValid": false,
-        "ctrInvalidReason": "Proyeksi AP portable + batas kiri jantung tertutup perselubungan atelektasis masif kiri serta jantung tertarik jauh ke kiri melewati vertebra",
+        "ctrInvalidReason": "Proyeksi AP supine portable (klavikula berbentuk huruf V, skapula menutupi lapang paru, jantung termagnifikasi) ditambah batas kiri jantung tertutup perselubungan atelektasis masif kiri sehingga CTR tidak valid dievaluasi.",
         "ctrPercent": null,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Foto polos toraks proyeksi AP portable posisi berbaring di ICU; penetrasi cukup memperlihatkan trakea dan selang medis, skapula overlap sesuai proyeksi AP, ukuran jantung tidak dapat dinilai dengan CTR karena proyeksi AP dan tertutup perselubungan kiri. Foto layak dibaca untuk evaluasi akut.",
+          "proyeksiKelayakan": "Foto polos toraks proyeksi AP portable posisi telentang (supine) di ICU: penetrasi cukup memperlihatkan trakea dan selang medis, klavikula berbentuk huruf V dan skapula menutupi lapang paru sesuai proyeksi AP; ukuran jantung / CTR tidak valid dievaluasi karena jantung termagnifikasi pada AP supine dan batas kiri tertutup perselubungan. Foto layak dibaca untuk evaluasi akut.",
           "temuanInti": "Ukuran jantung tidak dapat dievaluasi dengan CTR karena proyeksi AP dan batas kiri tertutup perselubungan, namun tampak jelas bayangan jantung tertarik bergeser jauh ke arah kiri. Trakea dan pipa ETT tampak tertarik mengalami deviasi ke sisi kiri (ipsilateral lesi). Mediastinum tertarik bergeser ke arah hemitoraks kiri.",
           "kesanDiagnosis": "Atelektasis Masif / Subtotal Paru Kiri (ec. Suspek Mucus Plug Bronkus Utama Kiri). DD: Obstruksi bronkus utama kiri oleh massa tumor endobronkial atau benda asing; Agenesia / pasca pneumonektomi kiri (disingkirkan dari anamnesis akut)"
         },
@@ -1148,19 +1183,19 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "isEmergency": true,
         "imagePath": "/cases/cxr-10-efusi-pleura.jpg",
         "companionImagePath": "/cases/cxr-10b-efusi-ap-supine.jpg",
-        "companionLabel": "Pembanding Kritis ICU: Proyeksi AP Supine + CVC (FKUI-REF-4)",
+        "companionLabel": "Pembanding Kritis ICU (cxr-10b): Proyeksi AP Supine + CVC (Klavikula V, Skapula Menutupi Paru, CTR Tidak Valid)",
         "width": 1450,
         "height": 1188,
         "markerText": "Marker 'L' melingkar putih tegas di bahu kiri pasien (kanan atas layar)",
         "ctrValid": false,
-        "ctrInvalidReason": "Batas kiri jantung tertutup seluruhnya oleh perselubungan efusi pleura kiri masif (silhouette sign), namun tampak jelas batas kanan jantung terdorong jauh ke hemitoraks kanan",
+        "ctrInvalidReason": "Batas kiri jantung tertutup seluruhnya oleh perselubungan efusi pleura kiri masif (silhouette sign), dan pada film pembanding AP supine (cxr-10b) jantung juga termagnifikasi sehingga ukuran jantung/CTR tidak valid dievaluasi (namun batas kanan jantung tampak jelas terdorong jauh ke hemitoraks kanan).",
         "ctrPercent": null,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Marker L sesuai di kiri atas pasien, proyeksi PA berdiri, penetrasi cukup, inspirasi paru kanan cukup setinggi iga posterior ke-9-10, rotasi simetris dengan skapula di luar lapang paru; foto layak baca, namun ukuran CTR jantung tidak dapat dievaluasi karena batas kiri jantung tertutup perselubungan.",
-          "temuanInti": "Ukuran jantung tidak dapat dievaluasi karena batas kiri jantung tertutup perselubungan, namun tampak bayangan jantung terdorong tegas ke arah kanan. Kontur aorta sebagian tertutup perselubungan hemitoraks kiri. Trakea dan bronkus utama tampak terdorong mengalami deviasi ke sisi kanan (kontralateral).",
+          "proyeksiKelayakan": "Film utama proyeksi PA berdiri (marker L sesuai, penetrasi cukup, inspirasi paru kanan cukup VTh 9-10, klavikula mendatar, skapula tidak menutupi lapang paru). Pada film pembanding AP supine ICU (cxr-10b, terpasang CVC jugularis kanan), tampak ciri khas proyeksi AP yaitu klavikula berbentuk huruf V / agak naik, kedua skapula menutupi lapangan paru, diafragma letak tinggi, dan jantung termagnifikasi. Pada kedua film, ukuran jantung / CTR tidak valid dievaluasi karena batas kiri tertutup perselubungan cairan serta magnifikasi pada proyeksi AP supine.",
+          "temuanInti": "Ukuran jantung dan CTR tidak dapat dievaluasi (tertutup perselubungan efusi kiri masif dan termagnifikasi pada film pembanding AP supine), namun batas kanan jantung, trakea, dan mediastinum tampak terdorong tegas ke arah kanan (kontralateral); kontur aorta sebagian tertutup opasitas kiri. Hilus dan parenkim paru kiri tertutup perselubungan radioopak homogen masif hingga subapikal; paru kanan bersih. Pada foto PA berdiri tampak meniscus sign tegas di batas atas cairan dan sela iga kiri melebar, sedangkan pada film pembanding AP supine (cxr-10b) cairan mengalir merata ke posterior menghasilkan perselubungan homogen difus hemitoraks kiri tanpa garis meniscus klasik.",
           "kesanDiagnosis": "Efusi Pleura Kiri Masif dengan Pergeseran Mediastinum ke Kontralateral. DD: Efusi pleura maligna kiri (ec. adenokarsinoma paru / metastasis pleura - kausa tersering efusi masif dewasa/lansia); Pleuritis eksudativa tuberkulosis masif / Empiema toraks kiri"
         },
-        "sampleEssay": "Foto polos toraks proyeksi PA posisi berdiri (erect) dengan pembanding AP supine ICU. Marker L sesuai, penetrasi dan inspirasi paru kanan cukup, skapula di luar lapang paru; foto layak baca, namun ukuran jantung (CTR) tidak dapat dievaluasi karena batas kiri jantung tertutup perselubungan (silhouette sign). Batas kanan jantung, trakea, dan mediastinum tampak terdorong tegas ke arah kanan (kontralateral). Hilus dan parenkim paru kiri tertutup opasitas kecuali sedikit di apeks; paru kanan bersih. Pada rongga pleura kiri tampak perselubungan radioopak homogen masif dari basal hingga subapikal yang menutupi sinus kostofrenikus dan hemidiafragma kiri dengan meniscus sign positif di batas atas, sedangkan sinus kanan lancip dan tulang kesan intak dengan sela iga kiri melebar. Kesan: Efusi Pleura Kiri Masif dengan pendorongan trakea dan mediastinum ke kontralateral (DD: efusi pleura maligna, pleuritis eksudativa TB / empiema).",
+        "sampleEssay": "Foto polos toraks proyeksi PA posisi berdiri (erect) dengan film pembanding proyeksi AP supine ICU (cxr-10b). Pada film utama PA berdiri: marker L sesuai, penetrasi dan inspirasi paru kanan cukup, klavikula mendatar, dan skapula tidak menutupi lapang paru (sedangkan pada film pembanding AP supine tampak klavikula berbentuk huruf V / agak naik, skapula menutupi lapang paru, serta CVC kanan); foto layak baca, namun ukuran jantung (CTR) tidak valid dievaluasi karena batas kiri jantung tertutup perselubungan cairan (silhouette sign) dan pada AP supine jantung juga termagnifikasi. Batas kanan jantung, trakea, dan mediastinum tampak terdorong tegas ke arah kanan (kontralateral). Hilus dan parenkim paru kiri tertutup opasitas kecuali sedikit di apeks; paru kanan bersih. Pada rongga pleura kiri tampak perselubungan radioopak homogen masif yang menutupi sinus kostofrenikus serta hemidiafragma kiri dengan meniscus sign positif pada foto PA berdiri (dan perselubungan homogen difus posterior tanpa meniscus klasik pada foto AP supine), sedangkan sinus kanan lancip dan tulang kesan intak dengan sela iga kiri melebar. Kesan: Efusi Pleura Kiri Masif dengan pendorongan trakea dan mediastinum ke kontralateral (DD: efusi pleura maligna, pleuritis eksudativa TB / empiema).",
         "rois": [
           {
             "id": "roi_massive_eff_l",
@@ -1205,8 +1240,8 @@ export const RADIOLOGI_STATION: StationDefinition = {
         ]
       },
       "expectedSummary": "Kesan: Gambaran perselubungan radioopak homogen masif di hemitoraks kiri yang menutupi sinus kostofrenikus serta hemidiafragma kiri disertai meniscus sign dan pendorongan tegas trakea serta jantung ke arah kanan (kontralateral), sesuai dengan Efusi Pleura Kiri Masif. DD: Efusi pleura maligna kiri (ec. adenokarsinoma paru / metastasis pleura - kausa tersering efusi masif dewasa/lansia); Pleuritis eksudativa tuberkulosis masif / Empiema toraks kiri",
-      "vivaQuestion": "Apa yang berubah pada gambaran radiologis efusi pleura masif ini seandainya pasien dalam kondisi syok septik sehingga hanya bisa difoto proyeksi AP Supine di tempat tidur?",
-      "vivaAnswerKey": "Pada posisi AP Supine, cairan mengalir merata ke bagian posterior kavum pleura sehingga tampak peningkatan opasitas/kesuraman homogen difus seluruh hemitoraks tanpa garis meniscus klasik di lateral, kubah diafragma tertutup, ukuran jantung makin tidak dapat dievaluasi (karena magnifikasi AP + tertutup cairan), namun pendorongan trakea dan jantung ke kontralateral tetap terlihat jelas."
+      "vivaQuestion": "Apa yang berubah pada gambaran radiologis efusi pleura masif ini seandainya pasien dalam kondisi syok septik sehingga hanya bisa difoto proyeksi AP Supine di tempat tidur (seperti pada film pembanding cxr-10b)?",
+      "vivaAnswerKey": "Pada proyeksi AP Supine (cxr-10b): (1) Tampak ciri proyeksi AP berupa klavikula berbentuk huruf V / agak naik (bukan mendatar seperti PA), kedua skapula menutupi lapangan paru, kosta depan terlihat, dan diafragma letak tinggi; (2) Ukuran jantung / CTR tidak valid dievaluasi karena pada AP supine jantung termagnifikasi sekaligus batas kirinya tertutup perselubungan cairan; (3) Cairan efusi mengalir merata ke bagian posterior kavum pleura sehingga tampak kesuraman/perselubungan radioopak homogen difus tanpa garis meniscus klasik, namun pendorongan trakea dan jantung ke kontralateral tetap terlihat jelas."
     },
     {
       "id": "cxr-11",
@@ -1707,8 +1742,8 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "ctrValid": true,
         "ctrPercent": 60.5,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Secara teknis memenuhi kriteria PIRA pada proyeksi PA tegak sehingga foto layak baca.",
-          "temuanInti": "Jantung tampak sedikit membesar dengan nilai CTR di atas 50% (sekitar 58%), apeks jantung di atas diafragma kiri. Aorta tampak menonjol (elongasi aorta) disertai gambaran kalsifikasi tipis pada dinding arkus aorta. Corakan bronkovaskular sebagian tertutup oleh pola infiltrat interstisial mikronoduler difus.",
+          "proyeksiKelayakan": "Proyeksi PA posisi berdiri (erect): klavikula mendatar setinggi T3-T4, kedua skapula tidak menutupi lapangan paru, penetrasi cukup, inspirasi cukup (diafragma setinggi V. Thorakal 9-10 dengan kosta belakang terlihat jelas), dan tanpa rotasi sehingga foto layak baca serta pengukuran CTR valid (berbeda dari proyeksi AP yang jantungnya termagnifikasi sehingga CTR tidak valid).",
+          "temuanInti": "Jantung tampak membesar dengan nilai CTR di atas 50% (sekitar 58%, valid karena foto PA berdiri), apeks jantung di atas diafragma kiri. Aorta tampak menonjol (elongasi aorta) disertai kalsifikasi tipis arkus aorta; trakea di tengah dan mediastinum tidak melebar. Corakan bronkovaskular sebagian tertutup oleh pola infiltrat interstisial berupa bintik mikronoduler halus 1-3 mm tersebar difus merata dari apeks hingga basal dan perifer kedua paru (bukan potongan melintang pembuluh darah / vaskuler ortograd yang hanya berada di sentral perihiler).",
           "kesanDiagnosis": "Tuberkulosis (TB) Paru Milier disertai Kardiomegali Ringan & Elongasi/Kalsifikasi Arkus Aorta. DD: Metastasis paru tipe milier (mis. karsinoma tiroid, ginjal, atau koriokarsinoma); Pneumokoniosis (silikosis / antrakosis) atau infeksi jamur diseminata (histoplasmosis)"
         },
         "sampleEssay": "Foto polos toraks proyeksi PA posisi berdiri (erect). Kelayakan PIRA terpenuhi: penetrasi dan inspirasi cukup, simetris dengan skapula di luar lapang paru; foto layak baca dan CTR valid. Jantung tampak sedikit membesar (CTR sekitar 58-60%) disertai elongasi dan kalsifikasi tipis arkus aorta; trakea di tengah dan mediastinum tidak melebar. Kedua hilus tidak tampak limfadenopati besar; pada seluruh parenkim kedua paru dari apeks hingga basal tampak bercak mikronoduler interstisial halus berukuran seragam 1-3 mm tersebar difus merata (snowstorm / miliary appearance) tanpa kavitas. Kedua hemidiafragma licin, kedua sinus kostofrenikus lancip, tulang dinding toraks kesan intak, dan jaringan lunak baik. Kesan: Tuberkulosis (TB) Paru Milier disertai kardiomegali ringan dan aortosklerosis (DD: metastasis paru tipe milier, pneumokoniosis atau infeksi jamur diseminata).",
@@ -2593,8 +2628,8 @@ export const RADIOLOGI_STATION: StationDefinition = {
         "ctrInvalidReason": "Bukan foto toraks; evaluasi kelayakan menggunakan kaidah Rule of Twos (2 Proyeksi & 2 Sendi).",
         "ctrPercent": null,
         "conciseExpectedPoints": {
-          "proyeksiKelayakan": "Foto polos artikulasio genu dextra proyeksi AP berdiri (weight-bearing) dengan marker R sesuai, eksposi sangat baik; foto layak baca.",
-          "temuanInti": "Seluruh struktur anatomis sistematis dalam batas normal; tulang kesan intak tanpa tanda fraktur atau lesi patologis.",
+          "proyeksiKelayakan": "Foto polos artikulasio genu dextra proyeksi AP berdiri (weight-bearing) dengan marker R sesuai, eksposi sangat baik; foto layak baca (idealnya dilengkapi proyeksi Lateral sesuai Rule of Twos).",
+          "temuanInti": "Alignment artikulasio genu dextra baik dan kongruen tanpa dislokasi maupun deformitas varus/valgus. Densitas tulang normal tanpa sklerosis subkondral maupun osteopenia. Celah sendi femorotibial medial dan lateral simetris baik tanpa osteofit marginal maupun peruncingan eminentia interkondilaris. Kelainan tulang tidak tampak, korteks kontinu licin dan seluruh tulang yang tervisualisasi kesan intak tanpa garis fraktur atau lesi patologis. Jaringan lunak sekitar sendi baik.",
           "kesanDiagnosis": "Foto Genu Dextra Normal (Tulang dan Sendi Kesan Intak). DD: Gambaran radiologis tulang dan sendi genu dextra normal (kesan intak); Cedera jaringan lunak ringan / sprain ligamen atau meniskus (bila keluhan klinis menetap, dievaluasi secara klinis/USG/MRI karena struktur ligamen radiolusen pada X-ray)"
         },
         "sampleEssay": "Foto polos sendi lutut (artikulasio genu) dextra proyeksi AP berdiri (weight-bearing). Marker R sesuai dan eksposi baik; foto layak baca (idealnya dilengkapi proyeksi Lateral sesuai Rule of Twos). Alignment tulang pembentuk sendi genu dextra baik dan kongruen tanpa dislokasi maupun deformitas varus/valgus; densitas dan trabekulasi tulang normal tanpa sklerosis subkondral. Korteks femur distal, tibia proksimal, fibula proksimal, dan patela kontinu licin; tulang-tulang yang tervisualisasi kesan intak tanpa garis fraktur maupun lesi litik/blastik. Celah sendi femorotibial medial dan lateral simetris baik tanpa osteofit marginal atau peruncingan eminentia interkondilaris, dan jaringan lunak sekitar sendi baik. Kesan: Tulang dan sendi regio genu dextra kesan intak / tidak tampak kelainan radiologis tulang (DD: cedera jaringan lunak / sprain ligamen atau meniskus bila nyeri klinis menetap).",

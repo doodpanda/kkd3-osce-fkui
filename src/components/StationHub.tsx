@@ -22,6 +22,7 @@ import {
   StationAttemptRecord
 } from "@/lib/storage";
 import { callExaminerDirectBrowser } from "@/lib/nebius-browser-fallback";
+import { PF_AND_OSCE_MNEMONICS } from "@/data/pf-mnemonics";
 
 type TrackFilter = "ALL" | "Interpretasi & Tertulis" | "Track A" | "Track B";
 
@@ -37,6 +38,7 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
   const [progressRecords, setProgressRecords] = useState<StationAttemptRecord[]>([]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mnemonicOpen, setMnemonicOpen] = useState(false);
   const [aiSettings, setAiSettings] = useState<AiExaminerSettings>(DEFAULT_AI_SETTINGS);
   const [aiTestStatus, setAiTestStatus] = useState<string>("");
   const [aiTesting, setAiTesting] = useState(false);
@@ -279,6 +281,14 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
             <Link href="/bunyi-jantung" className="btn btn-sm btn-primary">
               Rangkuman &amp; Tes 12 Bunyi Jantung
             </Link>
+
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setMnemonicOpen(true)}
+            >
+              Jembatan Keledai PF
+            </button>
 
             <a
               href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/Cheatsheet-OSCE-KKD3-FKUI-12-Stasiun.pdf`}
@@ -748,6 +758,79 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {mnemonicOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mnemonic-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMnemonicOpen(false);
+          }}
+        >
+          <div
+            className="modal-panel"
+            style={{ maxWidth: "860px", maxHeight: "86vh", overflowY: "auto" }}
+          >
+            <div className="modal-header">
+              <div>
+                <div className="section-label">TRIK ANTI-LUPA ITEM PEMERIKSAAN FISIK</div>
+                <h2 id="mnemonic-modal-title">Jembatan Keledai Urutan PF &amp; Tilik KKD 3 FKUI</h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => setMnemonicOpen(false)}
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gap: "0.85rem" }}>
+              {PF_AND_OSCE_MNEMONICS.map((mn) => (
+                <section
+                  key={mn.stationId}
+                  className="surface-card"
+                  style={{ padding: "12px 14px", display: "grid", gap: "8px" }}
+                >
+                  <div className="spread" style={{ flexWrap: "wrap", gap: 8 }}>
+                    <strong style={{ fontSize: "0.96rem", color: "var(--accent-primary)" }}>
+                      {mn.stationShort}
+                    </strong>
+                    <span className="pill pill-accent mono">{mn.headlineFormula}</span>
+                  </div>
+                  <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>{mn.memoryHook}</div>
+                  <div style={{ display: "grid", gap: 5 }}>
+                    {mn.chunks.map((ch) => (
+                      <div
+                        key={ch.code}
+                        style={{
+                          fontSize: "0.81rem",
+                          padding: "6px 9px",
+                          borderRadius: "var(--radius-xs)",
+                          background: "var(--bg-app)",
+                          border: "1px solid var(--border-subtle)"
+                        }}
+                      >
+                        <strong className="mono" style={{ color: "var(--accent-primary)" }}>
+                          [{ch.code}]
+                        </strong>{" "}
+                        {ch.meaning}
+                        {ch.oftenForgottenTip && (
+                          <div style={{ color: "var(--score-1-text)", marginTop: 2 }}>
+                            <strong>Sering Terlupa:</strong> {ch.oftenForgottenTip}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

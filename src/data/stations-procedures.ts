@@ -9,27 +9,27 @@ export const KATETER_STATION: StationDefinition = {
   category: "Prosedur & Bedah",
   durationSec: 420,
   summary:
-    "Prosedur kateterisasi kandung kemih dengan prinsip sterilitas bedah: cuci tangan dan sarung tangan steril, asepsis meatus uretra eksterna serta duk bolong steril, instilasi jeli anestesi-lubrikan, insersi kateter Foley hingga urin keluar, inflasi balon dengan Aquabidest steril (bukan NaCl), dan fiksasi paha atas/inguinal.",
+    "Prosedur kateterisasi kandung kemih steril sesuai daftar tilik FKUI: cuci tangan, siapkan spuit 10 cc berisi WFI/Aquabidest di nierbeken beserta set kateter ukuran sesuai (anak 8-10 Fr; dewasa perempuan 14 Fr, laki-laki 16 Fr, BPH >55 tahun 18 Fr), sarung tangan steril, berdiri di sisi kanan pasien (bila right-handed), asepsis povidon iodin sentrifugal & duk bolong steril, pegang penis tegak lurus tangan kiri & instilasi jeli steril secukupnya tangan kanan, insersi kateter tangan kanan sampai percabangan Y hingga urin keluar, inflasi balon sesuai volume tertera (+/- 10 mL WFI, bukan NaCl), traksi lembut & fiksasi paha atas/inguinal.",
   anatomyRigKind: "catheter_foley",
   requiresEssayReport: false,
   essayPromptLabel: "Catatan Ringkas Tindakan Kateterisasi (Opsional)",
   essayPlaceholder:
-    "Opsional: catat ukuran kateter Foley, volume serta warna urin awal yang keluar, volume Aquabidest balon, dan rencana pemantauan diuresis...",
+    "Opsional: catat ukuran kateter Foley, volume serta warna urin awal yang keluar, volume WFI/Aquabidest balon sesuai yang tertera di kateter, dan rencana pemantauan diuresis...",
   tilikItems: [
     {
       id: "kat_01_salam_consent",
       stepNumber: 1,
-      label: "Salam, identifikasi pasien & informed consent",
+      label: "Salam, identifikasi pasien (nama & tanggal lahir) & informed consent",
       criteria:
-        "Memperkenalkan diri, memverifikasi nama serta tanggal lahir pasien, menjelaskan tujuan serta prosedur pemasangan kateter, dan meminta persetujuan tindakan.",
+        "Memperkenalkan diri, memverifikasi nama lengkap serta tanggal lahir pasien, menjelaskan tujuan serta prosedur pemasangan kateter, dan meminta informed consent.",
       satisfiedByActions: ["salam_identitas", "informed_consent"]
     },
     {
       id: "kat_02_posisi_paparan",
       stepNumber: 2,
-      label: "Mengatur posisi berbaring & izin membuka pakaian bawah",
+      label: "Mempersilakan berbaring, izin melepas celana & posisi berdiri pemeriksa",
       criteria:
-        "Mempersilakan pasien berbaring telentang (laki-laki) atau dorsal recumbent (perempuan), meminta izin melepas pakaian bawah, dan berdiri di sisi kanan pasien.",
+        "Mempersilakan pasien berbaring telentang (laki-laki) atau dorsal recumbent (perempuan), tetap meminta izin melepas celana/pakaian bawah, serta berdiri di sisi kanan pasien bila right-handed (atau sisi kiri bila kidal, sesuai koreksi penyamaan persepsi).",
       satisfiedByActions: [
         "instruksi_posisi_supine",
         "instruksi_posisi_dorsal_recumbent",
@@ -41,9 +41,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_03_cuci_alat",
       stepNumber: 3,
-      label: "Cuci tangan WHO & siapkan set kateter steril",
+      label: "Cuci tangan WHO & siapkan alat lengkap di nierbeken (termasuk spuit 10 cc isi WFI)",
       criteria:
-        "Mencuci tangan 6 langkah WHO lalu menyiapkan set kateter steril, kasa povidon iodin, jeli lubrikan, urine bag, dan spuit berisi Aquabidest steril 10 mL di nierbeken.",
+        "Mencuci tangan 6 langkah WHO lalu menyiapkan alat di nierbeken: spuit 10 cc diisi WFI/Aquabidest steril, plester fiksasi ditempel di tepi nierbeken, jeli pelumas steril dibuka, klem & kasa, povidon iodin dituang ke kom, kateter Foley ukuran sesuai (dewasa perempuan 14 Fr, laki-laki 16 Fr, BPH >55 thn 18 Fr; anak 8-10 Fr), duk bolong, dan urine bag.",
       satisfiedByActions: ["cuci_tangan_awal", "siapkan_set_kateter"],
       requiresConsentBefore: true
     },
@@ -52,7 +52,7 @@ export const KATETER_STATION: StationDefinition = {
       stepNumber: 4,
       label: "Memakai sarung tangan steril secara aseptik",
       criteria:
-        "Mengenakan handscoen steril dengan teknik tanpa sentuh sisi luar (bukan sarung tangan bersih non-steril).",
+        "Mengenakan sarung tangan (handscoen) steril dengan teknik aseptik tanpa menyentuh sisi luar (bukan sarung tangan bersih non-steril).",
       satisfiedByActions: ["pakai_handscoen_steril"],
       requiresHandwashBefore: true,
       requiredGlove: "sterile",
@@ -61,9 +61,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_05_asepsis_duk",
       stepNumber: 5,
-      label: "Asepsis povidon iodin meatus uretra & pasang duk bolong steril",
+      label: "A dan antisepsis daerah penis/genitalia sekitarnya & pasang duk bolong steril",
       criteria:
-        "Melakukan tindakan a dan antisepsis dari meatus uretra/glans atau vulva ke perifer memakai klem dan kasa povidon iodin, lalu memasang duk bolong steril.",
+        "Melakukan tindakan a dan antisepsis dari glans/meatus uretra, batang, hingga sekitar penis secara sentrifugal (atau vulva-meatus depan ke belakang pada perempuan) memakai klem dan kasa/kapas povidon iodin, lalu memasang duk bolong steril.",
       satisfiedByActions: ["asepsis_meatus_duk"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -75,9 +75,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_06_instilasi_jeli",
       stepNumber: 6,
-      label: "Fiksasi anatomis tangan kiri & instilasi jeli anestesi-lubrikan steril",
+      label: "Memegang penis dengan tangan kiri & memasukkan jeli steril secukupnya dengan tangan kanan",
       criteria:
-        "Memegang penis tegak lurus (atau membuka labia minora) dengan tangan kiri non-dominan dan memasukkan jeli anestesi-lubrikan steril ke uretra dengan tangan kanan.",
+        "Memegang penis tegak lurus 90 derajat dengan tangan kiri (atau membuka labia minora tangan kiri pada perempuan untuk mengidentifikasi OUE di atas introitus vagina) dan memasukkan jeli pelumas-anestesi steril secukupnya ke uretra dengan tangan kanan menggunakan teknik steril.",
       satisfiedByActions: ["instilasi_jeli_uretra"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -89,9 +89,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_07_insersi_kateter",
       stepNumber: 7,
-      label: "Insersi kateter Foley perlahan hingga urin mengalir keluar",
+      label: "Memasukkan kateter dengan tangan kanan sampai percabangan & pastikan masuk kandung kemih",
       criteria:
-        "Memasukkan kateter Foley secara steril dengan tangan kanan sambil meminta pasien menarik napas dalam hingga urin mengalir keluar (dan dorong sampai percabangan Y pada laki-laki).",
+        "Memasukkan kateter Foley secara steril dengan tangan kanan (sampai percabangan Y pada laki-laki) sambil meminta pasien menarik napas dalam, serta memastikan kateter masuk kandung kemih dari keluarnya aliran urin (atau aspirasi spuit via lumen kateter bila buli kosong; jangan kembangkan balon bila belum pasti di buli).",
       satisfiedByActions: ["insersi_kateter_foley"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -103,9 +103,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_08_inflasi_balon",
       stepNumber: 8,
-      label: "Inflasi balon dengan Aquabidest steril 10-15 mL, tarik lembut & sambung urine bag",
+      label: "Mengisi balon kateter sesuai volume tertera (+/- 10 mL WFI, bukan NaCl), traksi lembut & sambung urine bag",
       criteria:
-        "Mengembangkan balon kateter memakai Aquabidest (WFI) steril sesuai volume tertera (10-15 mL), menarik kateter perlahan hingga terasa tahanan leher buli, dan menyambungkan urine bag.",
+        "Mengisi balon kateter menggunakan WFI/Aquabidest steril sesuai volume yang tertera pada kateter (+/- 10 mL, tidak memakai NaCl 0,9%), menarik kateter perlahan hingga terasa tahanan leher kandung kemih, dan menyambungkan ke urine bag.",
       satisfiedByActions: ["inflasi_balon_aquabidest"],
       requiresHandwashBefore: true,
       requiredPositions: ["telentang_datar", "dorsal_recumbent"],
@@ -115,7 +115,7 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_09_fiksasi_paha",
       stepNumber: 9,
-      label: "Melepas duk bolong & fiksasi plester kateter di paha atas/inguinal",
+      label: "Melepas duk bolong & melakukan fiksasi kateter dengan plester",
       criteria:
         "Melepas duk bolong steril lalu memfiksasi selang kateter dengan plester ke regio paha atas/inguinal tanpa tarikan dan menggantung urine bag lebih rendah dari vesika urinaria.",
       satisfiedByActions: ["fiksasi_kateter_paha"],
@@ -125,9 +125,9 @@ export const KATETER_STATION: StationDefinition = {
     {
       id: "kat_10_penutup",
       stepNumber: 10,
-      label: "Merapikan alat, lepas sarung tangan, cuci tangan akhir & edukasi",
+      label: "Merapikan alat, lepas sarung tangan & buang sesuai tempatnya, cuci tangan akhir & edukasi",
       criteria:
-        "Membuang bahan habis pakai sesuai tempatnya, melepas sarung tangan, mencuci tangan akhir, dan mengedukasi pasien mengenai perawatan kateter serta posisi urine bag.",
+        "Merapikan alat, membuang bahan habis pakai serta spuit/benda tajam ke tempatnya, melepas sarung tangan ke sampah medis, mencuci tangan akhir, dan mengedukasi pasien mengenai perawatan kateter serta posisi urine bag.",
       satisfiedByActions: ["cuci_tangan_akhir", "edukasi_penutup"],
       mustComeAfterTilikIds: ["kat_09_fiksasi_paha"]
     }
@@ -151,29 +151,29 @@ export const KATETER_STATION: StationDefinition = {
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Tujuan pengaliran urin serta rasa sedikit mengganjal saat insersi dijelaskan; pasien menyatakan bersedia."
+        "Tujuan pengaliran urin serta rasa sedikit tidak nyaman saat insersi dijelaskan; pasien menyatakan bersedia."
     },
     {
       id: "instruksi_posisi_supine",
-      label: "Instruksikan Pasien Berbaring Telentang Datar (Supine) & Berdiri di Kanan Pasien",
-      shortLabel: "Posisi Supine",
+      label: "Persilakan Pasien Berbaring Telentang Datar (Supine) & Berdiri di Sisi Kanan Pasien (Kiri Bila Kidal)",
+      shortLabel: "Posisi Supine & Sisi Kanan",
       category: "posisi_privasi",
       sceneTarget: "bed_position_control",
       toolUsed: "none",
       setsPosition: "telentang_datar",
       clinicalReadout:
-        "Pasien berbaring telentang rileks di atas meja periksa; pemeriksa mengambil posisi di sisi kanan pasien."
+        "Pasien berbaring telentang rileks di meja periksa; operator right-handed berdiri di sisi kanan pasien sesuai koreksi penyamaan persepsi (sisi kiri bila kidal)."
     },
     {
       id: "instruksi_posisi_dorsal_recumbent",
-      label: "Instruksikan Pasien Posisi Dorsal Recumbent (Lutut Fleksi & Abduksi)",
+      label: "Persilakan Pasien Posisi Dorsal Recumbent (Lutut Fleksi & Abduksi) & Berdiri di Sisi Kanan Pasien",
       shortLabel: "Posisi Dorsal Recumbent",
       category: "posisi_privasi",
       sceneTarget: "bed_position_control",
       toolUsed: "none",
       setsPosition: "dorsal_recumbent",
       clinicalReadout:
-        "Pasien berbaring pada posisi dorsal recumbent dengan lutut ditekuk; pemeriksa berdiri di sisi kanan pasien."
+        "Pasien berbaring pada posisi dorsal recumbent dengan lutut ditekuk dan sedikit dibuka; operator berdiri di sisi kanan pasien."
     },
     {
       id: "instruksi_posisi_duduk_distraktor",
@@ -188,18 +188,18 @@ export const KATETER_STATION: StationDefinition = {
     },
     {
       id: "izin_buka_pakaian",
-      label: "Minta Izin Melepas Pakaian Bawah Pasien & Pasang Tirai Privasi",
-      shortLabel: "Izin Buka Pakaian Bawah",
+      label: "Minta Izin Pasien Melepas Celana / Pakaian Bawah & Pasang Tirai Privasi",
+      shortLabel: "Izin Lepas Celana",
       category: "posisi_privasi",
       sceneTarget: "patient_gown",
       toolUsed: "none",
       setsExposure: true,
       clinicalReadout:
-        "Tirai privasi ditutup dan pakaian bawah pasien dibuka seperlunya dengan menjaga kenyamanan pasien."
+        "Tirai privasi ditutup dan pasien melepas pakaian bawah seperlunya dengan menjaga kenyamanan pasien."
     },
     {
       id: "cuci_tangan_awal",
-      label: "Cuci Tangan 6 Langkah WHO Sebelum Membuka Set Steril",
+      label: "Cuci Tangan 6 Langkah WHO Sebelum Menyiapkan Set Steril",
       shortLabel: "Cuci Tangan Awal",
       category: "cuci_apd",
       sceneTarget: "sink_faucet",
@@ -210,7 +210,7 @@ export const KATETER_STATION: StationDefinition = {
     },
     {
       id: "pakai_handscoen_steril",
-      label: "Kenakan Sarung Tangan Steril Bedah (Teknik Tanpa Sentuh Sisi Luar)",
+      label: "Kenakan Sarung Tangan Steril Bedah (Teknik Aseptik Tanpa Sentuh Sisi Luar)",
       shortLabel: "Pakai Handscoen Steril",
       category: "cuci_apd",
       sceneTarget: "glove_pack_sterile",
@@ -232,55 +232,55 @@ export const KATETER_STATION: StationDefinition = {
     },
     {
       id: "siapkan_set_kateter",
-      label: "Buka Set Kateter Steril, Jeli, Povidon Iodin, Urine Bag & Spuit Aquabidest 10 mL",
-      shortLabel: "Siapkan Set Kateter",
+      label: "Siapkan Alat di Nierbeken: Spuit 10 cc Isi WFI Steril, Kateter Ukuran Sesuai, Jeli, Klem-Kasa, Povidon Iodin di Kom, Plester, Duk Bolong & Urine Bag",
+      shortLabel: "Siapkan Set & WFI 10 cc",
       category: "alat",
       sceneTarget: "instrument_tray",
       toolUsed: "catheter_set",
       clinicalReadout:
-        "Set kateter Foley ukuran sesuai, klem, kasa povidon iodin, jeli lidokain steril, spuit Aquabidest 10 mL, duk bolong, dan urine bag siap di nierbeken."
+        "Seluruh alat tertata di nierbeken: spuit 10 cc terisi WFI (Aquabidest) steril, plester fiksasi ditempel di tepi nierbeken, jeli pelumas steril, klem dan kasa, povidon iodin di dalam kom, kateter Foley ukuran sesuai (perempuan 14 Fr, laki-laki 16 Fr / BPH 18 Fr), duk bolong, dan urine bag."
     },
     {
       id: "asepsis_meatus_duk",
-      label: "Asepsis Povidon Iodin Sentrifugal pada Meatus/Glans & Pasang Duk Bolong Steril",
+      label: "A dan Antisepsis Sentrifugal Daerah Penis/Meatus & Sekitarnya dengan Klem + Kasa Povidon Iodin Lalu Pasang Duk Bolong Steril",
       shortLabel: "Asepsis & Duk Steril",
       category: "pemeriksaan",
       sceneTarget: "sterile_drape_zone",
       toolUsed: "povidone_swab",
       setsDrape: true,
       clinicalReadout:
-        "Meatus uretra eksterna dan jaringan sekitar dibersihkan secara sentrifugal menggunakan klem serta kasa povidon iodin; duk bolong steril terpasang."
+        "Asepsis sentrifugal dilakukan dari glans/meatus uretra eksterna, batang, hingga sekitar genitalia menggunakan klem serta kasa povidon iodin; duk bolong steril terpasang."
     },
     {
       id: "instilasi_jeli_uretra",
-      label: "Pegang Anatomi dengan Tangan Kiri & Instilasi Jeli Anestesi-Lubrikan Steril Intrauretra",
-      shortLabel: "Instilasi Jeli Uretra",
+      label: "Pegang Penis Tegak Lurus dengan Tangan Kiri (atau Buka Labia) & Masukkan Jeli Steril Secukupnya dengan Tangan Kanan",
+      shortLabel: "Pegang Kiri & Jeli Kanan",
       category: "pemeriksaan",
       sceneTarget: "urethral_meatus",
       toolUsed: "lubricant_gel",
       clinicalReadout:
-        "Tangan kiri mempertahankan eksposur meatus (tangan kiri kini dianggap kontaminasi untuk memegang kateter); jeli anestesi-lubrikan steril dimasukkan ke lumen uretra."
+        "Tangan kiri mempertahankan eksposur anatomi meatus (tangan kiri kini non-steril untuk memegang kateter); tangan kanan memasukkan jeli pelumas-anestesi steril secukupnya ke lumen uretra."
     },
     {
       id: "insersi_kateter_foley",
-      label: "Insersi Kateter Foley Tangan Kanan Secara Steril Hingga Urin Mengalir Keluar",
-      shortLabel: "Insersi Kateter Foley",
+      label: "Masukkan Kateter Foley dengan Tangan Kanan Secara Steril Sampai Percabangan & Pastikan Urin Mengalir Keluar",
+      shortLabel: "Insersi Kateter Tangan Kanan",
       category: "pemeriksaan",
       sceneTarget: "urethral_meatus",
       toolUsed: "catheter_set",
       addsVisualFlag: "catheter_inserted",
       clinicalReadout:
-        "Kateter Foley masuk mulus tanpa paksaan saat pasien menarik napas dalam; tampak aliran urin keluar melalui lumen kateter."
+        "Kateter Foley dimasukkan mulus dengan tangan kanan saat pasien menarik napas dalam hingga mencapai percabangan Y; posisi di kandung kemih terkonfirmasi dari keluarnya aliran urin melalui lumen kateter."
     },
     {
       id: "inflasi_balon_aquabidest",
-      label: "Kembangkan Balon dengan Aquabidest Steril 10-15 mL, Tarik Lembut & Sambung Urine Bag",
-      shortLabel: "Inflasi Balon Aquabidest",
+      label: "Isi Balon Kateter Sesuai Volume Tertera (+/- 10 mL WFI / Aquabidest Steril), Tarik Lembut & Sambung Urine Bag",
+      shortLabel: "Inflasi Balon WFI (~10 mL)",
       category: "pemeriksaan",
       sceneTarget: "catheter_balloon_port",
       toolUsed: "syringe_aqua",
       clinicalReadout:
-        "Balon kateter dikembangkan dengan 10 mL Aquabidest (WFI) steril tanpa nyeri; ditarik perlahan hingga tertahan di leher vesika dan disambungkan ke urine bag tertutup."
+        "Balon kateter dikembangkan dengan WFI (Aquabidest) steril sesuai volume yang tertera pada port kateter (10 mL) tanpa nyeri, ditarik lembut hingga tertahan di leher vesika, dan disambungkan ke urine bag tertutup."
     },
     {
       id: "inflasi_balon_nacl_trap",
@@ -291,7 +291,7 @@ export const KATETER_STATION: StationDefinition = {
       toolUsed: "syringe_nacl_trap",
       isTrapAction: true,
       trapWarningNote:
-        "Larutan NaCl 0,9% berisiko mengkristal di dalam saluran/balon kateter sehingga menyumbat katup saat deflasi; wajib gunakan Aquabidest (WFI) steril.",
+        "Larutan NaCl 0,9% berisiko mengkristal di dalam saluran/balon kateter sehingga menyumbat katup saat deflasi; wajib gunakan WFI / Aquabidest steril untuk mengembangkan balon.",
       clinicalReadout:
         "Cairan NaCl 0,9% disuntikkan ke dalam port balon kateter Foley."
     },
@@ -308,15 +308,15 @@ export const KATETER_STATION: StationDefinition = {
     },
     {
       id: "cuci_tangan_akhir",
-      label: "Rapikan Alat ke Sampah Medis, Lepas Handscoen & Cuci Tangan Akhir",
-      shortLabel: "Lepas APD & Cuci Tangan",
+      label: "Rapikan Alat, Buang Sampah Medis & Benda Tajam Sesuai Tempatnya, Lepas Handscoen & Cuci Tangan Akhir",
+      shortLabel: "Rapikan, Lepas APD & Cuci Tangan",
       category: "penutup",
       sceneTarget: "sink_faucet",
       toolUsed: "none",
       setsGlove: "bare",
       setsHandwash: true,
       clinicalReadout:
-        "Sampah medis dan benda habis pakai dibuang ke tempatnya, sarung tangan dilepas, dan cuci tangan akhir WHO selesai."
+        "Alat dirapikan, limbah medis dan spuit dibuang sesuai tempatnya, sarung tangan dilepas ke tempat sampah infeksius, dan cuci tangan akhir WHO selesai."
     },
     {
       id: "edukasi_penutup",
@@ -350,29 +350,31 @@ export const KATETER_STATION: StationDefinition = {
         spo2: "98%"
       },
       historyBrief:
-        "Pasien mengeluh pancaran kencing melemah dan sering terbangun malam hari sejak 1 tahun terakhir. Tidak ada riwayat jatuh terduduk, kecelakaan, maupun keluar darah menetes dari ujung kemaluan. Pada pemeriksaan suprapubik tampak dan teraba vesika urinaria penuh, nyeri tekan (+), tanpa tanda ruptur uretra.",
+        "Pasien laki-laki >55 tahun mengeluh pancaran kencing melemah dan nokturia sejak 1 tahun terakhir (suspek BPH). Tidak ada riwayat jatuh terduduk, kecelakaan, maupun darah menetes dari ujung kemaluan. Pada pemeriksaan suprapubik tampak dan teraba vesika urinaria penuh, nyeri tekan (+), tanpa tanda ruptur uretra.",
       doorInstruction:
         "Lakukan prosedur pemasangan kateter uretra menetap (Foley) secara steril sesuai daftar tilik FKUI serta sampaikan edukasi pasca-pemasangan kepada pasien.",
       findingsByAction: {
         salam_identitas:
           "Tn. Haryono (66 tahun, lahir 14 Mei 1960) meringis menahan rasa penuh di perut bawah dan mengonfirmasi identitasnya.",
+        siapkan_set_kateter:
+          "Spuit 10 cc diisi WFI steril ditaruh di nierbeken bersama jeli steril, klem-kasa, povidon iodin di kom, plester di tepi nierbeken, duk bolong, urine bag, serta kateter Foley 16-18 Fr (pada BPH usia >55 tahun ukuran 18 Fr yang lebih kaku dan lebar membantu melewati tahanan prostat).",
         asepsis_meatus_duk:
-          "Glans penis dan meatus uretra eksterna tidak tampak darah (meatal bleeding negatif); asepsis povidon iodin dari meatus ke pangkal penis selesai dan duk bolong steril terpasang.",
+          "Glans penis, batang, dan daerah sekitar penis tidak tampak meatal bleeding; asepsis sentrifugal dengan klem dan kasa povidon iodin selesai lalu duk bolong steril dipasang.",
         instilasi_jeli_uretra:
-          "Penis dipegang tegak lurus 90 derajat dengan tangan kiri untuk meluruskan uretra pars pendularis; jeli lidokain steril diinstilasikan intrauretra.",
+          "Penis dipegang tegak lurus 90 derajat dengan tangan kiri untuk meluruskan uretra; tangan kanan memasukkan jeli anestesi-lubrikan steril secukupnya secara intrauretra.",
         insersi_kateter_foley:
-          "Kateter Foley 16 Fr masuk melewati tahanan ringan sfingter/prostat hingga mencapai percabangan Y; keluar urin kuning jernih sebanyak 650 mL dan keluhan nyeri suprapubik langsung berkurang.",
+          "Kateter Foley 18 Fr dimasukkan dengan tangan kanan melewati tahanan ringan prostat hingga mencapai percabangan Y; keluar urin kuning jernih sebanyak 650 mL yang memastikan ujung kateter berada di kandung kemih.",
         inflasi_balon_aquabidest:
-          "Balon dikembangkan dengan 10 mL Aquabidest steril setelah percabangan Y mencapai meatus (memastikan balon di dalam buli, bukan di uretra prostatika), lalu ditarik lembut hingga tertahan.",
+          "Balon dikembangkan dengan 10 mL WFI (Aquabidest) steril sesuai volume yang tertera pada kateter setelah percabangan Y mencapai meatus, lalu ditarik lembut hingga tertahan di leher buli dan disambungkan ke urine bag.",
         fiksasi_kateter_paha:
-          "Duk bolong dilepas; kateter difiksasi ke arah kranial-lateral (inguinal/paha atas) untuk mencegah penekanan sudut penoskrotal."
+          "Duk bolong dilepas; kateter difiksasi plester ke arah kranial-lateral (paha atas/inguinal) untuk mencegah penekanan sudut penoskrotal."
       },
       expectedSummary:
-        "Telah dipasang kateter Foley 16 Fr secara steril pada Tn. Haryono atas indikasi retensi urin akut e.c. suspek BPH tanpa kontraindikasi trauma uretra. Keluar urin kuning jernih 650 mL, balon dikembangkan dengan Aquabidest steril 10 mL, fiksasi di regio paha atas/inguinal, dan urine bag terpasang tertutup.",
+        "Telah dipasang kateter Foley dewasa (16-18 Fr; 18 Fr dipilih untuk melewati tahanan prostat BPH usia >55 tahun) secara steril pada Tn. Haryono tanpa kontraindikasi trauma uretra. Setelah spuit WFI 10 cc disiapkan di nierbeken, asepsis sentrifugal, duk bolong, dan instilasi jeli secukupnya, kateter diinsersikan tangan kanan sampai percabangan Y dengan keluarnya urin kuning jernih 650 mL, balon diisi WFI 10 mL sesuai volume tertera, traksi lembut, fiksasi inguinal/paha atas, dan urine bag terpasang tertutup.",
       vivaQuestion:
-        "Sebutkan tanda klinis klasik kecurigaan ruptur uretra yang menjadi kontraindikasi mutlak pemasangan kateter uretra, dan apa tindakan dekompresi alternatifnya?",
+        "Berapa ukuran kateter Foley standar untuk anak, perempuan dewasa, laki-laki dewasa, dan pasien retensi urin usia >55 tahun dengan BPH, serta apa kontraindikasi mutlaknya?",
       vivaAnswerKey:
-        "Trias ruptur uretra: darah menetes di meatus uretra eksterna (meatal bleeding), hematoma perineum/skrotum (butterfly hematoma) disertai retensi urin, serta prostat melayang (high-riding prostate) pada colok dubur. Tindakan alternatifnya adalah pungsi/sistostomi suprapubik."
+        "Ukuran kateter Foley: anak 8-10 Fr, perempuan dewasa 14 Fr, laki-laki dewasa 16 Fr (14-18 Fr), sedangkan pada laki-laki >55 tahun dengan BPH dapat dipilih 18 Fr karena lebih kaku dan lebar sehingga lebih mudah melewati prostat. Kontraindikasi mutlaknya adalah kecurigaan ruptur uretra (meatal bleeding, butterfly hematoma perineum, high-riding prostate pada colok dubur) yang harus ditatalaksana dengan sistostomi suprapubik."
     },
     {
       id: "kateter-02-diuresis-syok",
@@ -394,29 +396,31 @@ export const KATETER_STATION: StationDefinition = {
         spo2: "97%"
       },
       historyBrief:
-        "Pasien sedang mendapatkan resusitasi cairan kristaloid intravena cepat di IGD. Dokter jaga menginstruksikan pemasangan kateter Foley menetap untuk memantau produksi urin per jam (target diuresis minimal 0,5 mL/kgBB/jam). Tidak ada kelainan maupun trauma urogenital.",
+        "Pasien sedang mendapatkan resusitasi cairan kristaloid intravena cepat di IGD. Dokter jaga menginstruksikan pemasangan kateter Foley menetap (ukuran perempuan dewasa 14 Fr) untuk memantau produksi urin per jam (target diuresis minimal 0,5 mL/kgBB/jam). Tidak ada kelainan maupun trauma urogenital.",
       doorInstruction:
         "Lakukan pemasangan kateter uretra menetap secara steril pada pasien perempuan ini untuk pemantauan diuresis ketat sesuai daftar tilik FKUI.",
       findingsByAction: {
         salam_identitas:
           "Ny. Ratna Sari (52 tahun, lahir 22 Agustus 1974) tampak lemas namun sadar penuh dan mengonfirmasi identitasnya.",
         instruksi_posisi_dorsal_recumbent:
-          "Pasien diposisikan dorsal recumbent (kedua lutut fleksi dan sedikit abduksi) sehingga area vulva terpapar jelas.",
+          "Pasien diposisikan dorsal recumbent (kedua lutut fleksi dan sedikit abduksi) serta pakaian bawah dilepas dengan tetap menjaga privasi; operator berdiri di sisi kanan pasien.",
+        siapkan_set_kateter:
+          "Spuit 10 cc terisi WFI steril disiapkan di nierbeken bersama kateter Foley perempuan dewasa 14 Fr, jeli steril, klem-kasa, povidon iodin di kom, plester, duk bolong, dan urine bag berukur.",
         asepsis_meatus_duk:
           "Labia mayora, labia minora, dan meatus uretra eksterna dibersihkan dengan kasa povidon iodin satu arah dari depan ke belakang; duk bolong steril dipasang.",
         instilasi_jeli_uretra:
-          "Tangan kiri membuka labia minora untuk memperlihatkan meatus uretra eksterna di anterior introitus vagina; jeli lubrikan steril diaplikasikan.",
+          "Tangan kiri membuka labia minora untuk mengidentifikasi ostium uretra eksternum (OUE) di sebelah atas/anterior dari introitus vagina; jeli lubrikan steril secukupnya diaplikasikan dengan tangan kanan.",
         insersi_kateter_foley:
-          "Kateter Foley 14 Fr dimasukkan lembut ke meatus uretra sepanjang 6 cm hingga urin kuning pekat mengalir keluar sebanyak 75 mL, lalu didorong 2-3 cm lagi sebelum inflasi balon.",
+          "Kateter Foley 14 Fr dimasukkan lembut dengan tangan kanan ke OUE sepanjang 6 cm hingga urin kuning pekat mengalir keluar 75 mL (memastikan kateter di kandung kemih), lalu didorong 2-3 cm lagi sebelum inflasi balon.",
         inflasi_balon_aquabidest:
-          "Balon dikembangkan dengan 10 mL Aquabidest steril tanpa keluhan nyeri, ditarik lembut hingga tertahan, dan disambungkan ke urine bag berukur volume."
+          "Balon dikembangkan dengan 10 mL WFI (Aquabidest) steril sesuai volume tertera pada kateter tanpa keluhan nyeri, ditarik lembut hingga tertahan, dan disambungkan ke urine bag berukur volume."
       },
       expectedSummary:
-        "Telah dipasang kateter Foley 14 Fr secara steril pada posisi dorsal recumbent untuk pemantauan diuresis ketat syok hipovolemik. Keluar urin awal kuning pekat 75 mL, balon dikembangkan dengan Aquabidest steril 10 mL, kateter difiksasi di paha dalam/atas, dan evaluasi produksi urin dilanjutkan tiap jam (target >= 0,5 mL/kgBB/jam).",
+        "Telah dipasang kateter Foley 14 Fr secara steril pada posisi dorsal recumbent untuk pemantauan diuresis ketat syok hipovolemik. Setelah persiapan WFI 10 cc di nierbeken, asepsis vulva-meatus, dan identifikasi OUE di anterior introitus vagina dengan tangan kiri, keluar urin awal kuning pekat 75 mL, balon diisi WFI steril 10 mL sesuai volume tertera, traksi lembut, fiksasi di paha atas, dan pemantauan produksi urin dilanjutkan tiap jam (target >= 0,5 mL/kgBB/jam).",
       vivaQuestion:
-        "Mengapa pengembangan balon kateter Foley wajib menggunakan Aquabidest steril dan tidak dianjurkan memakai larutan NaCl 0,9%?",
+        "Mengapa pengembangan balon kateter Foley wajib menggunakan WFI/Aquabidest steril (bukan NaCl 0,9%), dan apa yang harus dilakukan bila saat insersi belum tampak urin keluar karena kandung kemih sangat kosong?",
       vivaAnswerKey:
-        "Larutan NaCl 0,9% dapat membentuk endapan kristal natrium klorida di saluran inflasi maupun di dalam balon kateter sehingga menyumbat katup dan menyebabkan balon gagal dikempiskan saat kateter akan dilepas."
+        "Larutan NaCl 0,9% dapat mengkristal di saluran inflasi maupun di dalam balon kateter sehingga menyumbat katup dan membuat balon gagal dikempiskan saat akan dilepas. Bila urin belum keluar spontan saat insersi, pastikan posisi ujung kateter di kandung kemih dengan mengaspirasi melalui lumen kateter memakai spuit (atau bilas sedikit cairan steril lewat lumen drainase dan pastikan dapat diaspirasi kembali); dilarang mengembangkan balon sebelum yakin ujung kateter di dalam buli karena berisiko merobek uretra."
     }
   ]
 };
@@ -430,19 +434,19 @@ export const INTUBASI_STATION: StationDefinition = {
   category: "Prosedur & Bedah",
   durationSec: 420,
   summary:
-    "Manajemen jalan napas lanjut gawat darurat: persiapan lengkap alat STATICS (tes lampu laringoskop dan kebocoran cuff ETT), posisi sniffing, preoksigenasi BVM teknik C-E clamp, laringoskopi tangan kiri tanpa mengungkit gigi atas, insersi ETT dan inflasi cuff, konfirmasi auskultasi 5 titik (epigastrium lebih dulu), serta pemasangan OPA dan fiksasi.",
+    "Manajemen jalan napas lanjut sesuai daftar tilik Intubasi & Masker FKUI: cek alat STATICS lengkap di awal (patensi balon ETT, lubrikasi stylet & balon-ujung ETT, bilah laringoskop lampu fokus putih, jalur IV & monitor), APD (sarung tangan + goggle), informed consent tertulis pasien/keluarga, buka jalan napas (triple airway maneuver / jaw-thrust) + bantal tipis oksipital (bila tanpa cedera spinal), oksigenasi/preoksigenasi BVM O2 100% 2-3 menit, analgesia topikal Xylocaine spray di orofaring (1 puff = 10 mg) + sedasi/pelumpuh otot & penekanan krikoid asisten (Sellick maneuver), laringoskop tangan kiri cross-finger singkirkan lidah ke kiri (bilah lengkung ke valekula / bilah lurus di bawah epiglotis) hingga glotis terlihat, insersi ETT tangan kanan, cabut stylet & laringoskop sambil memegang ETT, kembangkan balon, konfirmasi BVM + inspeksi & auskultasi simetris dengan asisten + embun ekshalasi ETT, serta fiksasi plester pada nomor setinggi bibir.",
   anatomyRigKind: "airway_intubation",
   requiresEssayReport: false,
   essayPromptLabel: "Catatan Ringkas Pasca-Intubasi (Opsional)",
   essayPlaceholder:
-    "Opsional: catat ukuran ETT, kedalaman batas angka di bibir (cm), hasil auskultasi 5 titik, dan rencana pengaturan ventilasi...",
+    "Opsional: catat ukuran ETT, kedalaman batas angka di bibir (cm, ~3x ukuran pipa), hasil auskultasi epigastrium & dada simetris, embun ekshalasi, dan pengaturan ventilasi...",
   tilikItems: [
     {
       id: "int_01_indikasi_consent",
       stepNumber: 1,
-      label: "Konfirmasi indikasi intubasi & informed consent keluarga/pasien",
+      label: "Identifikasi, penjelasan tindakan & persetujuan tertulis (pasien sadar / keluarga bila tidak sadar)",
       criteria:
-        "Mengidentifikasi pasien, menetapkan indikasi definitif intubasi endotrakeal, serta menjelaskan tindakan dan meminta persetujuan kepada keluarga/wali.",
+        "Mengidentifikasi pasien, menetapkan indikasi jalan napas, menjelaskan tindakan kepada pasien bila sadar atau kepada keluarga bila pasien tidak sadar, serta meminta persetujuan tindakan tertulis (informed consent).",
       satisfiedByActions: ["salam_identitas", "informed_consent"]
     },
     {
@@ -456,9 +460,9 @@ export const INTUBASI_STATION: StationDefinition = {
     {
       id: "int_03_apd_statics",
       stepNumber: 3,
-      label: "Memakai APD & cek alat STATICS (lampu laringoskop & kebocoran cuff ETT)",
+      label: "APD (sarung tangan & goggle), jalur IV, monitor & siapkan ETT + laringoskop (STATICS lengkap di awal)",
       criteria:
-        "Mengenakan sarung tangan serta pelindung mata/masker, lalu memeriksa kelengkapan STATICS di awal: lampu laringoskop menyala putih fokus, tes kebocoran balon ETT, lubrikasi stylet di dalam ETT, monitor, dan jalur IV.",
+        "Memakai sarung tangan dan kacamata goggle, memastikan jalur IV tersedia serta memasang monitor (EKG, pulse oximetry, NIBP), lalu menyiapkan seluruh alat STATICS di awal: tes patensi balon ETT, beri sedikit lubrikan pada stylet & masukkan ke ETT, beri sedikit lubrikan pada balon sampai ujung ETT, serta siapkan blade laringoskop yang sesuai dengan lampu menyala fokus berwarna putih.",
       satisfiedByActions: ["pakai_handscoen_bersih", "cek_alat_statics"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
@@ -467,9 +471,9 @@ export const INTUBASI_STATION: StationDefinition = {
     {
       id: "int_04_posisi_sniffing",
       stepNumber: 4,
-      label: "Mengatur posisi Sniffing / Head-tilt Chin-lift",
+      label: "Pastikan jalan napas terbuka, bantal tipis oksipital (bila tanpa cedera spinal) & operator di kepala bed datar",
       criteria:
-        "Berdiri di kepala tempat tidur datar, menempatkan bantal tipis oksipital (bila tanpa curiga cedera servikal), dan membuka jalan napas dengan posisi sniffing / head-tilt chin-lift.",
+        "Operator berdiri di bagian kepala tempat tidur pada posisi datar, menempatkan bantal tipis atau kain di bawah oksipital bila tidak ada curiga cedera spinal (posisi sniffing), dan memastikan jalan napas terbuka (triple airway maneuver: head-tilt, chin-lift, open mouth; atau jaw-thrust bila curiga cedera servikal).",
       satisfiedByActions: ["instruksi_posisi_sniffing"],
       requiresConsentBefore: true,
       requiredPositions: ["sniffing_airway"],
@@ -478,9 +482,9 @@ export const INTUBASI_STATION: StationDefinition = {
     {
       id: "int_05_preoksigenasi_bvm",
       stepNumber: 5,
-      label: "Preoksigenasi O2 100% dengan ventilasi Bag-Valve-Mask teknik C-E clamp",
+      label: "Pastikan oksigenasi-ventilasi adekuat & preoksigenasi BVM O2 100% selama 2-3 menit (C-E clamp)",
       criteria:
-        "Melakukan preoksigenasi oksigen 100% selama 2-3 menit memakai BVM dengan pegangan C-E rapat hingga dada mengembang simetris (serta pemberian anestesi/sedasi sesuai indikasi).",
+        "Memastikan oksigenasi dan ventilasi adekuat memakai ambu bag / Bag-Valve-Mask pegangan C-E serta melakukan preoksigenasi oksigen 100% selama 2-3 menit bila waktu memungkinkan.",
       satisfiedByActions: ["preoksigenasi_bvm_ce"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -489,11 +493,24 @@ export const INTUBASI_STATION: StationDefinition = {
       mustComeAfterTilikIds: ["int_03_apd_statics", "int_04_posisi_sniffing"]
     },
     {
-      id: "int_06_laringoskopi_kiri",
+      id: "int_06_analgesia_xylocaine_sedasi",
       stepNumber: 6,
-      label: "Laringoskop tangan KIRI, cross-finger, ujung di valekula & angkat 45 derajat tanpa ungkit gigi",
+      label: "Spray analgesia topikal Xylocaine di orofaring (+ sedasi/analgesia/pelumpuh otot & Sellick maneuver asisten)",
       criteria:
-        "Memegang laringoskop dengan tangan kiri, membuka mulut cross-finger tangan kanan, menyisihkan lidah ke kiri, menempatkan bilah Macintosh di valekula, dan mengangkat 45 derajat anterokranial tanpa bertumpu pada gigi seri atas hingga plika vokalis terlihat.",
+        "Memberikan spray analgesia topikal di orofaring (Xylocaine spray: 1 puff = 10 mg sesuai dosis), memberikan sedasi, analgesia, dan pelumpuh otot bila dibutuhkan, serta meminta asisten melakukan penekanan krikoid (Sellick maneuver) segera setelah pasien tidak sadar hingga ETT terpasang.",
+      satisfiedByActions: ["anestesi_topikal_xylocaine"],
+      requiresHandwashBefore: true,
+      requiresConsentBefore: true,
+      requiredPositions: ["sniffing_airway"],
+      requiredGlove: "clean",
+      mustComeAfterTilikIds: ["int_05_preoksigenasi_bvm"]
+    },
+    {
+      id: "int_07_laringoskopi_kiri",
+      stepNumber: 7,
+      label: "Laringoskop tangan KIRI, cross-finger, singkirkan lidah ke kiri, bilah lengkung di valekula / lurus bawah epiglotis & perlihatkan glotis",
+      criteria:
+        "Memegang laringoskop pada tangan kiri, membuka mulut dengan cross-finger technique (ibu jari kanan di depan gigi bawah mandibula, telunjuk di depan gigi atas maksila), memasukkan bilah dari sisi kanan mulut sampai pangkal lidah, menyingkirkan lidah ke arah kiri, menempatkan bilah lengkung di valekula di atas epiglotis (atau bilah lurus di bawah epiglotis) tanpa mengungkit gigi atas hingga pita suara dan pembukaan glotis terlihat.",
       satisfiedByActions: ["laringoskopi_kiri_valekula"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -502,57 +519,57 @@ export const INTUBASI_STATION: StationDefinition = {
       mustComeAfterTilikIds: ["int_05_preoksigenasi_bvm"]
     },
     {
-      id: "int_07_insersi_ett_cuff",
-      stepNumber: 7,
-      label: "Insersi ETT melewati plika vokalis, cabut stylet & kembangkan cuff",
+      id: "int_08_insersi_ett_cuff",
+      stepNumber: 8,
+      label: "Insersi lembut ETT tangan kanan melewati pita suara, cabut stylet & laringoskop sambil pegang ETT, lalu kembangkan balon",
       criteria:
-        "Memasukkan ETT dengan tangan kanan melewati pita suara hingga batas marka hitam, mencabut stylet dan laringoskop hati-hati sambil memfiksasi ETT dengan jari, lalu mengembangkan balon (cuff).",
+        "Memasukkan pipa endotrakea secara lembut melalui pita suara menggunakan tangan kanan (kedalaman ~3x ukuran pipa), mengangkat stylet dan laringoskop secara hati-hati sambil tetap memegang pipa ETT, kemudian mengembangkan balon (cuff).",
       satisfiedByActions: ["insersi_ett_cuff"],
       requiresHandwashBefore: true,
       requiredPositions: ["sniffing_airway"],
       requiredGlove: "clean",
-      mustComeAfterTilikIds: ["int_06_laringoskopi_kiri"]
+      mustComeAfterTilikIds: ["int_07_laringoskopi_kiri"]
     },
     {
-      id: "int_08_auskultasi_epigastrium",
-      stepNumber: 8,
-      label: "Hubungkan BVM & auskultasi epigastrium TERLEBIH DAHULU (pastikan negatif)",
+      id: "int_09_auskultasi_epigastrium",
+      stepNumber: 9,
+      label: "Pasang BVM (dibantu asisten) & auskultasi epigastrium terlebih dahulu (pastikan negatif)",
       criteria:
-        "Menyambungkan BVM ke ETT dan mendengarkan regio epigastrium pertama kali untuk menyingkirkan intubasi esofagus (tidak terdengar bunyi gurgling).",
+        "Menyambungkan BVM ke ETT dengan bantuan asisten memompa dan melakukan auskultasi regio epigastrium terlebih dahulu untuk menyingkirkan intubasi esofagus.",
       satisfiedByActions: ["auskultasi_epigastrium_dulu"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
-      mustComeAfterTilikIds: ["int_07_insersi_ett_cuff"]
+      mustComeAfterTilikIds: ["int_08_insersi_ett_cuff"]
     },
     {
-      id: "int_09_auskultasi_paru",
-      stepNumber: 9,
-      label: "Auskultasi 4 titik paru bilateral (apeks & basal) serta evaluasi embun ETT",
+      id: "int_10_auskultasi_paru",
+      stepNumber: 10,
+      label: "Inspeksi & auskultasi dada suara napas simetris (4 titik paru) + perhatikan pengembunan ETT saat ekshalasi",
       criteria:
-        "Melanjutkan auskultasi apeks dan basal paru kanan-kiri untuk memastikan suara napas vesikuler simetris (tidak intubasi endobronkial kanan) disertai pengembangan dada dan embun ekshalasi pada ETT.",
+        "Melakukan inspeksi pengembangan dada dan auskultasi 4 titik paru bilateral (apeks & basal kanan-kiri) bersama bantuan asisten BVM untuk memastikan suara napas simetris (tarik sedikit bila terlalu dalam/endobronkial), serta memperhatikan pengembunan pada pipa ETT saat ekshalasi napas.",
       satisfiedByActions: ["auskultasi_paru_4titik"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
-      mustComeAfterTilikIds: ["int_08_auskultasi_epigastrium"]
+      mustComeAfterTilikIds: ["int_09_auskultasi_epigastrium"]
     },
     {
-      id: "int_10_fiksasi_opa",
-      stepNumber: 10,
-      label: "Pasang pipa orofaring (OPA/bite-block) & fiksasi plester ETT di bibir",
+      id: "int_11_fiksasi_opa",
+      stepNumber: 11,
+      label: "Fiksasi plester ETT pada nomor yang tertera setinggi bibir (+ pasang OPA/bite-block)",
       criteria:
-        "Memasang OPA sebagai pencegah gigitan (bite-block) dan memfiksasi ETT dengan plester sambil mencatat batas angka kedalaman setinggi bibir (20-22 cm).",
+        "Memfiksasi posisi pipa endotrakea dengan plester pada nomor/angka yang tertera pada pipa setinggi bibir (20-22 cm) serta memasang OPA sebagai pencegah gigitan bila diperlukan.",
       satisfiedByActions: ["fiksasi_opa_plester"],
       requiresHandwashBefore: true,
-      mustComeAfterTilikIds: ["int_09_auskultasi_paru"]
+      mustComeAfterTilikIds: ["int_10_auskultasi_paru"]
     },
     {
-      id: "int_11_penutup",
-      stepNumber: 11,
+      id: "int_12_penutup",
+      stepNumber: 12,
       label: "Merapikan alat, melepas APD, cuci tangan akhir & laporan pasca-intubasi",
       criteria:
-        "Merapikan instrumen terkontaminasi, melepas sarung tangan, mencuci tangan akhir, dan menyampaikan ringkasan posisi ETT serta pemantauan pasca-intubasi.",
+        "Merapikan instrumen terkontaminasi, melepas sarung tangan dan goggle, mencuci tangan akhir, serta menyampaikan ringkasan kedalaman dan konfirmasi posisi ETT.",
       satisfiedByActions: ["cuci_tangan_akhir", "edukasi_penutup"],
-      mustComeAfterTilikIds: ["int_10_fiksasi_opa"]
+      mustComeAfterTilikIds: ["int_11_fiksasi_opa"]
     }
   ],
   availableActions: [
@@ -568,13 +585,13 @@ export const INTUBASI_STATION: StationDefinition = {
     },
     {
       id: "informed_consent",
-      label: "Jelaskan Prosedur Gawat Darurat & Minta Informed Consent kepada Keluarga",
-      shortLabel: "Informed Consent Keluarga",
+      label: "Jelaskan Tindakan kepada Pasien (Bila Sadar) atau Keluarga (Bila Tidak Sadar) & Minta Persetujuan Tertulis",
+      shortLabel: "Informed Consent Tertulis",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Keluarga memahami kondisi kritis pasien serta tujuan pemasangan pipa napas dan menandatangani persetujuan tindakan."
+        "Keluarga/pasien memahami kondisi darurat serta tujuan pemasangan pipa endotrakeal dan memberikan persetujuan tindakan tertulis."
     },
     {
       id: "cuci_tangan_awal",
@@ -589,35 +606,35 @@ export const INTUBASI_STATION: StationDefinition = {
     },
     {
       id: "pakai_handscoen_bersih",
-      label: "Kenakan APD Lengkap (Handscoen, Masker & Pelindung Mata/Goggle)",
-      shortLabel: "Pakai APD & Handscoen",
+      label: "Kenakan APD Lengkap (Sarung Tangan, Masker & Kacamata Goggle)",
+      shortLabel: "Pakai Sarung Tangan & Goggle",
       category: "cuci_apd",
       sceneTarget: "glove_box_clean",
       toolUsed: "none",
       setsGlove: "clean",
       clinicalReadout:
-        "Sarung tangan pemeriksaan, masker medis, dan kacamata pelindung goggle telah terpasang."
+        "Alat pelindung diri berupa sarung tangan, masker medis, dan kacamata pelindung (goggle) telah terpasang."
     },
     {
       id: "cek_alat_statics",
-      label: "Cek Alat STATICS: Tes Lampu Laringoskop Putih Terang, Cek Bocor Cuff ETT & Pasang Stylet Berlubrikan",
-      shortLabel: "Persiapan Alat STATICS",
+      label: "Siapkan STATICS Lengkap di Awal: Pastikan Jalur IV & Pasang Monitor, Tes Patensi Balon ETT, Lubrikasi Stylet & Balon-Ujung ETT, Cek Blade & Lampu Fokus Putih Laringoskop",
+      shortLabel: "Persiapan STATICS, IV & Monitor",
       category: "alat",
       sceneTarget: "instrument_tray",
       toolUsed: "ett_tube",
       clinicalReadout:
-        "STATICS lengkap: lampu bilah Macintosh menyala putih terang fokus, balon ETT mengembang rapat tanpa bocor lalu dikempiskan kembali, stylet berlubrikan terpasang tidak melewati ujung ETT, suction, OPA, BVM O2, jalur IV, dan monitor siap."
+        "Seluruh STATICS siap di awal sebelum oksigenasi: jalur IV paten dan monitor (EKG, SpO2, NIBP) terpasang; patensi balon ETT baik tanpa bocor, stylet diberi sedikit lubrikan dan dimasukkan ke ETT, balon sampai ujung ETT diberi sedikit lubrikan; blade laringoskop sesuai dengan lampu menyala sinar fokus berwarna putih; BVM O2, forsep Magill, OPA, plester, dan suction siap."
     },
     {
       id: "instruksi_posisi_sniffing",
-      label: "Atur Tempat Tidur Datar, Pasang Ganjal Oksipital Tipis & Buka Jalan Napas (Sniffing / Head-Tilt Chin-Lift)",
-      shortLabel: "Posisi Sniffing Airway",
+      label: "Berdiri di Kepala Tempat Tidur Datar, Pasang Bantal Tipis Oksipital (Tanpa Cedera Spinal) & Buka Jalan Napas (Triple Airway Maneuver / Sniffing)",
+      shortLabel: "Bantal Oksipital & Buka Airway",
       category: "posisi_privasi",
       sceneTarget: "bed_position_control",
       toolUsed: "none",
       setsPosition: "sniffing_airway",
       clinicalReadout:
-        "Operator berdiri di kepala tempat tidur; aksis oral-faring-laring sejajar dalam posisi sniffing (tanpa tanda trauma servikal)."
+        "Operator berdiri di kepala tempat tidur datar; bantal tipis ditempatkan di bawah oksipital (tidak ada curiga cedera spinal) dan jalan napas dibuka dengan head-tilt chin-lift / sniffing position (jaw-thrust bila curiga cedera servikal)."
     },
     {
       id: "instruksi_posisi_semi_fowler_distraktor",
@@ -632,23 +649,33 @@ export const INTUBASI_STATION: StationDefinition = {
     },
     {
       id: "preoksigenasi_bvm_ce",
-      label: "Preoksigenasi O2 100% dengan Bag-Valve-Mask Teknik Pegangan C-E Clamp (+ Anestesi/Sedasi)",
-      shortLabel: "Preoksigenasi BVM C-E",
+      label: "Pastikan Oksigenasi-Ventilasi Adekuat & Preoksigenasi O2 100% Selama 2-3 Menit dengan BVM Pegangan C-E Clamp",
+      shortLabel: "Preoksigenasi BVM O2 100%",
       category: "pemeriksaan",
       sceneTarget: "head_mouth_airway",
       toolUsed: "ambu_bag",
       clinicalReadout:
-        "Sungkup BVM menutup hidung-mulut rapat dengan teknik C-E clamp; ventilasi 2-3 menit menghasilkan pengembangan dada simetris dan SpO2 meningkat optimal sebelum apneu intubasi."
+        "Sungkup BVM menutup hidung-mulut rapat dengan teknik C-E clamp; ventilasi dan preoksigenasi O2 100% selama 2-3 menit menghasilkan pengembangan dada adekuat dan SpO2 meningkat optimal."
+    },
+    {
+      id: "anestesi_topikal_xylocaine",
+      label: "Semprotkan Analgesia Topikal Xylocaine Spray di Orofaring (1 Puff = 10 mg Sesuai Dosis), Berikan Sedasi-Analgesia/Pelumpuh Otot & Minta Asisten Tekan Krikoid (Sellick Maneuver)",
+      shortLabel: "Xylocaine Spray, Sedasi & Sellick",
+      category: "pemeriksaan",
+      sceneTarget: "head_mouth_airway",
+      toolUsed: "lidocaine_syringe",
+      clinicalReadout:
+        "Xylocaine spray topikal disemprotkan ke orofaring sesuai dosis (1 puff = 10 mg) disertai pemberian sedasi, analgesia, dan pelumpuh otot sesuai indikasi; segera setelah pasien tidak sadar, asisten melakukan penekanan krikoid (Sellick maneuver) dipertahankan hingga ETT terpasang."
     },
     {
       id: "laringoskopi_kiri_valekula",
-      label: "Pegang Laringoskop Tangan KIRI, Cross-Finger, Sisihkan Lidah & Angkat Valekula 45 Derajat Tanpa Ungkit Gigi",
-      shortLabel: "Laringoskopi Tangan Kiri",
+      label: "Pegang Laringoskop Tangan KIRI, Buka Mulut Cross-Finger, Singkirkan Lidah ke Kiri, Tempatkan Bilah Lengkung di Valekula (atau Lurus Bawah Epiglotis) & Perlihatkan Pita Suara/Glotis",
+      shortLabel: "Laringoskopi Kiri & Visualisasi Glotis",
       category: "pemeriksaan",
       sceneTarget: "vocal_cords",
       toolUsed: "laryngoscope_left",
       clinicalReadout:
-        "Mulut dibuka cross-finger, bilah Macintosh masuk dari sisi kanan mulut menyisihkan lidah ke kiri menuju valekula; tarikan anterokranial 45 derajat tanpa mengungkit gigi seri atas memperlihatkan plika vokalis dan rima glotis jelas."
+        "Mulut dibuka cross-finger (ibu jari kanan di gigi bawah mandibula, telunjuk di gigi atas maksila), bilah masuk dari sisi kanan mulut sampai pangkal lidah dan menyingkirkan lidah ke kiri; bilah lengkung ditempatkan di valekula di atas epiglotis (bilah lurus di bawah epiglotis) dan diangkat 45 derajat tanpa mengungkit gigi atas hingga pita suara serta pembukaan glotis terlihat jelas."
     },
     {
       id: "laringoskopi_kanan_trap",
@@ -678,44 +705,44 @@ export const INTUBASI_STATION: StationDefinition = {
     },
     {
       id: "insersi_ett_cuff",
-      label: "Insersi ETT Tangan Kanan Melewati Plika Vokalis, Cabut Stylet & Kembangkan Balon Cuff",
-      shortLabel: "Insersi ETT & Inflasi Cuff",
+      label: "Masukkan ETT Lembut dengan Tangan Kanan Melewati Pita Suara, Angkat Stylet & Laringoskop Sambil Tetap Memegang ETT, Lalu Kembangkan Balon",
+      shortLabel: "Insersi ETT Kanan & Inflasi Balon",
       category: "pemeriksaan",
       sceneTarget: "neck_trachea",
       toolUsed: "ett_tube",
       addsVisualFlag: "ett_inserted",
       clinicalReadout:
-        "ETT dimasukkan lembut melewati plika vokalis hingga batas pita hitam, stylet dan laringoskop dicabut hati-hati sambil menahan ETT di sudut mulut, lalu balon cuff dikembangkan secukupnya."
+        "ETT dimasukkan lembut melalui pita suara menggunakan tangan kanan (kedalaman ~3x ukuran pipa), stylet dan laringoskop diangkat hati-hati sambil tetap memegang ETT, lalu balon (cuff) dikembangkan dan tekanan krikoid asisten dilepas."
     },
     {
       id: "auskultasi_epigastrium_dulu",
-      label: "Sambungkan BVM & Auskultasi Regio Epigastrium Terlebih Dahulu",
-      shortLabel: "Auskultasi Epigastrium",
+      label: "Pasang BVM (Minta Bantuan Asisten Memompa) & Auskultasi Epigastrium Terlebih Dahulu",
+      shortLabel: "BVM Asisten & Auskultasi Epigastrium",
       category: "pemeriksaan",
       sceneTarget: "epigastrium",
       toolUsed: "stethoscope",
       clinicalReadout:
-        "Saat ventilasi BVM diberikan, auskultasi epigastrium negatif (tidak terdengar bunyi gurgling udara masuk lambung)."
+        "BVM dipasang pada ETT dan dipompa dengan bantuan asisten; auskultasi epigastrium negatif (tidak terdengar bunyi gurgling udara masuk lambung)."
     },
     {
       id: "auskultasi_paru_4titik",
-      label: "Auskultasi 4 Titik Paru Bilateral (Apeks & Basal Kanan-Kiri) + Cek Embun ETT",
-      shortLabel: "Auskultasi 4 Titik Paru",
+      label: "Inspeksi & Auskultasi Dada 4 Titik Paru Simetris (Bersama Bantuan Asisten BVM) + Perhatikan Pengembunan ETT Saat Ekshalasi",
+      shortLabel: "Inspeksi-Auskultasi Simetris & Embun ETT",
       category: "pemeriksaan",
       sceneTarget: "lungs_5point",
       toolUsed: "stethoscope",
       clinicalReadout:
-        "Suara napas vesikuler terdengar sama kuat dan simetris pada apeks serta basal paru kanan dan kiri; tampak dinding dada mengembang simetris dan embun kondensasi di lumen ETT saat ekshalasi."
+        "Dengan bantuan asisten memompa BVM, inspeksi gerak dada tampak simetris, auskultasi apeks serta basal paru kanan-kiri terdengar suara napas vesikuler sama kuat, dan tampak pengembunan (kondensasi) pada pipa ETT saat ekshalasi napas."
     },
     {
       id: "fiksasi_opa_plester",
-      label: "Pasang Pipa Orofaring (OPA / Bite-Block) & Fiksasi Plester ETT Setinggi Angka Bibir",
-      shortLabel: "Pasang OPA & Fiksasi ETT",
+      label: "Fiksasi Posisi ETT dengan Plester pada Nomor yang Tertera Setinggi Bibir (+ Pasang OPA / Bite-Block)",
+      shortLabel: "Fiksasi Plester Nomor Bibir & OPA",
       category: "pemeriksaan",
       sceneTarget: "head_mouth_airway",
       toolUsed: "none",
       clinicalReadout:
-        "OPA terpasang mencegah tergigitnya pipa; ETT difiksasi kuat dengan plester di tepi bibir pada kedalaman 21 cm."
+        "Pipa ETT difiksasi kuat dengan plester sambil mencatat nomor kedalaman yang tertera pada pipa setinggi bibir (21 cm) dan OPA dipasang sebagai bite-block."
     },
     {
       id: "cuci_tangan_akhir",
@@ -727,17 +754,17 @@ export const INTUBASI_STATION: StationDefinition = {
       setsGlove: "bare",
       setsHandwash: true,
       clinicalReadout:
-        "Bilah laringoskop ditempatkan di wadah dekontaminasi, sarung tangan dilepas, dan cuci tangan akhir WHO selesai."
+        "Bilah laringoskop ditempatkan di wadah dekontaminasi, sarung tangan dan goggle dilepas, serta cuci tangan akhir WHO selesai."
     },
     {
       id: "edukasi_penutup",
-      label: "Laporkan Kedalaman ETT, Konfirmasi 5 Titik & Rencana Foto Toraks Pasca-Intubasi",
+      label: "Laporkan Nomor Kedalaman ETT Setinggi Bibir, Konfirmasi Posisi & Rencana Pemantauan Pasca-Intubasi",
       shortLabel: "Laporan Pasca-Intubasi",
       category: "penutup",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Tim resusitasi dan keluarga mendapat laporan bahwa jalan napas definitif ETT terpasang aman serta ventilasi terpantau stabil."
+        "Tim resusitasi dan keluarga mendapat laporan bahwa jalan napas definitif ETT terpasang aman, simetris, berembun saat ekshalasi, dan ventilasi terpantau stabil."
     }
   ],
   cases: [
@@ -766,22 +793,26 @@ export const INTUBASI_STATION: StationDefinition = {
         "Lakukan manajemen jalan napas ventilasi Bag-Valve-Mask dilanjutkan intubasi endotrakeal secara sistematis sesuai daftar tilik FKUI.",
       findingsByAction: {
         cek_alat_statics:
-          "STATICS siap: ETT ukuran 7,5 mm lulus tes kebocoran balon, stylet berlubrikan terpasang di dalam ETT, laringoskop Macintosh no. 3 menyala putih terang, suction dan monitor aktif.",
+          "STATICS lengkap di awal: jalur IV paten & monitor (EKG, SpO2, NIBP) aktif; ETT 7,5 mm lulus tes patensi balon, stylet berlubrikan dimasukkan ke ETT dan balon hingga ujung ETT diberi sedikit lubrikan; laringoskop Macintosh no. 3 menyala fokus putih terang; BVM, OPA, plester, dan suction siap.",
+        instruksi_posisi_sniffing:
+          "Operator berdiri di kepala bed datar; bantal tipis ditempatkan di bawah oksipital (tanpa tanda cedera spinal) dan triple airway maneuver membuka jalan napas dalam posisi sniffing.",
         preoksigenasi_bvm_ce:
-          "Preoksigenasi BVM O2 100% pegangan C-E menaikkan SpO2 dari 78% ke 94%; semprotan anestesi topikal dan induksi diberikan sesuai protokol.",
+          "Ventilasi & preoksigenasi BVM O2 100% selama 2-3 menit dengan pegangan C-E menaikkan SpO2 dari 78% ke 94%.",
+        anestesi_topikal_xylocaine:
+          "Xylocaine spray topikal disemprotkan di orofaring (1 puff = 10 mg sesuai dosis) diikuti pemberian sedasi-analgesia dan pelumpuh otot; asisten melakukan Sellick maneuver pada kartilago krikoid segera saat pasien tidak sadar.",
         insersi_ett_cuff:
-          "ETT 7,5 mm masuk melewati plika vokalis hingga kedalaman 21 cm di batas bibir; stylet dilepas dan balon cuff dikembangkan dengan spuit udara.",
+          "ETT 7,5 mm dimasukkan lembut dengan tangan kanan melewati pita suara hingga kedalaman ~3x ukuran pipa (21-22 cm setinggi bibir); stylet dan laringoskop diangkat hati-hati sambil memegang ETT, lalu balon dikembangkan.",
         auskultasi_epigastrium_dulu:
-          "Auskultasi epigastrium negatif (tidak ada bunyi gurgling lambung).",
+          "Dengan bantuan asisten memompa BVM, auskultasi epigastrium negatif (tidak ada bunyi gurgling lambung).",
         auskultasi_paru_4titik:
-          "Suara napas terdengar simetris pada apeks dan basal kanan-kiri disertai ronkhi basah halus dasar paru bilateral; SpO2 naik menjadi 97%."
+          "Inspeksi dada mengembang simetris, suara napas terdengar simetris pada 4 titik paru bilateral disertai ronkhi basah halus basal, tampak pengembunan jelas di pipa ETT saat ekshalasi, dan SpO2 naik ke 97%."
       },
       expectedSummary:
-        "Telah dilakukan intubasi endotrakeal ETT 7,5 mm pada Tn. Darmawan atas indikasi gagal napas hipoksemik akut dan penurunan kesadaran (GCS 8). Setelah persiapan STATICS dan preoksigenasi BVM C-E clamp, laringoskopi tangan kiri memperlihatkan glotis jelas, ETT terfiksasi setinggi 21 cm di bibir dengan OPA, auskultasi epigastrium negatif dan 4 titik paru simetris.",
+        "Telah dilakukan intubasi endotrakeal ETT 7,5 mm pada Tn. Darmawan atas indikasi gagal napas hipoksemik akut (GCS 8). Setelah APD (sarung tangan + goggle), persetujuan tertulis keluarga, cek STATICS lengkap di awal (jalur IV, monitor, patensi balon, lubrikasi stylet & balon-ujung ETT, lampu fokus putih laringoskop), bantal tipis oksipital, preoksigenasi BVM O2 100% 2-3 menit, Xylocaine spray orofaring + sedasi/Sellick maneuver asisten, dan laringoskopi tangan kiri ke valekula, ETT terpasang lembut tangan kanan, terkonfirmasi lewat BVM asisten (epigastrium negatif, dada & 4 titik paru simetris, embun ekshalasi positif), dan difiksasi plester pada angka 21 cm setinggi bibir.",
       vivaQuestion:
-        "Apa temuan pemeriksaan fisik bila pipa endotrakeal terdorong terlalu dalam ( misalnya 26 cm di bibir), dan bagaimana langkah koreksinya?",
+        "Apa perbedaan penempatan ujung bilah laringoskop lengkung (Macintosh) dengan bilah lurus (Miller), serta apa yang terjadi bila ETT terdorong terlalu dalam (misal 26 cm di bibir)?",
       vivaAnswerKey:
-        "Terjadi intubasi endobronkial kanan (karena bronkus utama kanan lebih lebar dan vertikal) yang ditandai suara napas paru kiri melemah/hilang dan pengembangan dada asimetris. Koreksinya: kempiskan balon cuff, tarik ETT perlahan 2-3 cm hingga batas 20-22 cm di bibir, kembangkan kembali cuff, lalu konfirmasi ulang auskultasi 5 titik."
+        "Bilah lengkung (Macintosh) dimasukkan ke dalam valekula di atas epiglotis, sedangkan bilah lurus (Miller) diletakkan langsung di bawah epiglotis untuk mengangkatnya. Bila ETT terlalu dalam (melebihi ~3x ukuran pipa), terjadi intubasi endobronkial kanan sehingga suara napas paru kiri melemah/hilang dan gerak dada asimetris; koreksinya jangan panik: kempiskan balon, tarik ETT sedikit hingga batas 20-22 cm di bibir, kembangkan balon kembali, dan konfirmasi ulang auskultasi simetris."
     },
     {
       id: "intubasi-02-koma-hipoventilasi",
@@ -803,27 +834,31 @@ export const INTUBASI_STATION: StationDefinition = {
         spo2: "81% (udara ruang)"
       },
       historyBrief:
-        "Pasien dibawa keluarga ke IGD dalam kondisi koma (GCS E2V1M4 = 7), refleks muntah menurun, terdengar snoring akibat jatuhnya pangkal lidah, tanpa jejas trauma kepala maupun servikal. Jalur intravena dan monitor tanda vital telah terpasang oleh perawat.",
+        "Pasien dibawa keluarga ke IGD dalam kondisi koma (GCS E2V1M4 = 7), refleks muntah menurun, terdengar snoring akibat jatuhnya pangkal lidah, tanpa jejas trauma kepala maupun servikal. Jalur intravena dan monitor tanda vital tersedia di ruang resusitasi.",
       doorInstruction:
         "Lakukan pembebasan jalan napas, ventilasi masker (BVM), dan intubasi endotrakeal untuk proteksi jalan napas sesuai daftar tilik FKUI.",
       findingsByAction: {
         cek_alat_statics:
-          "STATICS lengkap: ETT ukuran 7,0 mm tanpa kebocoran cuff, stylet berlubrikan siap, bilah Macintosh no. 3 lampu putih fokus, OPA dan suction siap pakai.",
+          "STATICS lengkap di awal: jalur IV & monitor (EKG, SpO2, NIBP) terpasang; ETT 7,0 mm lulus cek patensi balon, stylet berlubrikan terpasang di ETT dan balon sampai ujung ETT dilubrikasi tipis; blade Macintosh no. 3 lampu putih fokus; OPA, BVM, dan suction siap.",
         instruksi_posisi_sniffing:
-          "Setelah posisi sniffing dan head-tilt chin-lift dilakukan, suara mengorok (snoring) berkurang karena pangkal lidah terangkat.",
+          "Bantal tipis ditempatkan di bawah oksipital pada bed datar; setelah posisi sniffing dan triple airway maneuver dilakukan, suara mengorok (snoring) berkurang karena pangkal lidah terangkat.",
         preoksigenasi_bvm_ce:
-          "Ventilasi BVM pegangan C-E dengan O2 100% menghasilkan ekspansi toraks adekuat dan SpO2 meningkat menjadi 98%.",
+          "Ventilasi & preoksigenasi BVM pegangan C-E dengan O2 100% selama 2-3 menit menghasilkan ekspansi toraks adekuat dan SpO2 meningkat ke 98%.",
+        anestesi_topikal_xylocaine:
+          "Xylocaine spray topikal disemprotkan di orofaring sesuai dosis disertai fasilitasi obat intubasi; asisten memberikan penekanan krikoid (Sellick maneuver) hingga ETT terpasang.",
         insersi_ett_cuff:
-          "ETT ukuran 7,0 mm terinsersi mulus melewati pita suara hingga angka 20 cm setinggi sudut bibir; stylet dicabut dan cuff dikembangkan.",
+          "ETT ukuran 7,0 mm dimasukkan lembut dengan tangan kanan melewati pita suara hingga angka 21 cm (~3x ukuran pipa) setinggi bibir; stylet dan laringoskop diangkat hati-hati sambil memegang ETT, lalu balon dikembangkan.",
+        auskultasi_paru_4titik:
+          "Dengan bantuan asisten memompa BVM, gerak dada simetris, suara napas vesikuler simetris di 4 titik paru, dan tampak pengembunan pada ETT saat ekshalasi.",
         fiksasi_opa_plester:
-          "OPA dipasang sebagai bite-block dan ETT difiksasi plester pada batas 20 cm di bibir."
+          "ETT difiksasi plester pada nomor 21 cm setinggi bibir dan OPA dipasang sebagai bite-block."
       },
       expectedSummary:
-        "Telah dilakukan pembebasan jalan napas posisi sniffing, preoksigenasi BVM C-E clamp, dan intubasi endotrakeal ETT 7,0 mm pada Nn. Karina (GCS 7, hipoventilasi berat). Posisi ETT terkonfirmasi intratrakeal melalui auskultasi epigastrium negatif, vesikuler simetris 4 titik paru, embun positif, serta terfiksasi 20 cm di bibir bersama OPA.",
+        "Telah dilakukan pembebasan jalan napas (bantal tipis oksipital & posisi sniffing), preoksigenasi BVM O2 100% 2-3 menit, pemberian Xylocaine spray orofaring serta Sellick maneuver asisten, dan intubasi endotrakeal ETT 7,0 mm pada Nn. Karina (GCS 7, hipoventilasi berat) setelah persiapan STATICS, APD goggle+handscoen, jalur IV, dan monitor lengkap di awal. Posisi ETT terkonfirmasi intratrakeal melalui BVM asisten (epigastrium negatif, inspeksi & auskultasi dada simetris, pengembunan ekshalasi positif) serta difiksasi plester pada angka 21 cm setinggi bibir.",
       vivaQuestion:
-        "Uraikan kepanjangan akronim STATICS dalam persiapan alat sebelum tindakan intubasi endotrakeal!",
+        "Uraikan kepanjangan STATICS, tujuan pemberian Xylocaine spray dan Sellick maneuver pada daftar tilik intubasi FKUI!",
       vivaAnswerKey:
-        "Scope (laringoskop lampu terang dan stetoskop), Tube (pipa endotrakeal ukuran sesuai dengan tes cuff), Airway (OPA/NPA dan perangkat ventilasi BVM), Tape (plester fiksasi), Introducer (stylet/mandrin dan forsep Magill), Connector (penyambung ETT ke BVM/ventilator), serta Suction (alat penghisap lendir siap pakai)."
+        "STATICS: Scope (laringoskop lampu fokus putih & stetoskop), Tube (ETT dengan tes patensi balon & lubrikasi), Airway (OPA/NPA & BVM), Tape (plester), Introducer (stylet berlubrikan & forsep Magill), Connector, dan Suction. Xylocaine spray (1 puff = 10 mg di orofaring) memberikan analgesia topikal untuk menekan refleks muntah/gejolak simpatis laringoskopi, sedangkan Sellick maneuver (penekanan kartilago krikoid oleh asisten saat pasien tidak sadar hingga ETT terpasang) menekan esofagus terhadap korpus vertebra servikal guna mencegah regurgitasi pasif dan aspirasi isi lambung."
     }
   ]
 };
@@ -837,35 +872,35 @@ export const AGD_STATION: StationDefinition = {
   category: "Prosedur & Bedah",
   durationSec: 420,
   summary:
-    "Pengambilan sampel darah arteri radialis untuk Analisis Gas Darah (AGD): wajib diawali Modified Allen Test untuk menilai sirkulasi kolateral arteri ulnaris, pembilasan spuit dengan heparin 0,1 mL, asepsis alkohol 70%, penusukan sudut 30-45 derajat bevel menghadap atas, kompresi kuat lokasi pungsi minimal 5 menit, pengeluaran gelembung udara, dan penyimpanan kedap udara di wadah es.",
+    "Pengambilan sampel darah arteri untuk Analisis Gas Darah (AGD) sesuai daftar tilik FKUI: penjelasan tindakan & informed consent, cuci tangan, cek alat lengkap & sarung tangan bersih, mengisi heparin pada spuit 1 cc lalu memasukkan 0,1 cc ke spuit 3 cc (membasahi dinding spuit & jarum, tidak berlebihan), memilih pulsasi arteri paling besar-jelas (utamakan distal a. radialis) & Modified Allen Test, kain pengalas + ganjal gulungan handuk kecil di bawah pergelangan tangan, kapas alkohol 70%, meraba ulang dengan 2 jari tangan kiri (telunjuk & tengah) sambil meregangkan kulit, pungsi pegang bak pensil sudut +/- 45 derajat pada a. radialis (a. brachialis +/- 60 derajat, a. femoralis +/- 90 derajat) hingga tekanan arteri mendorong spuit pasif +/- 2 cc, tutup ujung jarum dengan karet/gabus kedap udara & wadah es, tekan kasa steril 5-10 menit sampai koagulasi lalu tutup kasa Betadine + plester, buang jarum ke safety box & sampah medis, serta cuci tangan akhir.",
   anatomyRigKind: "arterial_agd",
   requiresEssayReport: false,
   essayPromptLabel: "Catatan Ringkas Pengambilan Sampel AGD (Opsional)",
   essayPlaceholder:
-    "Opsional: catat hasil Modified Allen Test (detik reperfusi), lokasi arteri, volume darah arteri, serta FiO2 dan suhu pasien untuk formulir laboratorium AGD...",
+    "Opsional: catat hasil Modified Allen Test (detik reperfusi), lokasi & sudut pungsi arteri, volume darah arteri (+/- 2 cc), serta FiO2 dan suhu pasien untuk formulir laboratorium AGD...",
   tilikItems: [
     {
       id: "agd_01_salam_consent",
       stepNumber: 1,
-      label: "Salam, identifikasi pasien & informed consent (peringatkan nyeri tusukan)",
+      label: "Salam, identifikasi pasien & penjelasan tindakan / informed consent",
       criteria:
-        "Memperkenalkan diri, memverifikasi identitas pasien, menjelaskan tujuan pengambilan darah arteri termasuk rasa nyeri singkat saat tusukan, dan meminta persetujuan.",
+        "Memperkenalkan diri, memverifikasi identitas pasien, memberi penjelasan mengenai tujuan serta prosedur pengambilan darah arteri (termasuk rasa nyeri singkat tusukan), dan meminta persetujuan.",
       satisfiedByActions: ["salam_identitas", "informed_consent"]
     },
     {
       id: "agd_02_cuci_tangan",
       stepNumber: 2,
-      label: "Mencuci tangan 6 langkah WHO",
+      label: "Mencuci tangan 6 langkah WHO sesuai prosedur",
       criteria:
-        "Mencuci tangan sesuai prosedur sebelum menyiapkan spuit AGD dan menyentuh pasien.",
+        "Mencuci tangan sesuai prosedur sebelum memasang sarung tangan dan menyiapkan spuit berheparin.",
       satisfiedByActions: ["cuci_tangan_awal"]
     },
     {
       id: "agd_03_apd_spuit",
       stepNumber: 3,
-      label: "Memakai sarung tangan bersih & menyiapkan spuit AGD berheparin (0,1 mL)",
+      label: "Cek alat, pasang sarung tangan & isi heparin spuit 1 cc -> masukkan 0,1 cc ke spuit 3 cc",
       criteria:
-        "Memeriksa kelengkapan alat, mengenakan handscoen bersih, dan membilas spuit 3 mL dengan heparin 0,1 mL secukupnya (tanpa berlebih agar tidak mengganggu hasil mesin AGD).",
+        "Memeriksa kelengkapan alat (spuit 1 cc & 3 cc, heparin, karet/gabus penutup jarum, kapas alkohol, kasa steril, kasa Betadine, plester, kain pengalas, handuk kecil, nierbeken), memasang sarung tangan bersih, serta mengisi heparin pada spuit 1 cc dan memasukkannya ke spuit 3 cc sebanyak 0,1 cc (membasahi dinding spuit & jarum, tidak boleh terlalu banyak karena mengganggu pembacaan mesin AGD).",
       satisfiedByActions: ["pakai_handscoen_bersih", "siapkan_spuit_heparin"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
@@ -874,9 +909,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_04_allen_test",
       stepNumber: 4,
-      label: "Melakukan Modified Allen Test (cek patensi kolateral a. ulnaris)",
+      label: "Pilih pulsasi arteri paling besar & jelas (utamakan distal) + Modified Allen Test",
       criteria:
-        "Menekan a. radialis dan a. ulnaris bersamaan saat pasien mengepal hingga telapak pucat, lalu melepas tekanan a. ulnaris saja dan memastikan telapak kembali merah < 7 detik.",
+        "Menentukan lokasi arteri dengan meraba pulsasi paling besar dan jelas (semakin distal seperti a. radialis semakin meminimalisir efek oklusi) serta melakukan Modified Allen Test (tekan a. radialis & a. ulnaris saat mengepal hingga pucat, lepas a. ulnaris saja, pastikan telapak merah kembali < 7 detik).",
       satisfiedByActions: ["modified_allen_test"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -885,9 +920,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_05_ganjal_palpasi",
       stepNumber: 5,
-      label: "Pasang pengalas, dorsofleksi ringan pergelangan tangan & raba pulsasi a. radialis",
+      label: "Pasang kain pengalas, ganjal bawah pergelangan tangan dengan gulungan handuk kecil & raba a. radialis",
       criteria:
-        "Memasang kain pengalas serta gulungan handuk kecil di bawah pergelangan tangan (sedikit dorsofleksi) dan meraba titik pulsasi a. radialis yang paling kuat dan jelas.",
+        "Memasang kain pengalas di bawah bagian tubuh yang akan ditusuk, mengganjal bawah pergelangan tangan dengan gulungan handuk kecil (dorsofleksi ringan) pada pungsi a. radialis, dan meraba pulsasi a. radialis dengan ujung jari tangan kiri.",
       satisfiedByActions: ["ganjal_dan_palpasi_radialis"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -897,9 +932,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_06_asepsis_alkohol",
       stepNumber: 6,
-      label: "Desinfeksi kulit dengan kapas alkohol 70% & regangkan kulit dengan 2 jari kiri",
+      label: "Desinfeksi kapas alkohol 70% & raba ulang dengan 2 jari tangan kiri (telunjuk & tengah) sambil regangkan kulit",
       criteria:
-        "Membersihkan area pungsi menggunakan kapas alkohol 70%, lalu meraba/memfiksasi pulsasi dengan telunjuk dan jari tengah tangan kiri sambil meregangkan kulit di antaranya.",
+        "Membersihkan permukaan kulit yang akan ditusuk dengan kapas alkohol, lalu meraba kembali pulsasi arteri dengan jari telunjuk dan jari tengah tangan kiri (non-dominan) serta meregangkan kedua jari tersebut sehingga kulit di antaranya ikut teregang sebagai tempat penusukan.",
       satisfiedByActions: ["asepsis_alkohol_radialis"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -909,9 +944,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_07_pungsi_arteri",
       stepNumber: 7,
-      label: "Pungsi a. radialis sudut 30-45 derajat (bevel atas) hingga darah merah terang naik pasif",
+      label: "Pegang spuit 3 cc bak pensil tangan kanan, tusuk sudut +/- 45 derajat (a. radialis) hingga darah naik pasif +/- 2 cc",
       criteria:
-        "Memegang spuit seperti pensil dengan tangan kanan, menusukkan jarum pada sudut 30-45 derajat menghadap aliran darah (bevel ke atas) hingga tekanan arteri mendorong darah merah terang masuk +/- 2 mL.",
+        "Memegang spuit 3 cc berheparin dengan tangan kanan seperti memegang pensil, menusukkan jarum pada daerah terfiksasi dengan sudut +/- 45 derajat pada a. radialis (30-45 derajat bevel atas; +/- 60 derajat pada a. brachialis; +/- 90 derajat pada a. femoralis) hingga tekanan arteri mendorong penghisap spuit secara pasif tanpa ditarik sampai terisi darah merah terang +/- 2 cc.",
       satisfiedByActions: ["pungsi_arteri_radialis"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -921,9 +956,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_08_kompresi_5menit",
       stepNumber: 8,
-      label: "Cabut jarum & tekan kuat lokasi pungsi dengan kasa steril minimal 5-10 menit",
+      label: "Cabut jarum, tekan bekas tusukan dengan kasa steril 5-10 menit hingga koagulasi -> tutup kasa Betadine & plester",
       criteria:
-        "Mencabut jarum tanpa menghisap udara luar lalu menekan langsung bekas tusukan dengan kasa steril secara mantap selama minimal 5-10 menit untuk mencegah hematoma.",
+        "Mencabut jarum setelah terisi +/- 2 cc tanpa menghisap udara luar, menekan bekas tusukan dengan kasa steril selama 5-10 menit sampai terjadi koagulasi/hemostasis (dapat dibantu pasien menahan), kemudian menutupnya dengan kasa Betadine dan plester.",
       satisfiedByActions: ["kompresi_arteri_5menit"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
@@ -932,9 +967,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_09_sampel_es",
       stepNumber: 9,
-      label: "Keluarkan gelembung udara, tutup kedap udara, gulung pelan & simpan di wadah es",
+      label: "Pastikan bebas udara/gelembung, segera tutup ujung jarum dengan karet/gabus, gulung pelan & simpan di wadah es",
       criteria:
-        "Membuang gelembung udara dari spuit, menutup ujung jarum/spuit dengan karet gabus kedap udara, memutar lembut di telapak tangan agar bercampur heparin, dan menaruhnya di wadah es.",
+        "Mengusahakan udara jangan sampai terhisap spuit (keluarkan gelembung udara bila ada), segera menutup ujung jarum dengan karet/gabus kedap udara (tanpa recapping tutup plastik biasa), memutar lembut agar homogen dengan heparin, dan menempatkan di wadah es.",
       satisfiedByActions: ["kelola_sampel_wadah_es"],
       requiresHandwashBefore: true,
       requiredGlove: "clean",
@@ -943,9 +978,9 @@ export const AGD_STATION: StationDefinition = {
     {
       id: "agd_10_perfusi_tajam",
       stepNumber: 10,
-      label: "Buang jarum ke safety box, plester kasa & cek ulang perfusi distal tangan",
+      label: "Buang jarum ke safety box, sampah medis ke tempatnya & cek ulang perfusi distal tangan",
       criteria:
-        "Membuang benda tajam ke safety box, menutup bekas tusukan dengan kasa povidon/plester setelah perdarahan berhenti, dan mengecek kembali perfusi serta nadi distal jari.",
+        "Merapikan alat, membuang jarum/benda tajam ke safety box dan bahan infeksius ke sampah medis, memastikan balutan kasa Betadine + plester aman tanpa hematoma, serta mengecek kembali perfusi distal jari.",
       satisfiedByActions: ["cek_perfusi_dan_safety_box"],
       requiresHandwashBefore: true,
       mustComeAfterTilikIds: ["agd_08_kompresi_5menit"]
@@ -955,7 +990,7 @@ export const AGD_STATION: StationDefinition = {
       stepNumber: 11,
       label: "Melepas sarung tangan, mencuci tangan akhir & edukasi pasien",
       criteria:
-        "Merapikan sampah medis, melepas sarung tangan, mencuci tangan akhir, dan mengedukasi pasien untuk segera melapor bila pergelangan tangan bengkak, nyeri hebat, atau jari kesemutan.",
+        "Melepas sarung tangan ke tempat sampah medis, mencuci tangan akhir 6 langkah WHO, dan mengedukasi pasien untuk segera melapor bila pergelangan tangan bengkak, nyeri hebat, atau jari kesemutan.",
       satisfiedByActions: ["cuci_tangan_akhir", "edukasi_penutup"],
       mustComeAfterTilikIds: ["agd_09_sampel_es", "agd_10_perfusi_tajam"]
     }
@@ -973,17 +1008,17 @@ export const AGD_STATION: StationDefinition = {
     },
     {
       id: "informed_consent",
-      label: "Jelaskan Tujuan Pengambilan Darah Arteri (Peringatkan Nyeri Singkat) & Minta Informed Consent",
+      label: "Jelaskan Tujuan serta Prosedur Pengambilan Darah Arteri (Peringatkan Nyeri Singkat) & Minta Informed Consent",
       shortLabel: "Informed Consent AGD",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien memahami bahwa pungsi arteri di pergelangan tangan terasa sedikit lebih nyeri dibanding vena biasa namun singkat; persetujuan diberikan."
+        "Pasien memahami tujuan pengambilan darah arteri dan rasa nyeri singkat saat tusukan; persetujuan tindakan diberikan."
     },
     {
       id: "cuci_tangan_awal",
-      label: "Cuci Tangan 6 Langkah WHO Sebelum Menyiapkan Alat",
+      label: "Cuci Tangan 6 Langkah WHO Sesuai Prosedur Sebelum Memasang Sarung Tangan",
       shortLabel: "Cuci Tangan Awal",
       category: "cuci_apd",
       sceneTarget: "sink_faucet",
@@ -994,24 +1029,24 @@ export const AGD_STATION: StationDefinition = {
     },
     {
       id: "pakai_handscoen_bersih",
-      label: "Periksa Kelengkapan Alat & Kenakan Sarung Tangan Bersih",
-      shortLabel: "Pakai Handscoen Bersih",
+      label: "Periksa Kelengkapan Alat (Spuit 1 cc & 3 cc, Heparin, Gabus Karet, Alkohol, Kasa, Betadine, Plester, Pengalas, Handuk Kecil, Nierbeken) & Pasang Sarung Tangan Bersih",
+      shortLabel: "Cek Alat & Pakai Handscoen",
       category: "cuci_apd",
       sceneTarget: "glove_box_clean",
       toolUsed: "none",
       setsGlove: "clean",
       clinicalReadout:
-        "Alat pungsi arteri lengkap dan sarung tangan pemeriksaan bersih telah dikenakan."
+        "Seluruh alat pungsi arteri terverifikasi lengkap dan sarung tangan pemeriksaan bersih telah terpasang dengan benar."
     },
     {
       id: "siapkan_spuit_heparin",
-      label: "Siapkan Spuit AGD 3 mL Berheparin 0,1 mL (Bilas Dinding & Keluarkan Udara/Kelebihan)",
-      shortLabel: "Siapkan Spuit Heparin",
+      label: "Isi Heparin pada Spuit 1 cc & Masukkan ke Spuit 3 cc Sebanyak 0,1 cc (Basahi Dinding Spuit & Jarum, Jangan Berlebih)",
+      shortLabel: "Siapkan Spuit 3 cc Heparin 0,1 cc",
       category: "alat",
       sceneTarget: "instrument_tray",
       toolUsed: "agd_syringe",
       clinicalReadout:
-        "Spuit 3 mL telah dibilas 0,1 mL heparin untuk mencegah pembekuan tanpa menyisakan heparin cair berlebih."
+        "Heparin diambil dengan spuit 1 cc lalu dimasukkan 0,1 cc ke spuit 3 cc hingga membasahi dinding spuit dan jarum tanpa kelebihan cairan yang dapat mengganggu hasil mesin AGD."
     },
     {
       id: "heparin_berlebih_trap",
@@ -1022,70 +1057,71 @@ export const AGD_STATION: StationDefinition = {
       toolUsed: "agd_syringe",
       isTrapAction: true,
       trapWarningNote:
-        "Sesuai daftar tilik FKUI, heparin cukup 0,1 mL untuk melapisi spuit; heparin cair berlebihan mengencerkan sampel darah dan menurunkan nilai pH serta PaCO2 pada mesin AGD.",
+        "Sesuai daftar tilik FKUI, heparin cukup 0,1 cc di dalam spuit 3 cc; terlalu banyak heparin mengencerkan sampel darah dan mengganggu pembacaan pH serta PaCO2 pada mesin AGD.",
       clinicalReadout:
-        "Spuit 3 mL terisi banyak cairan heparin."
+        "Spuit 3 mL terisi banyak cairan heparin berlebih."
     },
     {
       id: "modified_allen_test",
-      label: "Lakukan Modified Allen Test (Kompresi a. Radialis + a. Ulnaris -> Lepas a. Ulnaris)",
-      shortLabel: "Modified Allen Test",
+      label: "Pilih Pulsasi Arteri Paling Besar & Jelas (Utamakan Distal a. Radialis) + Lakukan Modified Allen Test",
+      shortLabel: "Pilih Arteri & Modified Allen Test",
       category: "pemeriksaan",
       sceneTarget: "wrist_allen_test",
       toolUsed: "none",
       clinicalReadout:
-        "Telapak tangan memucat saat kedua arteri ditekan dan pasien mengepal; ketika tekanan a. ulnaris dilepas, telapak kembali merah merata dalam 4 detik (< 7 detik, kolateral paten)."
+        "Pulsasi a. radialis distal teraba paling besar dan jelas; pada Modified Allen Test telapak memucat saat a. radialis + a. ulnaris ditekan, lalu kembali merah merata dalam 4 detik (< 7 detik, kolateral a. ulnaris paten)."
     },
     {
       id: "ganjal_dan_palpasi_radialis",
-      label: "Pasang Pengalas, Ganjal Pergelangan Tangan Sedikit Dorsofleksi & Raba Pulsasi a. Radialis",
-      shortLabel: "Ganjal & Raba a. Radialis",
+      label: "Pasang Kain Pengalas, Ganjal Bawah Pergelangan Tangan dengan Gulungan Handuk Kecil & Raba Pulsasi a. Radialis",
+      shortLabel: "Pengalas, Handuk Kecil & Raba",
       category: "pemeriksaan",
       sceneTarget: "radial_artery_puncture",
       toolUsed: "none",
       setsExposure: true,
       clinicalReadout:
-        "Gulungan handuk kecil terpasang di bawah pergelangan tangan dalam dorsofleksi ringan; pulsasi a. radialis teraba kuat dan jelas di sisi lateral tendon fleksor karpi radialis."
+        "Kain pengalas dan gulungan handuk kecil terpasang di bawah pergelangan tangan (dorsofleksi ringan); pulsasi a. radialis teraba kuat dan jelas dengan ujung jari tangan kiri."
     },
     {
       id: "asepsis_alkohol_radialis",
-      label: "Asepsis Kulit dengan Kapas Alkohol 70% & Regangkan Kulit dengan 2 Jari Kiri",
-      shortLabel: "Asepsis Alkohol 70%",
+      label: "Desinfeksi Kulit dengan Kapas Alkohol 70%, Raba Ulang dengan 2 Jari Tangan Kiri (Telunjuk & Tengah) & Regangkan Kulit di Antaranya",
+      shortLabel: "Alkohol 70% & Regangkan 2 Jari Kiri",
       category: "pemeriksaan",
       sceneTarget: "radial_artery_puncture",
       toolUsed: "alcohol_swab",
       clinicalReadout:
-        "Permukaan kulit didesinfeksi dengan kapas alkohol 70% hingga kering; telunjuk dan jari tengah kiri memfiksasi pulsasi sambil meregangkan kulit tempat tusukan."
+        "Permukaan kulit didesinfeksi dengan kapas alkohol 70%; jari telunjuk dan jari tengah tangan kiri meraba kembali pulsasi serta meregangkan kulit di antaranya sebagai titik penusukan."
     },
     {
       id: "pungsi_arteri_radialis",
-      label: "Pungsi a. Radialis Sudut 30-45 Derajat (Bevel Atas, Pegang bak Pensil) Hingga Darah Naik Pasif +/- 2 mL",
-      shortLabel: "Pungsi a. Radialis 30-45",
+      label: "Pegang Spuit 3 cc Berheparin Tangan Kanan bak Pensil & Tusuk a. Radialis Sudut +/- 45 Derajat (Bevel Atas) Hingga Darah Merah Terang Naik Pasif +/- 2 cc",
+      shortLabel: "Pungsi a. Radialis +/- 45 Derajat",
       category: "pemeriksaan",
       sceneTarget: "radial_artery_puncture",
       toolUsed: "agd_syringe",
       clinicalReadout:
-        "Jarum menembus a. radialis pada sudut 45 derajat bevel menghadap atas; darah arteri merah terang menyembur halus dan mendorong torak spuit secara pasif hingga terisi 2 mL."
+        "Spuit 3 cc dipegang bak pensil dengan tangan kanan dan ditusukkan +/- 45 derajat (bevel ke atas) pada a. radialis yang terfiksasi; tekanan arteri mendorong penghisap spuit secara pasif tanpa ditarik hingga terisi +/- 2 cc darah merah terang."
     },
     {
       id: "kompresi_arteri_5menit",
-      label: "Cabut Jarum Tanpa Menghisap Udara & Tekan Kuat Kasa Steril Minimal 5-10 Menit",
-      shortLabel: "Kompresi >= 5 Menit",
+      label: "Cabut Jarum Tanpa Menghisap Udara, Tekan Kasa Steril 5-10 Menit Sampai Koagulasi -> Tutup Kasa Betadine & Plester",
+      shortLabel: "Tekan 5-10 Menit -> Kasa Betadine",
       category: "pemeriksaan",
       sceneTarget: "radial_artery_puncture",
-      toolUsed: "none",
+      toolUsed: "povidone_swab",
       clinicalReadout:
-        "Jarum dicabut mulus dan lokasi pungsi langsung ditekan kuat dengan kasa steril selama 5-10 menit penuh hingga hemostasis tercapai tanpa hematoma."
+        "Setelah terisi +/- 2 cc, jarum dicabut tanpa menghisap udara; bekas tusukan ditekan kuat dengan kasa steril selama 5-10 menit penuh sampai koagulasi tercapai, lalu ditutup dengan kasa Betadine dan plester."
     },
     {
       id: "kelola_sampel_wadah_es",
-      label: "Buang Gelembung Udara, Tutup Karet Kedap Udara, Gulung Lembut & Masukkan Wadah Es",
-      shortLabel: "Kedap Udara & Wadah Es",
+      label: "Pastikan Tidak Ada Udara/Gelembung, Segera Tutup Ujung Jarum dengan Karet/Gabus, Gulung Lembut & Simpan di Wadah Es",
+      shortLabel: "Tutup Gabus Karet & Wadah Es",
       category: "pemeriksaan",
       sceneTarget: "ice_container",
       toolUsed: "agd_syringe",
+      addsVisualFlag: "agd_iced",
       clinicalReadout:
-        "Gelembung udara dikeluarkan vertikal, ujung spuit ditutup karet kedap udara, sampel digulung perlahan agar homogen dengan heparin, lalu ditempatkan di wadah es berlabel identitas dan FiO2."
+        "Gelembung udara dipastikan keluar, ujung jarum segera ditusukkan ke karet/gabus penyumbat kedap udara (tanpa recapping tutup plastik biasa), digulung lembut agar bercampur heparin, dan disimpan di wadah es berlabel."
     },
     {
       id: "sampel_berudara_tanpa_es_trap",
@@ -1098,21 +1134,21 @@ export const AGD_STATION: StationDefinition = {
       trapWarningNote:
         "Gelembung udara menyebabkan PaO2 meningkat palsu dan PaCO2 turun palsu, kocokan keras memicu hemolisis, dan suhu ruang membuat sel darah terus mengonsumsi O2.",
       clinicalReadout:
-        "Spuit AGD masih menyisakan gelembung udara dan diletakkan di meja suhu ruang."
+        "Spuit AGD masih menyisakan gelembung udara dan diletakkan terbuka di meja suhu ruang."
     },
     {
       id: "cek_perfusi_dan_safety_box",
-      label: "Buang Jarum ke Safety Box, Tutup Kasa Betadine/Plester & Cek Ulang Perfusi Distal Jari",
-      shortLabel: "Safety Box & Cek Perfusi",
+      label: "Rapikan Alat, Buang Jarum ke Safety Box & Sampah Medis ke Tempatnya, serta Cek Ulang Perfusi Distal Jari",
+      shortLabel: "Safety Box, Sampah Medis & Perfusi",
       category: "pemeriksaan",
       sceneTarget: "wrist_allen_test",
       toolUsed: "none",
       clinicalReadout:
-        "Jarum dibuang aman ke safety box tanpa recapping dua tangan; bekas pungsi ditutup kasa dan plester; ujung jari tampak hangat merah muda dengan CRT < 2 detik."
+        "Jarum dibuang aman ke safety box dan bahan kotor infeksius ke tempat sampah medis; balutan kasa Betadine dan plester kering tanpa hematoma; ujung jari hangat merah muda dengan CRT < 2 detik."
     },
     {
       id: "cuci_tangan_akhir",
-      label: "Rapikan Alat Medis, Lepas Handscoen & Cuci Tangan Akhir",
+      label: "Lepas Sarung Tangan ke Sampah Medis & Cuci Tangan Akhir 6 Langkah WHO",
       shortLabel: "Lepas APD & Cuci Tangan",
       category: "penutup",
       sceneTarget: "sink_faucet",
@@ -1120,7 +1156,7 @@ export const AGD_STATION: StationDefinition = {
       setsGlove: "bare",
       setsHandwash: true,
       clinicalReadout:
-        "Limbah infeksius dibuang pada tempatnya, sarung tangan dilepas, dan cuci tangan akhir WHO selesai."
+        "Sarung tangan dilepas dan dibuang ke tempat sampah medis, dilanjutkan cuci tangan akhir 6 langkah WHO."
     },
     {
       id: "edukasi_penutup",
@@ -1130,7 +1166,7 @@ export const AGD_STATION: StationDefinition = {
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien diedukasi untuk tidak mengangkat beban berat dengan tangan tersebut sementara waktu dan melapor bila timbul bengkak, perdarahan, atau rasa baal di jari."
+        "Pasien diedukasi untuk tidak mengangkat beban berat sementara waktu pada tangan tersebut dan segera melapor bila timbul bengkak, perdarahan rembes, atau rasa kebas di jari."
     }
   ],
   cases: [
@@ -1154,25 +1190,31 @@ export const AGD_STATION: StationDefinition = {
         spo2: "87% (udara ruang)"
       },
       historyBrief:
-        "Pasien memiliki riwayat PPOK dan merokok 40 pack-years. Tampak bernapas dengan bibir mencucu (pursed-lip breathing) dan sela iga melebar. Dokter meminta pengambilan darah arteri untuk menilai retensi CO2, derajat asidosis respiratorik, dan oksigenasi.",
+        "Pasien memiliki riwayat PPOK dan merokok 40 pack-years. Tampak bernapas dengan bibir mencucu (pursed-lip breathing) dan sela iga melebar. Dokter meminta pengambilan darah arteri untuk menilai fungsi paru, retensi CO2, derajat asidosis respiratorik, dan indikasi ventilasi mekanik.",
       doorInstruction:
         "Lakukan pengambilan sampel darah arteri radialis untuk pemeriksaan Analisis Gas Darah (AGD) secara aman dan sistematis sesuai daftar tilik FKUI.",
       findingsByAction: {
+        siapkan_spuit_heparin:
+          "Heparin diambil pada spuit 1 cc lalu dimasukkan 0,1 cc ke dalam spuit 3 cc sehingga membasahi dinding spuit dan jarum tanpa berlebih.",
         modified_allen_test:
-          "Modified Allen Test pergelangan tangan kanan positif normal: warna merah telapak tangan kembali merata dalam 4 detik setelah penekanan a. ulnaris dilepaskan.",
+          "Pulsasi a. radialis kanan paling besar dan jelas; Modified Allen Test paten dengan warna merah telapak tangan kembali merata dalam 4 detik setelah tekanan a. ulnaris dilepas.",
         ganjal_dan_palpasi_radialis:
-          "Pergelangan tangan kanan diganjal gulungan handuk kecil; pulsasi a. radialis kanan teraba kuat dan teratur 106 x/menit.",
+          "Kain pengalas dan gulungan handuk kecil dipasang di bawah pergelangan tangan kanan; pulsasi a. radialis teraba kuat 106 x/menit.",
+        asepsis_alkohol_radialis:
+          "Kulit didesinfeksi kapas alkohol 70%; jari telunjuk dan jari tengah tangan kiri meraba ulang pulsasi sambil meregangkan kulit di antaranya.",
         pungsi_arteri_radialis:
-          "Tusukan sudut 45 derajat tepat memasuki lumen a. radialis; darah arteri merah terang berdenyut mendorong spuit secara pasif sebanyak 2 mL.",
+          "Spuit 3 cc dipegang seperti pensil dengan tangan kanan dan ditusukkan sudut +/- 45 derajat tepat ke lumen a. radialis; tekanan arteri mendorong penghisap spuit secara pasif tanpa ditarik hingga terisi 2 cc darah merah terang.",
+        kompresi_arteri_5menit:
+          "Bekas tusukan ditekan kasa steril selama 5-10 menit sampai terjadi koagulasi, kemudian ditutup kasa Betadine dan plester.",
         cek_perfusi_dan_safety_box:
-          "Setelah penekanan 5 menit, tidak tampak hematoma di pergelangan tangan kanan; akral jari-jari hangat dengan CRT < 2 detik."
+          "Jarum dibuang ke safety box dan bahan kotor ke sampah medis; tidak tampak hematoma, akral jari hangat dengan CRT < 2 detik."
       },
       expectedSummary:
-        "Telah dilakukan pungsi a. radialis kanan pada Tn. Suryadi untuk pemeriksaan AGD atas indikasi eksaserbasi akut PPOK (SpO2 87% udara ruang). Modified Allen Test paten (reperfusi 4 detik), diambil 2 mL darah arteri pada spuit berheparin 0,1 mL sudut 45 derajat, kompresi 5-10 menit tanpa hematoma, gelembung udara dibuang, sampel ditutup kedap udara di wadah es, dan perfusi distal baik.",
+        "Telah dilakukan pungsi a. radialis kanan pada Tn. Suryadi untuk pemeriksaan AGD atas indikasi eksaserbasi akut PPOK (SpO2 87% udara ruang). Spuit 3 cc diisi 0,1 cc heparin dari spuit 1 cc, Modified Allen Test paten (4 detik), dipasang kain pengalas & gulungan handuk kecil, desinfeksi alkohol 70%, fiksasi-regang 2 jari tangan kiri, pungsi bak pensil sudut +/- 45 derajat menghasilkan 2 cc darah merah terang naik pasif, ujung jarum segera ditutup gabus karet kedap udara di wadah es, bekas tusukan ditekan kasa steril 5-10 menit lalu ditutup kasa Betadine + plester, serta jarum dibuang ke safety box.",
       vivaQuestion:
-        "Bagaimana interpretasi Modified Allen Test bila telapak tangan tetap pucat lebih dari 10-15 detik setelah tekanan arteri ulnaris dilepas, dan apa keputusan klinis Anda?",
+        "Berapa sudut penusukan jarum sesuai daftar tilik FKUI untuk a. radialis, a. brachialis, dan a. femoralis, mengapa lokasi distal lebih dipilih, serta kapan pungsi a. radialis dikontraindikasikan?",
       vivaAnswerKey:
-        "Hasil tersebut menunjukkan Modified Allen Test abnormal/negatif (sirkulasi kolateral arteri ulnaris inadekuat). Pungsi arteri radialis pada tangan tersebut DILARANG dilakukan karena risiko trombosis dan iskemia nekrosis tangan; periksa pergelangan tangan kontralateral atau pilih lokasi alternatif (misalnya a. brakialis atau a. femoralis)."
+        "Sudut penusukan pada daftar tilik FKUI: a. radialis +/- 45 derajat (30-45 derajat), a. brachialis +/- 60 derajat, dan a. femoralis +/- 90 derajat (a. femoralis biasanya pada pasien hipotensi berat namun risiko infeksi/hematoma lebih besar). Semakin distal arteri (seperti a. radialis/dorsalis pedis) semakin baik karena meminimalisir dampak oklusi jaringan luas. Pungsi a. radialis dikontraindikasikan bila Modified Allen Test abnormal/negatif (reperfusi > 7-10 detik, menandakan kolateral a. ulnaris inadekuat) atau pernah dilakukan pungsi/cedera pada a. ulnaris ipsilateral."
     },
     {
       id: "agd-02-kad-kussmaul",
@@ -1198,19 +1240,27 @@ export const AGD_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan prosedur pungsi arteri radialis dan penanganan pra-analitik sampel AGD sesuai daftar tilik FKUI.",
       findingsByAction: {
+        siapkan_spuit_heparin:
+          "Heparin diambil memakai spuit 1 cc lalu dimasukkan 0,1 cc ke spuit 3 cc dan membasahi dinding dalam spuit serta jarum.",
         modified_allen_test:
           "Modified Allen Test tangan kanan paten: reperfusi kapiler telapak tangan kembali merah muda dalam 3 detik (< 7 detik).",
+        ganjal_dan_palpasi_radialis:
+          "Kain pengalas dan gulungan handuk kecil diletakkan di bawah pergelangan tangan kanan; pulsasi a. radialis teraba jelas.",
+        asepsis_alkohol_radialis:
+          "Desinfeksi kapas alkohol 70% selesai; telunjuk dan jari tengah tangan kiri meraba ulang pulsasi sambil meregangkan kulit tempat tusukan.",
         pungsi_arteri_radialis:
-          "Jarum menembus a. radialis pada sudut 30-45 derajat bevel ke atas; darah merah cerah naik pasif ke dalam spuit sebanyak 2 mL.",
+          "Spuit 3 cc dipegang bak pensil tangan kanan, menembus a. radialis sudut +/- 45 derajat bevel ke atas; darah merah cerah mendorong penghisap spuit secara pasif sebanyak 2 cc.",
+        kompresi_arteri_5menit:
+          "Bekas tusukan ditekan kasa steril 5-10 menit hingga koagulasi sempurna, lalu ditutup kasa Betadine dan plester.",
         kelola_sampel_wadah_es:
-          "Seluruh gelembung udara dikeluarkan segera, ujung spuit ditutup karet kedap udara, digulung lembut di antara kedua telapak tangan, dan dimasukkan ke wadah es untuk dikirim segera ke laboratorium."
+          "Udara dicegah terhisap dan gelembung dikeluarkan, ujung jarum segera ditusukkan ke gabus karet kedap udara, digulung lembut, dan ditempatkan di wadah es untuk dikirim segera ke laboratorium."
       },
       expectedSummary:
-        "Telah diambil sampel darah arteri radialis kanan 2 mL pada Nn. Nadia atas indikasi kecurigaan asidosis metabolik pada Ketoasidosis Diabetikum. Modified Allen Test paten (3 detik), asepsis alkohol 70%, pungsi sudut 30-45 derajat, kompresi 5-10 menit, sampel bebas gelembung udara dalam spuit tertutup kedap di wadah es, serta perfusi jari distal intak.",
+        "Telah diambil sampel darah arteri radialis kanan 2 cc pada Nn. Nadia atas indikasi evaluasi asidosis metabolik Ketoasidosis Diabetikum. Spuit 3 cc dibilas 0,1 cc heparin dari spuit 1 cc, Modified Allen Test paten (3 detik), kain pengalas & handuk kecil terpasang, desinfeksi alkohol 70%, regangan 2 jari tangan kiri, pungsi bak pensil sudut +/- 45 derajat naik pasif, tekan kasa steril 5-10 menit dilanjutkan kasa Betadine + plester, ujung jarum ditutup gabus karet bebas gelembung di wadah es, dan limbah tajam dibuang ke safety box.",
       vivaQuestion:
-        "Mengapa gelembung udara di dalam spuit AGD harus segera dibuang dan sampel ditempatkan di wadah es bila analisis tidak langsung dilakukan?",
+        "Mengapa heparin pada spuit 3 cc cukup 0,1 cc (tidak boleh terlalu banyak), mengapa ujung jarum segera ditutup karet/gabus bebas udara, dan mengapa disimpan di wadah es?",
       vivaAnswerKey:
-        "Gelembung udara memiliki tekanan O2 sekitar 150 mmHg dan CO2 mendekati 0 mmHg sehingga menyebabkan PaO2 meningkat palsu dan PaCO2 menurun palsu akibat equilibrasi gas. Pendinginan di wadah es menghambat metabolisme sel darah (leukosit/retikulosit) agar tidak terus mengonsumsi O2 dan memproduksi CO2 serta asam laktat yang menurunkan pH."
+        "Heparin > 0,1 cc bersifat asam dan mengencerkan sampel sehingga menurunkan PaCO2 serta mengganggu pembacaan pH pada mesin AGD. Penutupan segera dengan karet/gabus tanpa gelembung udara mencegah kontak darah dengan udara luar (PO2 udara ~150 mmHg dan PCO2 ~0 mmHg dapat membuat PaO2 naik palsu dan PaCO2 turun palsu). Wadah es menekan metabolisme sel darah agar tidak terus mengonsumsi O2 dan menghasilkan CO2 serta laktat."
     }
   ]
 };
@@ -1224,19 +1274,19 @@ export const BSS_STATION: StationDefinition = {
   category: "Prosedur & Bedah",
   durationSec: 420,
   summary:
-    "Keterampilan dasar bedah penjahitan luka robek bersih (simple interrupted suture): cuci tangan dan handscoen steril, asepsis povidon iodin sentrifugal serta duk bolong steril, infiltrasi lidokain dengan aspirasi lebih dulu, penjepitan jarum 2/3 dari ujung tajam pada needle holder tanpa jari, tusukan 90 derajat tegak lurus kulit 0,5 cm dari tepi luka, simpul instrumen surgeon's knot (2-1-1) di tepi luka, dan pembalutan steril.",
+    "Keterampilan dasar bedah (Basic Surgical Skills) sesuai daftar tilik FKUI: prinsip steril vs non-steril (cuci tangan WHO, instrumen steril, handscoen steril), memegang kasa antisepsis dengan benar & povidon iodin secukupnya dari tengah ke perifer + duk bolong steril, anestesi lokal infiltrasi teknik diamond (skin wheal) dengan aspirasi terlebih dahulu, menempatkan jarum pada needle holder 2/3 dari ujung tajam tanpa memegang dengan jari, tusukan tegak lurus 90 derajat serta mengarahkan-mengeluarkan jarum dengan instrumen, simpul surgical knot (surgeon's knot 2-1-1) instrumen, memotong benang tidak terlalu pendek agar memfasilitasi pencabutan benang, wound dressing kasa steril nyata, dan edukasi wajib 3 poin (tetap kering, ganti kasa bila basah, lepas benang setelah 1 minggu).",
   anatomyRigKind: "suture_bss",
   requiresEssayReport: false,
   essayPromptLabel: "Catatan Ringkas Tindakan Bedah Minor (Opsional)",
   essayPlaceholder:
-    "Opsional: catat jenis dan ukuran benang, jumlah jahitan simple interrupted, anestesi lokal yang diberikan, serta jadwal kontrol angkat jahitan...",
+    "Opsional: catat jenis dan ukuran benang, jumlah jahitan simple interrupted, teknik anestesi lokal diamond + aspirasi, wound dressing, serta edukasi 3 poin perawatan luka & kontrol angkat jahitan 1 minggu...",
   tilikItems: [
     {
       id: "bss_01_salam_consent",
       stepNumber: 1,
       label: "Salam, identifikasi pasien & informed consent penjahitan luka",
       criteria:
-        "Memperkenalkan diri, memverifikasi identitas pasien, menjelaskan prosedur pembersihan luka, anestesi lokal, serta penjahitan luka, dan meminta informed consent.",
+        "Memperkenalkan diri, memverifikasi identitas pasien, menjelaskan prosedur pembersihan luka, pemberian anestesi lokal (terasa tekanan/tarikan tanpa nyeri tajam), serta penjahitan luka, dan meminta informed consent.",
       satisfiedByActions: ["salam_identitas", "informed_consent"]
     },
     {
@@ -1253,18 +1303,18 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_03_cuci_alat",
       stepNumber: 3,
-      label: "Cuci tangan WHO & menyiapkan set instrumen bedah minor steril",
+      label: "Cuci tangan WHO & siapkan instrumen bedah minor sesuai prinsip steril dan non-steril",
       criteria:
-        "Mencuci tangan 6 langkah WHO lalu menyiapkan set instrumen bedah minor steril (needle holder, pinset sirurgis/anatomis, gunting benang, jarum-benang, povidon iodin, lidokain, dan kasa).",
+        "Mencuci tangan 6 langkah WHO lalu menyiapkan instrumen bedah minor dengan menjaga batas steril dan non-steril (needle holder, pinset sirurgis, pinset anatomis, klem lurus/bengkok, gunting benang/jaringan, jarum jahit + benang, kom cairan antiseptik povidon iodin, lidokain, dan kasa steril).",
       satisfiedByActions: ["cuci_tangan_awal", "siapkan_instrumen_bss"],
       requiresConsentBefore: true
     },
     {
       id: "bss_04_handscoen_steril",
       stepNumber: 4,
-      label: "Memakai sarung tangan steril secara aseptik",
+      label: "Memakai sarung tangan steril secara aseptik (prinsip steril & non-steril)",
       criteria:
-        "Mengenakan handscoen steril bedah dengan benar sesuai prinsip steril dan non-steril.",
+        "Mengenakan handscoen steril bedah dengan benar tanpa menyentuh permukaan luar yang steril dengan tangan non-steril.",
       satisfiedByActions: ["pakai_handscoen_steril"],
       requiresHandwashBefore: true,
       requiredGlove: "sterile",
@@ -1273,9 +1323,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_05_asepsis_duk",
       stepNumber: 5,
-      label: "Asepsis povidon iodin sentrifugal (tengah ke perifer) & pasang duk bolong steril",
+      label: "Pegang kasa antisepsis dengan benar, povidon iodin secukupnya tengah ke perifer & pasang duk bolong steril",
       criteria:
-        "Memegang kasa berantiseptik povidon iodin secukupnya dengan klem/instrumen, melakukan asepsis melingkar dari tepi luka ke perifer, lalu memasang duk bolong steril.",
+        "Memegang kasa antisepsis dengan benar (menggunakan klem/instrumen), memakai cairan antiseptik povidon iodin secukupnya (tanpa perlu irigasi kecuali diminta soal) dengan gerakan dari tengah/tepi luka ke perifer (sentrifugal/sejajar satu arah), lalu memasang duk bolong steril.",
       satisfiedByActions: ["asepsis_sentrifugal_luka", "pasang_duk_steril_bss"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -1287,9 +1337,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_06_anestesi_lokal",
       stepNumber: 6,
-      label: "Infiltrasi lidokain 2% tepi luka dengan aspirasi lebih dulu & cek nyeri pinset",
+      label: "Anestesi lokal infiltrasi diamond (skin wheal) dengan aspirasi terlebih dahulu & uji jepit pinset",
       criteria:
-        "Melakukan infiltrasi anestesi lokal subkutan sepanjang tepi luka dengan aspirasi spuit terlebih dahulu (pastikan tidak intravaskular), menunggu kerja obat, dan menguji efek kebal dengan jepitan pinset.",
+        "Melakukan anestesi lokal infiltrasi teknik diamond membentuk skin wheal sepanjang tepi luka dengan melakukan aspirasi spuit terlebih dahulu (pastikan tidak intravaskular), menunggu kerja obat, dan menguji efek kebal dengan pinset sirurgis.",
       satisfiedByActions: ["infiltrasi_lidokain_aspirasi"],
       requiresHandwashBefore: true,
       requiresConsentBefore: true,
@@ -1301,9 +1351,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_07_tusukan_jarum",
       stepNumber: 7,
-      label: "Jepit jarum 2/3 dari ujung tajam tanpa jari & tusuk tegak lurus 90 derajat (0,5 cm dari tepi)",
+      label: "Jepit jarum 2/3 dari ujung tajam di needle holder tanpa jari, tusuk tegak lurus 90 derajat & keluarkan dengan instrumen",
       criteria:
-        "Menempatkan jarum pada needle holder posisi 2/3 dari ujung tajam menggunakan pinset (tanpa menyentuh jarum dengan jari), memegang pinset sirurgis bak pensil, dan menusuk kulit tegak lurus 90 derajat berjarak +/- 0,5 cm dari kedua tepi luka dengan kedalaman simetris.",
+        "Memegang instrumen bedah dengan benar, menempatkan jarum pada needle holder posisi 2/3 dari ujung tajam tanpa memegang langsung dengan jari, membuat tusukan tegak lurus (90 derajat) terhadap bidang kulit (+/- 0,5 cm dari tepi luka), serta mengarahkan dan mengeluarkan jarum mengikuti lengkung jarum menggunakan instrumen bedah.",
       satisfiedByActions: ["tusukan_jarum_tegak_lurus"],
       requiresHandwashBefore: true,
       requiredPositions: ["telentang_datar"],
@@ -1313,9 +1363,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_08_surgeons_knot",
       stepNumber: 8,
-      label: "Simpul instrumen Surgeon's Knot (2-1-1) eversi rapi & ditarik ke sisi luka",
+      label: "Buat simpul surgical knot (surgeon's knot 2-1-1) menggunakan instrumen dengan benar & letakkan di sisi luka",
       criteria:
-        "Membuat simpul surgical knot memakai instrumen (lilitan ganda pertama 2x diikuti lilitan tunggal berlawanan arah 1-1) hingga tepi luka aproksimasi eversi tanpa tegang berlebihan dan simpul diletakkan di tepi luka.",
+        "Membuat simpul surgical knot menggunakan instrumen (lilitan ganda pertama 2x diikuti lilitan pengunci berlawanan arah 1-1) dengan baik dan benar hingga tepi luka aproksimasi eversi rata tanpa tegang berlebih, lalu menarik simpul ke salah satu tepi luka.",
       satisfiedByActions: ["simpul_surgeons_knot"],
       requiresHandwashBefore: true,
       requiredPositions: ["telentang_datar"],
@@ -1325,9 +1375,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_09_potong_benang",
       stepNumber: 9,
-      label: "Potong benang sisakan ekor 0,5-1 cm & lengkapi jahitan simple interrupted",
+      label: "Potong benang tidak terlalu pendek (sisakan 0,5-1 cm untuk memfasilitasi pencabutan benang) & lengkapi jahitan interrupted",
       criteria:
-        "Memotong benang memakai gunting benang tidak terlalu pendek (menyisakan 0,5-1 cm untuk memfasilitasi angkat jahitan) dan melanjutkan jahitan terputus berjarak proporsional.",
+        "Memotong benang dari simpul memakai gunting benang tidak terlalu pendek (menyisakan ekor 0,5-1 cm agar memfasilitasi pencabutan benang nantinya) dan menyelesaikan jahitan simple interrupted secara proporsional (3 jahitan pada OSCE atau sesuai perintah soal).",
       satisfiedByActions: ["potong_benang_proporsional"],
       requiresHandwashBefore: true,
       requiredGlove: "sterile",
@@ -1336,9 +1386,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_10_dressing_tajam",
       stepNumber: 10,
-      label: "Tutup luka dengan kasa steril (wound dressing) & buang jarum ke safety box",
+      label: "Tutup luka dengan kasa steril nyata (wound dressing) & buang jarum ke safety box",
       criteria:
-        "Melepas duk bolong, menutup luka jahitan dengan kasa steril dan plester, serta membuang jarum jahit dan jarum suntik langsung ke dalam safety box.",
+        "Melepas duk bolong, melakukan wound dressing nyata menutup luka jahitan dengan kasa steril dan plester, serta membuang jarum jahit dan jarum suntik langsung ke safety box.",
       satisfiedByActions: ["tutup_kasa_buang_jarum"],
       requiresHandwashBefore: true,
       mustComeAfterTilikIds: ["bss_09_potong_benang"]
@@ -1346,9 +1396,9 @@ export const BSS_STATION: StationDefinition = {
     {
       id: "bss_11_penutup",
       stepNumber: 11,
-      label: "Melepas sarung tangan, cuci tangan akhir & edukasi perawatan luka",
+      label: "Lepas sarung tangan, cuci tangan akhir & edukasi wajib 3 poin (tetap kering, ganti kasa bila basah, lepas benang setelah 1 minggu)",
       criteria:
-        "Melepas sarung tangan, mencuci tangan akhir, dan mengedukasi pasien untuk menjaga luka tetap kering, mengganti kasa bila basah/rembes, serta jadwal kontrol pencabutan benang.",
+        "Merapikan instrumen, melepas sarung tangan, mencuci tangan akhir, serta menyampaikan edukasi luka wajib 3 poin: (1) jaga luka tetap kering, (2) ganti kasa apabila basah/rembes, dan (3) kontrol untuk pelepasan/pencabutan benang jahitan setelah 1 minggu (7 hari).",
       satisfiedByActions: ["cuci_tangan_akhir", "edukasi_penutup"],
       mustComeAfterTilikIds: ["bss_10_dressing_tajam"]
     }
@@ -1366,13 +1416,13 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "informed_consent",
-      label: "Jelaskan Prosedur Asepsis, Anestesi Lokal serta Penjahitan Luka & Minta Informed Consent",
+      label: "Jelaskan Prosedur Pembersihan Luka, Anestesi Lokal serta Penjahitan Luka & Minta Informed Consent",
       shortLabel: "Informed Consent BSS",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien memahami bahwa area luka akan dibius lokal terlebih dahulu sehingga hanya terasa tarikan ringan saat dijahit; pasien setuju."
+        "Pasien memahami bahwa area luka akan dibersihkan dan diberi bius lokal terlebih dahulu sehingga hanya terasa tekanan/tarikan tanpa nyeri tajam; pasien setuju."
     },
     {
       id: "posisi_luka_bawah_lampu",
@@ -1409,7 +1459,7 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "cuci_tangan_awal",
-      label: "Cuci Tangan 6 Langkah WHO Sebelum Menyiapkan Set Bedah Minor",
+      label: "Cuci Tangan 6 Langkah WHO Sebelum Menyiapkan Set Bedah Minor Steril",
       shortLabel: "Cuci Tangan Awal",
       category: "cuci_apd",
       sceneTarget: "sink_faucet",
@@ -1420,14 +1470,14 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "pakai_handscoen_steril",
-      label: "Kenakan Sarung Tangan Steril Bedah Secara Aseptik",
+      label: "Kenakan Sarung Tangan Steril Bedah Secara Aseptik (Patuhi Prinsip Steril & Non-Steril)",
       shortLabel: "Pakai Handscoen Steril",
       category: "cuci_apd",
       sceneTarget: "glove_pack_sterile",
       toolUsed: "none",
       setsGlove: "sterile",
       clinicalReadout:
-        "Handscoen steril bedah terpasang dengan menjaga sterilitas permukaan luar sarung tangan."
+        "Handscoen steril bedah terpasang dengan menjaga batas tegas antara permukaan steril dan non-steril."
     },
     {
       id: "pakai_handscoen_bersih",
@@ -1442,23 +1492,23 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "siapkan_instrumen_bss",
-      label: "Siapkan Set Instrumen Bedah Minor Steril, Benang Monofilamen, Lidokain 2% & Povidon Iodin",
-      shortLabel: "Siapkan Instrumen Bedah",
+      label: "Siapkan Set Instrumen Bedah Minor Steril (Needle Holder, Pinset Sirurgis/Anatomis, Klem Lurus/Bengkok, Gunting Benang/Jaringan), Benang, Lidokain 2% & Kom Povidon Iodin",
+      shortLabel: "Siapkan Instrumen Bedah Steril",
       category: "alat",
       sceneTarget: "instrument_tray",
       toolUsed: "suture_kit",
       clinicalReadout:
-        "Needle holder, pinset sirurgis, pinset anatomis, gunting benang, klem, jarum cutting + benang non-absorbable, kasa steril, kom povidon iodin, dan spuit lidokain 2% siap."
+        "Needle holder, pinset sirurgis, pinset anatomis, klem lurus dan bengkok, gunting jaringan, gunting benang, jarum cutting + benang non-absorbable, kasa steril, kom kecil povidon iodin, dan spuit lidokain 2% siap sesuai prinsip steril."
     },
     {
       id: "asepsis_sentrifugal_luka",
-      label: "Asepsis Povidon Iodin Sentrifugal (Melingkar dari Tepi Luka ke Perifer) dengan Klem & Kasa",
-      shortLabel: "Asepsis Sentrifugal",
+      label: "Pegang Kasa dengan Klem, Gunakan Povidon Iodin Secukupnya & Antisepsis dari Tengah/Tepi Luka ke Perifer (Sentrifugal/Sejajar Satu Arah)",
+      shortLabel: "Antisepsis Povidon Tengah ke Perifer",
       category: "pemeriksaan",
       sceneTarget: "wound_center_asepsis",
       toolUsed: "povidone_swab",
       clinicalReadout:
-        "Kulit sekitar luka diusap povidon iodin secukupnya menggunakan klem dan kasa secara sentrifugal dari dalam ke luar tanpa kembali ke area tengah."
+        "Kasa dipegang dengan benar memakai klem, dibasahi cairan antiseptik povidon iodin secukupnya (tanpa irigasi berlebihan), lalu diusapkan dari tengah/tepi luka ke perifer tanpa kembali ke tengah."
     },
     {
       id: "pasang_duk_steril_bss",
@@ -1473,13 +1523,13 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "infiltrasi_lidokain_aspirasi",
-      label: "Infiltrasi Lidokain 2% Subkutan Tepi Luka dengan Aspirasi Lebih Dulu + Uji Jepit Pinset",
-      shortLabel: "Infiltrasi Lidokain + Aspirasi",
+      label: "Anestesi Lokal Infiltrasi Teknik Diamond (Skin Wheal) Lidokain 2% dengan Aspirasi Lebih Dulu + Uji Jepit Pinset",
+      shortLabel: "Infiltrasi Diamond (Skin Wheal) + Aspirasi",
       category: "pemeriksaan",
       sceneTarget: "wound_center_asepsis",
       toolUsed: "lidocaine_syringe",
       clinicalReadout:
-        "Aspirasi spuit negatif (tidak ada darah intravaskular); lidokain 2% diinfiltrasikan merata ke tepi luka. Setelah ditunggu, uji jepit pinset sirurgis tidak menimbulkan nyeri tajam."
+        "Skin wheal dibuat dan aspirasi spuit dipastikan negatif darah (tidak intravaskular) sebelum menyuntikkan lidokain 2% dengan pola infiltrasi diamond sepanjang tepi luka; uji jepit pinset sirurgis tidak menimbulkan nyeri tajam."
     },
     {
       id: "infiltrasi_tanpa_aspirasi_trap",
@@ -1496,13 +1546,13 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "tusukan_jarum_tegak_lurus",
-      label: "Jepit Jarum 2/3 dari Ujung Tajam di Needle Holder (Tanpa Jari) & Tusuk 90 Derajat 0,5 cm dari Tepi Luka",
-      shortLabel: "Tusukan 90 Derajat Simetris",
+      label: "Tempatkan Jarum 2/3 dari Ujung Tajam di Needle Holder Tanpa Jari, Tusuk Tegak Lurus 90 Derajat (0,5 cm dari Tepi) & Keluarkan Jarum dengan Instrumen",
+      shortLabel: "Jarum 2/3, Tusuk 90 Derajat & Instrumen",
       category: "pemeriksaan",
       sceneTarget: "wound_edges_suture",
       toolUsed: "suture_kit",
       clinicalReadout:
-        "Jarum dijepit pada 2/3 dari ujung tajam dengan bantuan pinset; tepi kulit diangkat lembut dengan pinset sirurgis, jarum masuk tegak lurus 90 derajat 0,5 cm dari tepi luka dan keluar simetris di sisi seberang mengikuti lengkung jarum."
+        "Jarum ditempatkan pada needle holder 2/3 dari ujung tajam memakai pinset (tanpa jari); pinset sirurgis mengangkat tepi kulit, jarum ditusukkan tegak lurus 90 derajat 0,5 cm dari tepi luka lalu diarahkan dan dikeluarkan mengikuti lengkung jarum menggunakan instrumen bedah."
     },
     {
       id: "pegang_jarum_dengan_jari_trap",
@@ -1519,35 +1569,35 @@ export const BSS_STATION: StationDefinition = {
     },
     {
       id: "simpul_surgeons_knot",
-      label: "Buat Simpul Instrumen Surgeon's Knot (2-1-1) Eversi Rapi & Tarik Simpul ke Sisi Luka",
-      shortLabel: "Simpul Surgeon's Knot 2-1-1",
+      label: "Buat Simpul Instrumen Surgical Knot (Surgeon's Knot 2-1-1) Eversi Rapi & Tarik Simpul ke Sisi Luka",
+      shortLabel: "Simpul Surgical Knot Instrumen",
       category: "pemeriksaan",
       sceneTarget: "wound_edges_suture",
       toolUsed: "suture_kit",
       addsVisualFlag: "suture_knotted",
       clinicalReadout:
-        "Lilitan pertama ganda (2x) diikuti lilitan pengunci berlawanan arah (1-1) menghasilkan aproksimasi tepi luka yang rata dan sedikit eversi; simpul ditarik rapi ke satu sisi luka."
+        "Simpul surgical knot menggunakan instrumen (lilitan pertama ganda 2x diikuti lilitan pengunci berlawanan arah 1-1) menyatukan tepi luka secara eversi rata; simpul ditarik rapi ke satu sisi tepi luka."
     },
     {
       id: "potong_benang_proporsional",
-      label: "Potong Benang Sisakan Ekor 0,5-1 cm & Selesaikan Jahitan Simple Interrupted Proporsional",
-      shortLabel: "Potong Benang 0,5-1 cm",
+      label: "Potong Benang Tidak Terlalu Pendek (Sisakan 0,5-1 cm untuk Memfasilitasi Pencabutan Benang) & Selesaikan 3 Jahitan Simple Interrupted",
+      shortLabel: "Potong Benang 0,5-1 cm & 3 Jahitan",
       category: "pemeriksaan",
       sceneTarget: "wound_edges_suture",
       toolUsed: "suture_kit",
       clinicalReadout:
-        "Benang dipotong menyisakan ekor 0,7 cm agar tidak mudah lepas namun mudah dicabut; 3 jahitan simple interrupted terpasang rapi menutup seluruh panjang luka."
+        "Benang dipotong memakai gunting benang tidak terlalu pendek (menyisakan ekor 0,7 cm agar memfasilitasi pencabutan benang saat kontrol); 3 jahitan simple interrupted terpasang rapi dan proporsional."
     },
     {
       id: "tutup_kasa_buang_jarum",
-      label: "Lepas Duk, Pasang Kasa Steril (Wound Dressing) & Buang Jarum ke Safety Box",
-      shortLabel: "Dressing Kasa & Safety Box",
+      label: "Lepas Duk Bolong, Lakukan Wound Dressing Nyata (Tutup Kasa Steril & Plester) & Buang Jarum ke Safety Box",
+      shortLabel: "Wound Dressing Kasa & Safety Box",
       category: "pemeriksaan",
       sceneTarget: "instrument_tray",
       toolUsed: "none",
       setsDrape: false,
       clinicalReadout:
-        "Duk bolong dilepas, luka ditutup kasa steril dan plester rapi, serta jarum jahit maupun jarum spuit langsung dibuang ke dalam safety box."
+        "Duk bolong dilepas, luka jahitan ditutup wound dressing nyata menggunakan kasa steril dan plester rapi, serta jarum jahit maupun jarum spuit langsung dibuang ke safety box."
     },
     {
       id: "cuci_tangan_akhir",
@@ -1559,17 +1609,17 @@ export const BSS_STATION: StationDefinition = {
       setsGlove: "bare",
       setsHandwash: true,
       clinicalReadout:
-        "Instrumen logam dimasukkan ke bak dekontaminasi, sarung tangan dilepas, dan cuci tangan akhir WHO selesai."
+        "Instrumen logam dimasukkan ke bak dekontaminasi, sarung tangan dilepas ke sampah medis, dan cuci tangan akhir WHO selesai."
     },
     {
       id: "edukasi_penutup",
-      label: "Edukasi Perawatan Luka (Jaga Tetap Kering, Ganti Kasa Bila Basah & Jadwal Angkat Jahitan)",
-      shortLabel: "Edukasi Luka & Kontrol",
+      label: "Edukasi Luka Wajib 3 Poin: (1) Jaga Tetap Kering, (2) Ganti Kasa Kalau Basah & (3) Kontrol Lepas Benang Setelah 1 Minggu",
+      shortLabel: "Edukasi 3 Poin & Lepas Benang 1 Minggu",
       category: "penutup",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien diedukasi menjaga balutan tetap kering dan bersih, mengganti kasa bila rembes/basah, mengenali tanda infeksi (kemerahan, nanah, demam), serta kontrol angkat jahitan tepat waktu."
+        "Pasien diedukasi 3 poin perawatan luka pasca-jahit: (1) menjaga luka dan balutan tetap kering, (2) mengganti kasa apabila basah/rembes, dan (3) kembali kontrol untuk pelepasan/pencabutan benang jahitan setelah 1 minggu (serta waspada tanda infeksi)."
     }
   ],
   cases: [
@@ -1595,19 +1645,25 @@ export const BSS_STATION: StationDefinition = {
       historyBrief:
         "Luka sudah ditekan kasa bersih oleh pasien. Tampak vulnus laceratum linier sepanjang 3,5 cm, tepi rata, kedalaman mencapai jaringan subkutis tanpa mengenai tendon maupun arteri, dasar luka bersih tanpa serpihan kaca, fungsi ekstensi-fleksi dan sensorik jari tangan kanan normal, tidak ada alergi obat bius lokal.",
       doorInstruction:
-        "Lakukan tindakan asepsis, infiltrasi anestesi lokal, penjahitan luka teknik simple interrupted suture, serta edukasi perawatan luka sesuai daftar tilik FKUI.",
+        "Lakukan tindakan asepsis, infiltrasi anestesi lokal, penjahitan luka teknik simple interrupted suture, pembalutan luka (wound dressing), serta edukasi perawatan luka sesuai daftar tilik FKUI.",
       findingsByAction: {
         asepsis_sentrifugal_luka:
-          "Luka robek 3,5 cm di antebrakii dorsalis dextra tampak bersih tanpa benda asing; asepsis povidon iodin sentrifugal dari tepi luka ke luar selesai.",
+          "Luka robek 3,5 cm di antebrakii dorsalis dextra bersih tanpa benda asing; kasa berantiseptik povidon iodin secukupnya diusapkan dengan klem dari tengah/tepi luka ke perifer satu arah.",
         infiltrasi_lidokain_aspirasi:
-          "Aspirasi negatif; lidokain 2% tanpa epinefrin diinfiltrasikan subkutan sepanjang kedua tepi luka. Uji jepit pinset sirurgis negatif nyeri.",
+          "Dibuat skin wheal dan aspirasi negatif darah; lidokain 2% tanpa epinefrin diinfiltrasikan dengan pola diamond sepanjang kedua tepi luka. Uji jepit pinset sirurgis negatif nyeri.",
+        tusukan_jarum_tegak_lurus:
+          "Jarum dijepit pada needle holder 2/3 dari ujung tajam tanpa jari, ditusukkan tegak lurus 90 derajat 0,5 cm dari tepi luka, serta diarahkan dan dikeluarkan memakai instrumen.",
         simpul_surgeons_knot:
-          "Tepi luka menyatu eversi rapi dengan simpul instrumen surgeon's knot (2-1-1) ditempatkan di sisi luka.",
+          "Tepi luka menyatu eversi rapi dengan simpul instrumen surgical knot (2-1-1) ditempatkan di sisi tepi luka.",
+        potong_benang_proporsional:
+          "Benang dipotong tidak terlalu pendek (ekor 0,7 cm) untuk memfasilitasi pencabutan benang; 3 jahitan simple interrupted menutup luka dengan rapi.",
+        tutup_kasa_buang_jarum:
+          "Duk bolong dilepas, wound dressing kasa steril dan plester terpasang rapi, dan seluruh jarum dibuang ke safety box.",
         edukasi_penutup:
-          "Sdr. Rizky memahami instruksi menjaga kasa tetap kering, mengganti balutan bila basah, dan kembali kontrol untuk angkat jahitan lengan dalam 7-10 hari."
+          "Sdr. Rizky memahami 3 poin edukasi wajib: (1) menjaga luka tetap kering, (2) mengganti kasa apabila basah/rembes, dan (3) kembali kontrol untuk pencabutan benang jahitan setelah 1 minggu (7 hari)."
       },
       expectedSummary:
-        "Telah dilakukan penutupan luka primer (hecting) teknik simple interrupted suture sebanyak 3 jahitan benang monofilamen non-absorbable 4-0 pada vulnus laceratum bersih 3,5 cm regio antebrakii dextra dengan prinsip steril, infiltrasi lidokain 2% pasca-aspirasi, tusukan 90 derajat simetris, surgeon's knot di tepi luka, ekor benang 0,5-1 cm, dressing kasa steril, dan edukasi angkat jahitan 7-10 hari.",
+        "Telah dilakukan penjahitan luka teknik simple interrupted suture sebanyak 3 jahitan benang monofilamen non-absorbable 4-0 pada vulnus laceratum bersih 3,5 cm regio antebrakii dextra sesuai prinsip steril, antisepsis povidon iodin secukupnya tengah ke perifer, duk bolong steril, anestesi lokal infiltrasi diamond (skin wheal + aspirasi negatif), jarum dijepit 2/3 dari ujung tajam tanpa jari, tusukan 90 derajat & keluar dengan instrumen, surgical knot instrumen di sisi luka, benang dipotong tidak terlalu pendek (0,5-1 cm), wound dressing kasa steril nyata, serta edukasi 3 poin (jaga tetap kering, ganti kasa bila basah, lepas benang setelah 1 minggu).",
       vivaQuestion:
         "Pada lokasi anatomis mana saja penggunaan anestesi lokal lidokain yang dicampur epinefrin (adrenalin) dikontraindikasikan, dan apa alasannya?",
       vivaAnswerKey:
@@ -1635,23 +1691,27 @@ export const BSS_STATION: StationDefinition = {
       historyBrief:
         "Tidak ada riwayat pingsan maupun patah tulang. Pada regio kruris anterior sinistra tampak luka robek linier 3 cm tepi rata, perdarahan merembes minimal, tulang tibia tidak terpapar, pulsasi a. dorsalis pedis dan a. tibialis posterior kuat, imunisasi tetanus masih aktif, tidak ada riwayat alergi obat.",
       doorInstruction:
-        "Lakukan prosedur bedah dasar asepsis, anestesi lokal, penjahitan terputus sederhana (simple interrupted suture), dan pembalutan steril sesuai daftar tilik FKUI.",
+        "Lakukan prosedur bedah dasar asepsis, anestesi lokal, penjahitan terputus sederhana (simple interrupted suture), pembalutan luka (wound dressing), dan edukasi perawatan luka sesuai daftar tilik FKUI.",
       findingsByAction: {
+        asepsis_sentrifugal_luka:
+          "Kasa povidon iodin secukupnya dipegang dengan klem dan diusapkan dari tengah/tepi luka ke perifer satu arah.",
         infiltrasi_lidokain_aspirasi:
-          "Aspirasi spuit negatif darah; infiltrasi lidokain 2% menghasilkan anestesi penuh pada uji jepit pinset sirurgis.",
+          "Infiltrasi teknik diamond membentuk skin wheal dengan aspirasi spuit negatif darah menghasilkan anestesi penuh pada uji jepit pinset sirurgis.",
         tusukan_jarum_tegak_lurus:
-          "Jarum cutting pada 2/3 ujung tajam di needle holder menembus kulit tegak lurus 90 derajat sejauh 0,5 cm dari tepi luka dengan kedalaman dermis yang sama di kedua sisi.",
+          "Jarum cutting ditempatkan pada needle holder 2/3 dari ujung tajam tanpa jari, menembus kulit tegak lurus 90 derajat sejauh 0,5 cm dari tepi luka, dan dikeluarkan memakai instrumen bedah.",
         potong_benang_proporsional:
-          "Tiga jahitan simple interrupted benang non-absorbable 3-0 menutup luka tanpa tegangan berlebih dengan sisa ekor benang 0,8 cm.",
+          "Tiga jahitan simple interrupted benang non-absorbable 3-0 menutup luka tanpa tegangan berlebih dengan ekor benang dipotong tidak terlalu pendek (0,8 cm) guna memfasilitasi pencabutan benang.",
+        tutup_kasa_buang_jarum:
+          "Wound dressing nyata dengan kasa steril dan plester menutup luka jahitan dengan rapi; jarum jahit dan jarum suntik dibuang ke safety box.",
         edukasi_penutup:
-          "Pasien diedukasi menjaga luka tetap kering, waspada tanda infeksi, dan kontrol pencabutan benang ekstremitas bawah pada hari ke-10 sampai ke-14."
+          "Pasien diedukasi 3 poin wajib: (1) menjaga luka tetap kering, (2) mengganti kasa apabila basah/rembes, serta (3) kontrol evaluasi dan pelepasan benang jahitan setelah 1 minggu (7 hari; dapat diperpanjang hingga 10-14 hari bila regangan kulit tungkai bawah masih tinggi)."
       },
       expectedSummary:
-        "Telah dilakukan tindakan asepsis sentrifugal, pemasangan duk bolong steril, infiltrasi lidokain 2% dengan aspirasi negatif, serta penjahitan 3 simpul simple interrupted suture (surgeon's knot 2-1-1 di sisi luka, ekor benang 0,5-1 cm) pada vulnus laceratum bersih 3 cm regio kruris anterior sinistra, dilanjutkan wound dressing steril dan edukasi kontrol angkat benang 10-14 hari.",
+        "Telah dilakukan antisepsis povidon iodin secukupnya dari tengah ke perifer, pemasangan duk bolong steril, anestesi lokal infiltrasi diamond (skin wheal + aspirasi negatif), serta penjahitan 3 simpul simple interrupted suture (jarum 2/3 dari ujung tajam tanpa jari, tusukan 90 derajat keluar dengan instrumen, surgical knot instrumen di sisi luka, ekor benang tidak terlalu pendek 0,5-1 cm) pada vulnus laceratum bersih 3 cm regio kruris anterior sinistra, dilanjutkan wound dressing kasa steril nyata dan edukasi 3 poin (tetap kering, ganti kasa bila basah, kontrol lepas benang setelah 1 minggu).",
       vivaQuestion:
-        "Mengapa jarum jahit wajib ditusukkan tegak lurus (90 derajat) terhadap permukaan kulit dan simpul harus ditarik ke salah satu sisi luka?",
+        "Mengapa jarum wajib ditusukkan tegak lurus (90 derajat) serta benang tidak dipotong terlalu pendek, dan bagaimana teknik pencabutan benang jahitan (angkat jahitan) yang aseptik?",
       vivaAnswerKey:
-        "Tusukan 90 derajat mengikuti kelengkungan jarum menghasilkan eversi ringan tepi luka sehingga lapisan dermis bertemu dermis dengan baik (mencegah inversi tepi kulit yang menghambat penyembuhan). Simpul diletakkan di tepi luka agar tidak mengiritasi garis epitelisasi luka, mengurangi penumpukan krusta di atas insisi, dan memudahkan identifikasi saat pencabutan benang."
+        "Tusukan 90 derajat menghasilkan eversi tepi luka sehingga dermis bertemu dermis dengan baik, sedangkan ekor benang disisakan 0,5-1 cm agar simpul tidak mudah terlepas dan mudah dijepit saat angkat jahitan. Saat pencabutan benang: lakukan antisepsis, jepit dan angkat sedikit simpul dengan pinset, gunting SATU sisi benang tepat di bawah simpul dekat permukaan kulit, lalu tarik benang ke arah garis luka agar bagian benang luar yang terpapar udara tidak ikut tertarik menembus jaringan bawah kulit."
     }
   ]
 };

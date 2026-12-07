@@ -327,6 +327,104 @@ interface PrerequisiteCheckIssue {
   guideMessage: string;
 }
 
+function checkTrueClinicalSequenceViolation(params: {
+  station: StationDefinition;
+  performed: PerformedActionRecord[];
+  action: StationAction;
+}): PrerequisiteCheckIssue | null {
+  const { station, performed, action } = params;
+
+  // a) Station pf-gastro: abdominal percussion or palpation BEFORE auskultasi_abdomen
+  if (
+    station.id === "pf-gastro" &&
+    action.category === "pemeriksaan" &&
+    /^(perkusi|palpasi)/i.test(action.id)
+  ) {
+    const hasAuscultated = performed.some(
+      (p) => p.actionId === "auskultasi_abdomen" || /auskultasi_abdomen/i.test(p.actionId)
+    );
+    if (!hasAuscultated) {
+      return {
+        id: "disc_urutan_gastro_auskultasi",
+        severity: "mayor",
+        category: "urutan_terbalik",
+        title: "Urutan Pemeriksaan Terbalik: Perkusi/Palpasi Sebelum Auskultasi Abdomen",
+        detail: `Melakukan "${action.label}" sebelum auskultasi bising usus abdomen (perkusi dan palpasi dapat mengubah frekuensi bising usus).`,
+        guideMessage:
+          "Sesuai daftar tilik FKUI: lakukan [Auskultasi Bising Usus] terlebih dahulu sebelum melakukan perkusi atau palpasi abdomen agar tidak mengubah bising usus."
+      };
+    }
+  }
+
+  // b) Station kateter: inflating catheter balloon BEFORE inserting the catheter
+  if (station.id === "kateter" && /inflasi_balon/i.test(action.id)) {
+    const hasInserted = performed.some(
+      (p) => p.actionId === "insersi_kateter_foley" || /insersi_kateter/i.test(p.actionId)
+    );
+    if (!hasInserted) {
+      return {
+        id: "disc_urutan_kateter_insersi",
+        severity: "mayor",
+        category: "urutan_terbalik",
+        title: "Urutan Prosedur Terbalik: Inflasi Balon Sebelum Insersi Kateter",
+        detail: `Melakukan "${action.label}" sebelum kateter Foley diinsersikan masuk ke kandung kemih hingga urin mengalir keluar.`,
+        guideMessage:
+          "Sesuai keselamatan pasien dan daftar tilik FKUI: lakukan [Insersi Kateter Foley] hingga urin keluar terlebih dahulu sebelum mengembangkan balon pengunci."
+      };
+    }
+  }
+
+  // c) Station bss: suturing BEFORE local anesthesia
+  if (
+    station.id === "bss" &&
+    /^(jahit|tusukan_jarum|pegang_jarum|simpul_surgeons_knot|potong_benang)/i.test(action.id)
+  ) {
+    const hasAnesthesia = performed.some((p) =>
+      /^(anestesi|infiltrasi_lidokain|infiltrasi_tanpa_aspirasi)/i.test(p.actionId)
+    );
+    if (!hasAnesthesia) {
+      return {
+        id: "disc_urutan_bss_anestesi",
+        severity: "mayor",
+        category: "urutan_terbalik",
+        title: "Urutan Prosedur Terbalik: Penjahitan Luka Sebelum Anestesi Lokal",
+        detail: `Melakukan penjahitan luka ("${action.label}") sebelum memberikan anestesi lokal pada tepi luka.`,
+        guideMessage:
+          "Sesuai keselamatan pasien dan daftar tilik FKUI: lakukan [Infiltrasi Lidokain 2% dengan Aspirasi] terlebih dahulu sebelum melakukan penjahitan luka."
+      };
+    }
+  }
+
+  // d) Station agd: arterial puncture BEFORE Modified Allen Test
+  if (station.id === "agd" && /pungsi_arteri/i.test(action.id)) {
+    const hasAllenTest = performed.some((p) => /allen_test|tes_allen/i.test(p.actionId));
+    if (!hasAllenTest) {
+      return {
+        id: "disc_urutan_agd_allen",
+        severity: "mayor",
+        category: "urutan_terbalik",
+        title: "Urutan Prosedur Terbalik: Pungsi Arteri Sebelum Modified Allen Test",
+        detail: `Melakukan "${action.label}" sebelum memastikan patensi sirkulasi kolateral arteri ulnaris melalui Modified Allen Test.`,
+        guideMessage:
+          "Sesuai keselamatan pasien dan daftar tilik FKUI: lakukan [Modified Allen Test] terlebih dahulu sebelum melakukan pungsi arteri radialis."
+      };
+    }
+  }
+
+  return null;
+}
+
+function isGuideBlockingIssue(issue: PrerequisiteCheckIssue): boolean {
+  if (issue.category === "jebakan_alat_prosedur") return true;
+  if (issue.category === "lupa_cuci_tangan") return true;
+  if (issue.category === "pelanggaran_sterilitas") return true;
+  if (issue.category === "urutan_terbalik") return true;
+  if (issue.category === "tanpa_izin_pasien" && issue.id === "disc_tanpa_informed_consent") {
+    return true;
+  }
+  return false;
+}
+
 function inspectActionViolations(params: {
   station: StationDefinition;
   currentState: OsceRoomState;
@@ -336,13 +434,25 @@ function inspectActionViolations(params: {
   const { station, currentState, performed, action } = params;
   const issues: PrerequisiteCheckIssue[] = [];
 
+  const pushUniqueIssue = (issue: PrerequisiteCheckIssue) => {
+    if (!issues.some((existing) => existing.id === issue.id)) {
+      issues.push(issue);
+    }
+  };
+
+  const isNonExamFlowCategory =
+    action.category === "komunikasi" ||
+    action.category === "posisi_privasi" ||
+    action.category === "cuci_apd" ||
+    action.category === "penutup";
+
   // 1. Direct Trap Action (e.g. NaCl for catheter balloon, right-hand laryngoscope, inverted X-ray film, wrong ECG lead)
   if (action.isTrapAction) {
     const reason = stripEmDash(
       action.trapWarningNote ||
         `Tindakan "${action.label}" merupakan kesalahan prosedur atau pemilihan alat pada stasiun ini.`
     );
-    issues.push({
+    pushUniqueIssue({
       id: `disc_trap_${action.id}`,
       severity: "mayor",
       category: "jebakan_alat_prosedur",
@@ -356,30 +466,13 @@ function inspectActionViolations(params: {
     t.satisfiedByActions?.includes(action.id)
   );
 
-  // Check if user picked a distractor position or distractor non-sterile glove in a sterile station
-  if (action.setsPosition && matchingTiliks.length === 0 && !action.isTrapAction) {
-    const allRequiredPos = Array.from(
-      new Set(station.tilikItems.flatMap((t) => t.requiredPositions || []))
-    );
-    if (allRequiredPos.length > 0 && !allRequiredPos.includes(action.setsPosition)) {
-      const expectedLabel = allRequiredPos.map((p) => POSITION_LABELS[p]).join(" atau ");
-      issues.push({
-        id: `disc_wrong_pos_choice_${action.setsPosition}`,
-        severity: "minor",
-        category: "salah_posisi_pasien",
-        title: `Instruksi Posisi Kurang Tepat (${POSITION_LABELS[action.setsPosition]})`,
-        detail: `Mengatur pasien ke posisi ${POSITION_LABELS[action.setsPosition]}, padahal prosedur ini membutuhkan posisi ${expectedLabel}.`,
-        guideMessage: `Sesuai daftar tilik FKUI: untuk stasiun ini, posisikan pasien pada ${expectedLabel}.`
-      });
-    }
-  }
-
+  // Check if user picked a distractor non-sterile glove in a strictly sterile station
   if (action.setsGlove === "clean" && matchingTiliks.length === 0 && !action.isTrapAction) {
     const requiresSterile = station.tilikItems.some((t) => t.requiredGlove === "sterile");
     const usesClean = station.tilikItems.some((t) => t.requiredGlove === "clean");
     if (requiresSterile && !usesClean) {
-      issues.push({
-        id: "disc_sterilitas_pilih_nonsteril",
+      pushUniqueIssue({
+        id: "disc_sterilitas_handscoen",
         severity: "mayor",
         category: "pelanggaran_sterilitas",
         title: "Memakai Handscoen Non-Steril pada Prosedur Steril",
@@ -393,32 +486,25 @@ function inspectActionViolations(params: {
   const actionSetsConsent = isActionSettingConsent(station, action);
   const actionSetsIdentity = isActionSettingIdentity(action);
 
-  // 2. Informed Consent Check
+  // 2. Informed Consent Check (never flag on komunikasi, posisi_privasi, cuci_apd, or penutup)
   const hasConsentStep = stationHasExplicitConsentStep(station);
-  const earlierInRowSetsConsent = matchingTiliks.some((t) => {
-    const idx = (t.satisfiedByActions || []).indexOf(action.id);
-    if (idx <= 0) return false;
-    return (t.satisfiedByActions || [])
-      .slice(0, idx)
-      .some((prevId) => {
-        const prevAct = station.availableActions.find((a) => a.id === prevId);
-        return prevAct ? isActionSettingConsent(station, prevAct) : false;
-      });
-  });
+  const touchesPatientOrFilmInAlat =
+    action.category === "alat" &&
+    (station.id === "radiologi"
+      ? matchingTiliks.some((t) => t.requiresConsentBefore)
+      : matchingTiliks.some((t) => t.requiresExposureBefore));
 
   const needsConsent =
+    !isNonExamFlowCategory &&
     !actionSetsConsent &&
     !actionSetsIdentity &&
     hasConsentStep &&
-    (matchingTiliks.some((t) => t.requiresConsentBefore) ||
-      earlierInRowSetsConsent ||
-      Boolean(action.setsExposure) ||
-      action.category === "pemeriksaan");
+    (action.category === "pemeriksaan" || touchesPatientOrFilmInAlat);
 
   if (needsConsent && !currentState.consentGiven) {
     const consentAct = station.availableActions.find((a) => isActionSettingConsent(station, a));
     const consentLabel = consentAct ? consentAct.label : "Informed Consent & Penjelasan Prosedur";
-    issues.push({
+    pushUniqueIssue({
       id: "disc_tanpa_informed_consent",
       severity: "mayor",
       category: "tanpa_izin_pasien",
@@ -428,18 +514,11 @@ function inspectActionViolations(params: {
     });
   }
 
-  // 3. Handwash Check
+  // 3. Handwash Check (never flag on komunikasi, posisi_privasi, or penutup)
   const initialHwStep = findInitialHandwashStepNumber(station);
-  const earlierInRowSetsHandwash = matchingTiliks.some((t) => {
-    const idx = (t.satisfiedByActions || []).indexOf(action.id);
-    if (idx <= 0) return false;
-    return (t.satisfiedByActions || [])
-      .slice(0, idx)
-      .some((prevId) => {
-        const prevAct = station.availableActions.find((a) => a.id === prevId);
-        return Boolean(prevAct?.setsHandwash);
-      });
-  });
+  const isGloveDonningNeedingHw =
+    (action.setsGlove === "clean" || action.setsGlove === "sterile") &&
+    matchingTiliks.some((t) => t.requiresHandwashBefore);
 
   const isAfterInitialHandwash =
     initialHwStep !== null &&
@@ -450,14 +529,17 @@ function inspectActionViolations(params: {
   const needsHandwash =
     !action.setsHandwash &&
     action.category !== "komunikasi" &&
-    (matchingTiliks.some((t) => t.requiresHandwashBefore) ||
-      earlierInRowSetsHandwash ||
-      isAfterInitialHandwash);
+    action.category !== "posisi_privasi" &&
+    action.category !== "penutup" &&
+    ((action.category === "pemeriksaan" &&
+      (matchingTiliks.some((t) => t.requiresHandwashBefore) || isAfterInitialHandwash)) ||
+      (action.category === "alat" && matchingTiliks.some((t) => t.requiresHandwashBefore)) ||
+      isGloveDonningNeedingHw);
 
   if (needsHandwash && !currentState.handWashed) {
     const hwAct = findInitialHandwashAction(station);
     const hwLabel = hwAct ? hwAct.label : "Cuci Tangan 6 Langkah WHO";
-    issues.push({
+    pushUniqueIssue({
       id: "disc_lupa_cuci_tangan_awal",
       severity: "mayor",
       category: "lupa_cuci_tangan",
@@ -468,99 +550,121 @@ function inspectActionViolations(params: {
   }
 
   // 4. Exposure / Privacy Permission Check
+  // Only check on actual pemeriksaan actions, never on komunikasi/posisi_privasi/cuci_apd/penutup,
+  // and do not stack a second tanpa_izin_pasien violation when general informed consent is already missing.
   const hasExposureStep = stationHasExposureAction(station);
   const needsExposure =
+    action.category === "pemeriksaan" &&
     !action.setsExposure &&
     hasExposureStep &&
     matchingTiliks.some((t) => t.requiresExposureBefore);
 
-  if (needsExposure && !currentState.clothingExposed) {
+  if (needsExposure && !currentState.clothingExposed && currentState.consentGiven) {
     const expAct = station.availableActions.find((a) => Boolean(a.setsExposure));
     const expLabel = expAct ? expAct.label : "Izin Membuka Pakaian Area Pemeriksaan";
-    issues.push({
+    pushUniqueIssue({
       id: "disc_tanpa_izin_buka_pakaian",
-      severity: "mayor",
+      severity: "minor",
       category: "tanpa_izin_pasien",
-      title: "Memeriksa Area Tubuh Tanpa Izin Membuka Pakaian",
-      detail: `Melakukan "${action.label}" saat pakaian area pemeriksaan masih tertutup / belum meminta izin membuka pakaian pasien.`,
-      guideMessage: `Sesuai daftar tilik FKUI: minta izin dan lakukan [${expLabel}] terlebih dahulu.`
+      title: "Belum Meminta Izin Membuka Pakaian Area Pemeriksaan",
+      detail: `Melakukan "${action.label}" saat pakaian area pemeriksaan masih tertutup / belum tercatat izin membuka pakaian pasien.`,
+      guideMessage: `Ingat meminta izin dan melakukan [${expLabel}] agar area pemeriksaan terpapar dengan tetap menjaga privasi pasien.`
     });
   }
 
-  // 5. Required Patient Position Check
-  for (const tilik of matchingTiliks) {
-    if (tilik.requiredPositions && tilik.requiredPositions.length > 0) {
-      const targetPositions = tilik.requiredPositions;
-      const satisfiesItself =
-        action.setsPosition && targetPositions.includes(action.setsPosition);
-      if (!satisfiesItself && !targetPositions.includes(currentState.patientPosition)) {
-        const expectedPosText = targetPositions.map((p) => POSITION_LABELS[p]).join(" / ");
-        const currentPosText = POSITION_LABELS[currentState.patientPosition];
-        const posKey = targetPositions.slice().sort().join("_");
-        issues.push({
-          id: `disc_salah_posisi_${posKey}`,
+  // 5. Required Patient Position Check (only on pemeriksaan; single station-wide ID disc_salah_posisi_pasien)
+  if (action.category === "pemeriksaan") {
+    for (const tilik of matchingTiliks) {
+      if (tilik.requiredPositions && tilik.requiredPositions.length > 0) {
+        const targetPositions = tilik.requiredPositions;
+        const satisfiesItself =
+          action.setsPosition && targetPositions.includes(action.setsPosition);
+        const isCompatibleSeatedNgt =
+          station.id === "ngt" &&
+          currentState.patientPosition === "duduk_pemeriksaan" &&
+          targetPositions.includes("semi_fowler");
+
+        if (
+          !satisfiesItself &&
+          !isCompatibleSeatedNgt &&
+          !targetPositions.includes(currentState.patientPosition)
+        ) {
+          const expectedPosText = targetPositions.map((p) => POSITION_LABELS[p]).join(" / ");
+          const currentPosText = POSITION_LABELS[currentState.patientPosition];
+
+          const isStillInConsultChair =
+            currentState.patientPosition === "duduk_konsultasi" &&
+            !targetPositions.includes("duduk_konsultasi");
+          const isIncompatibleUprightProcedure =
+            currentState.patientPosition === "duduk_pemeriksaan" &&
+            targetPositions.every((p) => p !== "duduk_pemeriksaan" && p !== "semi_fowler") &&
+            (station.id === "colok-dubur" ||
+              station.id === "kateter" ||
+              station.id === "intubasi");
+
+          const posSeverity: "mayor" | "minor" =
+            isStillInConsultChair || isIncompatibleUprightProcedure ? "mayor" : "minor";
+
+          pushUniqueIssue({
+            id: "disc_salah_posisi_pasien",
+            severity: posSeverity,
+            category: "salah_posisi_pasien",
+            title:
+              posSeverity === "mayor"
+                ? `Salah Posisi Pasien (${currentPosText})`
+                : `Variasi Posisi Tempat Tidur Kurang Ideal (${currentPosText})`,
+            detail: `Melakukan "${action.label}" pada posisi ${currentPosText}, idealnya pasien diposisikan ${expectedPosText}.`,
+            guideMessage: `Posisikan pasien ke [${expectedPosText}] agar pemeriksaan lebih optimal (posisi saat ini: ${currentPosText}).`
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  // 6. Required Glove / Sterility Check (never on komunikasi, posisi_privasi, cuci_apd, or penutup)
+  if (!isNonExamFlowCategory) {
+    for (const tilik of matchingTiliks) {
+      if (!tilik.requiredGlove || tilik.requiredGlove === "bare") continue;
+      const effectiveGlove = action.setsGlove ?? currentState.gloveState;
+
+      if (tilik.requiredGlove === "sterile" && effectiveGlove !== "sterile") {
+        pushUniqueIssue({
+          id: "disc_sterilitas_handscoen",
           severity: "mayor",
-          category: "salah_posisi_pasien",
-          title: `Salah Posisi Pasien Saat ${stripEmDash(tilik.label)}`,
-          detail: `Melakukan "${action.label}" pada posisi ${currentPosText}, seharusnya pasien diposisikan ${expectedPosText}.`,
-          guideMessage: `Sesuai daftar tilik FKUI: instruksikan pasien ke posisi [${expectedPosText}] terlebih dahulu (posisi saat ini: ${currentPosText}).`
+          category: "pelanggaran_sterilitas",
+          title: "Pelanggaran Sterilitas: Tanpa Handscoen Steril",
+          detail: `Melakukan tindakan steril "${action.label}" dengan kondisi tangan: ${GLOVE_LABELS[currentState.gloveState]}.`,
+          guideMessage:
+            "Sesuai daftar tilik FKUI: kenakan [Handscoen Steril Bedah] terlebih dahulu sebelum melakukan tindakan steril ini."
+        });
+      } else if (
+        tilik.requiredGlove === "clean" &&
+        effectiveGlove !== "clean" &&
+        effectiveGlove !== "sterile"
+      ) {
+        pushUniqueIssue({
+          id: "disc_sterilitas_handscoen",
+          severity: "mayor",
+          category: "pelanggaran_sterilitas",
+          title: "Tidak Memakai Sarung Tangan Pemeriksaan",
+          detail: `Melakukan "${action.label}" tanpa mengenakan handscoen bersih.`,
+          guideMessage:
+            "Sesuai daftar tilik FKUI: kenakan [Handscoen Bersih] terlebih dahulu sebelum melakukan prosedur ini."
         });
       }
     }
   }
 
-  // 6. Required Glove / Sterility Check
-  for (const tilik of matchingTiliks) {
-    if (!tilik.requiredGlove || tilik.requiredGlove === "bare") continue;
-    const effectiveGlove = action.setsGlove ?? currentState.gloveState;
-
-    if (tilik.requiredGlove === "sterile" && effectiveGlove !== "sterile") {
-      issues.push({
-        id: "disc_sterilitas_butuh_steril",
-        severity: "mayor",
-        category: "pelanggaran_sterilitas",
-        title: "Pelanggaran Sterilitas: Tanpa Handscoen Steril",
-        detail: `Melakukan tindakan steril "${action.label}" dengan kondisi tangan: ${GLOVE_LABELS[currentState.gloveState]}.`,
-        guideMessage: `Sesuai daftar tilik FKUI: kenakan [Handscoen Steril Bedah] terlebih dahulu sebelum melakukan tindakan steril ini.`
-      });
-    } else if (
-      tilik.requiredGlove === "clean" &&
-      effectiveGlove !== "clean" &&
-      effectiveGlove !== "sterile"
-    ) {
-      issues.push({
-        id: "disc_sterilitas_butuh_handscoen",
-        severity: "mayor",
-        category: "pelanggaran_sterilitas",
-        title: "Tidak Memakai Sarung Tangan Pemeriksaan",
-        detail: `Melakukan "${action.label}" tanpa mengenakan handscoen bersih.`,
-        guideMessage:
-          "Sesuai daftar tilik FKUI: kenakan [Handscoen Bersih] terlebih dahulu sebelum melakukan prosedur ini."
-      });
-    }
-  }
-
-  // 7. Sequence / Order Dependency Check (`mustComeAfterTilikIds`)
-  for (const tilik of matchingTiliks) {
-    if (!tilik.mustComeAfterTilikIds || tilik.mustComeAfterTilikIds.length === 0) continue;
-    for (const prereqId of tilik.mustComeAfterTilikIds) {
-      const prereqTilik = station.tilikItems.find((t) => t.id === prereqId);
-      if (!prereqTilik) continue;
-      const prereqStatus = getTilikCompletionStatus(station, prereqTilik, performed, "");
-      if (!prereqStatus.isComplete) {
-        const missingSubAct = prereqStatus.nextActionId
-          ? station.availableActions.find((a) => a.id === prereqStatus.nextActionId)
-          : null;
-        const missingName = missingSubAct ? missingSubAct.label : prereqTilik.label;
-        issues.push({
-          id: `disc_urutan_${prereqTilik.id}_before_${tilik.id}`,
-          severity: "mayor",
-          category: "urutan_terbalik",
-          title: `Urutan Terbalik: ${stripEmDash(tilik.label)} Sebelum ${stripEmDash(prereqTilik.label)}`,
-          detail: `Melakukan "${action.label}" sebelum menyelesaikan "${missingName}".`,
-          guideMessage: `Sesuai urutan daftar tilik FKUI: selesaikan [${missingName}] terlebih dahulu sebelum melakukan [${action.label}].`
-        });
-      }
+  // 7. True Clinical-Validity / Patient-Safety Sequence Errors ONLY
+  if (!isNonExamFlowCategory) {
+    const seqIssue = checkTrueClinicalSequenceViolation({
+      station,
+      performed,
+      action
+    });
+    if (seqIssue) {
+      pushUniqueIssue(seqIssue);
     }
   }
 
@@ -606,25 +710,38 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
     action
   });
 
-  if (mode === "terpandu" && issues.length > 0) {
-    return {
-      blockedByGuide: true,
-      guideMessage: stripEmDash(issues[0].guideMessage),
-      nextState: currentState,
-      nextPerformed: performed,
-      nextDiscrepancies: discrepancies,
-      readoutText: currentState.lastReadout
-    };
+  if (mode === "terpandu") {
+    const blockingIssues = issues.filter(isGuideBlockingIssue);
+    if (blockingIssues.length > 0) {
+      return {
+        blockedByGuide: true,
+        guideMessage: stripEmDash(blockingIssues[0].guideMessage),
+        nextState: currentState,
+        nextPerformed: performed,
+        nextDiscrepancies: discrepancies,
+        readoutText: currentState.lastReadout
+      };
+    }
   }
 
-  // In mode === "osce_real" (or mode === "terpandu" with zero violations):
-  // Never block, never warn; mutate 3D room state immediately and record silent discrepancies!
+  // In mode === "osce_real" (or mode === "terpandu" with no critical blocking violations):
+  // Mutate 3D room state immediately; gently remind non-blocking pose/exposure notes in terpandu,
+  // or silently record deduplicated discrepancies in osce_real.
   const { nextState, readoutText } = mutateRoomStateForAction(
     station,
     activeCase,
     currentState,
     action
   );
+
+  const gentleGuideNote =
+    mode === "terpandu" && issues.length > 0 ? stripEmDash(issues[0].guideMessage) : undefined;
+  const effectiveReadout = gentleGuideNote
+    ? stripEmDash(`${readoutText} (Ingat: ${gentleGuideNote})`)
+    : readoutText;
+  const finalNextState: OsceRoomState = gentleGuideNote
+    ? { ...nextState, lastReadout: effectiveReadout }
+    : nextState;
 
   const nextPerformed: PerformedActionRecord[] = [
     ...performed,
@@ -636,13 +753,11 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
     }
   ];
 
-  const existingIds = new Set(discrepancies.map((d) => d.id));
   const nextDiscrepancies = [...discrepancies];
 
   if (mode === "osce_real") {
     for (const issue of issues) {
-      if (!existingIds.has(issue.id)) {
-        existingIds.add(issue.id);
+      if (!nextDiscrepancies.some((d) => d.id === issue.id)) {
         nextDiscrepancies.push({
           id: issue.id,
           timestampSec: Math.max(0, Math.round(elapsedSec)),
@@ -657,10 +772,11 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
 
   return {
     blockedByGuide: false,
-    nextState,
+    guideMessage: gentleGuideNote,
+    nextState: finalNextState,
     nextPerformed,
     nextDiscrepancies,
-    readoutText
+    readoutText: effectiveReadout
   };
 }
 
@@ -961,6 +1077,228 @@ export function buildIdealReferenceText(
   return stripEmDash(activeCase.expectedSummary);
 }
 
+const GENERIC_TILIK_WORDS = new Set([
+  ...INDONESIAN_STOPWORDS,
+  "pemeriksaan",
+  "pasien",
+  "prosedur",
+  "tindakan",
+  "melakukan",
+  "evaluasi",
+  "sesuai",
+  "panduan",
+  "langkah",
+  "dokter",
+  "tangan",
+  "daerah",
+  "regio",
+  "area",
+  "bagian",
+  "secara",
+  "hingga",
+  "setelah",
+  "sebelum",
+  "dengan",
+  "menggunakan",
+  "meminta",
+  "memastikan",
+  "menilai"
+]);
+
+function normalizeTranscriptWithSttVariants(rawText: string): string {
+  const base = normalizeText(rawText);
+  if (!base) return "";
+
+  return base
+    .replace(/\b(sprinkle|spingter|spinkter|sfinkter|spin\s+ter)\b/g, "sfingter")
+    .replace(/\b(lampu|ampulla|ampul)\b/g, "ampula")
+    .replace(/\b(postat|poster|prostata)\b/g, "prostat")
+    .replace(/\b(telaga|keraba)\b/g, "teraba")
+    .replace(/\b(handskun|hanskun|henskun|sarung\s+tangan)\b/g, "handscoen")
+    .replace(/\b(kassa)\b/g, "kasa")
+    .replace(/\b(seka\s+anus|lap\s+anus|usap\s+anus|membersihkan\s+anus)\b/g, "bersihkan anus kasa")
+    .replace(/\b(tarik\s+nafas|napas\s+dalam|nafas\s+dalam)\b/g, "tarik napas")
+    .replace(/\b(mengedan)\b/g, "mengejan")
+    .replace(/\b(okultasi)\b/g, "auskultasi")
+    .replace(/\b(alen)\b/g, "allen")
+    .replace(/\b(akuabides)\b/g, "aquabidest")
+    .replace(/\b(mokosa)\b/g, "mukosa")
+    .replace(/\b(sirkus)\b/g, "sulkus")
+    .replace(/\b(sekitar\s+anus|peri\s+anal)\b/g, "perianal");
+}
+
+function hasTranscriptEvidenceForTilik(
+  station: StationDefinition,
+  tilik: ConciseTilikItem,
+  normTranscript: string
+): boolean {
+  if (!normTranscript || normTranscript.length < 6) return false;
+
+  const idAndLabel = `${tilik.id} ${tilik.label}`.toLowerCase();
+
+  // 1. Targeted clinical & STT-tolerant checkpoint patterns
+  if (/salam|identitas/.test(idAndLabel) && !/consent/.test(idAndLabel)) {
+    if (
+      /\b(selamat\s+(pagi|siang|sore|malam)|perkenalkan|dokter\s+muda|nama\s+(bapak|ibu|pasien|lengkap)|tanggal\s+lahir|identitas)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/consent|persetujuan/.test(idAndLabel)) {
+    if (
+      /\b(izin|persetujuan|bersedia|setuju|informed\s+consent|jelaskan\s+prosedur|tujuan\s+pemeriksaan)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/posisi|paparan|privasi/.test(idAndLabel)) {
+    if (
+      /\b(berbaring|telentang|miring\s+kiri|litotomi|dorsal\s+recumbent|semi\s+fowler|sniffing|duduk\s+tegak|buka\s+(baju|pakaian|celana)|turunkan\s+celana|tirai)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/cuci/.test(idAndLabel) && !/akhir|lepas|penutup/.test(idAndLabel)) {
+    if (/\b(cuci\s+tangan|handrub|handwash|6\s+langkah|enam\s+langkah|wastafel)\b/.test(normTranscript)) {
+      return true;
+    }
+  }
+
+  if (/handscoen/.test(idAndLabel) && !/cek_handscoen|lepas/.test(idAndLabel)) {
+    if (/\b(pakai\s+handscoen|kenakan\s+handscoen|handscoen\s+(bersih|steril))\b/.test(normTranscript)) {
+      return true;
+    }
+  }
+
+  if (/inspeksi_perianal/.test(idAndLabel)) {
+    if (
+      /\b(inspeksi\s+perianal|perianal|hemoroid\s+eksterna|fisura|fistula|lihat\s+anus)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/jeli_pelumas|lubrikasi/.test(idAndLabel)) {
+    if (/\b(jeli|gel|pelumas|lubrikan|lubrikasi)\b/.test(normTranscript)) {
+      return true;
+    }
+  }
+
+  if (/insersi_rektum/.test(idAndLabel)) {
+    if (
+      /\b(sfingter|ampula|tarik\s+napas|mengejan|tonus|mukosa\s+(licin|rektum|rekti)|masukkan\s+(jari|telunjuk))\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/evaluasi_prostat/.test(idAndLabel)) {
+    const mentionsProstate = /\bprostat\b/.test(normTranscript);
+    const mentionsEvalFinding =
+      /\b(jam\s+12|kenyal|simetris|sulkus|lobus|permukaan|licin|rata|nodul|teraba|nyeri\s+tekan|ukuran|pole|polus|raba\s+prostat|evaluasi\s+prostat)\b/.test(
+        normTranscript
+      );
+    if (mentionsProstate && mentionsEvalFinding) {
+      return true;
+    }
+  }
+
+  if (/cek_handscoen_kasa/.test(idAndLabel)) {
+    if (
+      /\b(kasa|bersihkan\s+anus|keluarkan\s+jari|tarik\s+jari|feses|darah|lendir)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  if (/lepas_cuci_akhir|cuci_tangan_akhir|penutup|laporan_penutup/.test(idAndLabel)) {
+    if (
+      /\b(lepas\s+handscoen|cuci\s+tangan\s+(akhir|lagi|kembali|sesudah|setelah|penutup)|rapikan\s+(alat|pakaian)|pakai\s+(celana|pakaian|baju)\s+kembali|berpakaian\s+kembali|terima\s+kasih|kesimpulan|edukasi)\b/.test(
+        normTranscript
+      )
+    ) {
+      return true;
+    }
+  }
+
+  // 2. General multi-keyword match across tilik label/criteria & action labels
+  const actionText = (tilik.satisfiedByActions || [])
+    .map((id) => station.availableActions.find((a) => a.id === id)?.label || "")
+    .join(" ");
+  const rawTokens = normalizeTranscriptWithSttVariants(
+    `${tilik.label} ${tilik.criteria} ${actionText}`
+  )
+    .split(" ")
+    .filter((tok) => tok.length >= 4 && !GENERIC_TILIK_WORDS.has(tok));
+
+  const distinctiveTokens = Array.from(new Set(rawTokens));
+  if (distinctiveTokens.length === 0) return false;
+
+  const matchedTokens = distinctiveTokens.filter((tok) => normTranscript.includes(tok));
+  if (matchedTokens.length >= 2) {
+    return true;
+  }
+  if (
+    distinctiveTokens.length <= 2 &&
+    matchedTokens.length === 1 &&
+    matchedTokens[0].length >= 6
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function isMinorOrClosingTilikStep(
+  station: StationDefinition,
+  tilik: ConciseTilikItem,
+  atLeastSixtyPercentPerformed: boolean
+): boolean {
+  if (tilik.stepNumber === station.tilikItems.length) {
+    return true;
+  }
+  if (!atLeastSixtyPercentPerformed) {
+    return false;
+  }
+  if (tilik.stepNumber >= station.tilikItems.length - 1) {
+    return true;
+  }
+  const combined = `${tilik.id} ${tilik.label}`.toLowerCase();
+  if (
+    /penutup|akhir|lepas|rapikan|edukasi|laporan|posisi|paparan|privasi|hangat|fiksasi|dressing|bersihkan|salam/.test(
+      combined
+    )
+  ) {
+    return true;
+  }
+  const actionIds = tilik.satisfiedByActions || [];
+  if (
+    actionIds.length > 0 &&
+    actionIds.every((id) => {
+      const act = station.availableActions.find((a) => a.id === id);
+      return act ? act.category !== "pemeriksaan" : false;
+    })
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function gradeStationDeterministic(
   params: GradeStationParams
 ): StationEvaluationResult {
@@ -974,10 +1312,11 @@ export function gradeStationDeterministic(
     elapsedSec = station.durationSec
   } = params;
 
-  // Chronological replay to audit per-action prerequisites accurately
+  // Chronological replay to audit per-action major prerequisites without cascading penalties
   let replayState = createInitialRoomState(station, activeCase);
   const replayPerformed: PerformedActionRecord[] = [];
   const violatedActionIds = new Map<string, string>();
+  const seenReplayMajorIssueIds = new Set<string>();
   const trapActionsClicked: StationAction[] = [];
 
   for (const rec of performed) {
@@ -992,16 +1331,27 @@ export function gradeStationDeterministic(
       performed: replayPerformed,
       action: act
     });
-    if (issues.length > 0 && !violatedActionIds.has(act.id)) {
-      violatedActionIds.set(act.id, issues[0].title);
+    const firstNewMajorIssue = issues.find(
+      (iss) => iss.severity === "mayor" && !seenReplayMajorIssueIds.has(iss.id)
+    );
+    if (firstNewMajorIssue && !violatedActionIds.has(act.id)) {
+      seenReplayMajorIssueIds.add(firstNewMajorIssue.id);
+      violatedActionIds.set(act.id, firstNewMajorIssue.title);
     }
     replayState = mutateRoomStateForAction(station, activeCase, replayState, act).nextState;
     replayPerformed.push(rec);
   }
 
-  const finalDiscrepancies: SilentDiscrepancy[] = [...discrepancies];
-  const existingDiscIds = new Set(finalDiscrepancies.map((d) => d.id));
+  const finalDiscrepancies: SilentDiscrepancy[] = [];
+  const existingDiscIds = new Set<string>();
+  for (const d of discrepancies) {
+    if (!existingDiscIds.has(d.id)) {
+      existingDiscIds.add(d.id);
+      finalDiscrepancies.push(d);
+    }
+  }
   const evalTimestamp = Math.max(0, Math.round(elapsedSec));
+  const normTranscript = normalizeTranscriptWithSttVariants(essayText);
 
   const rowGrades: TilikRowGrade[] = station.tilikItems.map((tilik) => {
     if (tilik.evaluatedFromEssay) {
@@ -1073,11 +1423,25 @@ export function gradeStationDeterministic(
     };
   });
 
-  // Evaluation-time ONLY: append completely skipped critical checkpoints (e.g. closing handwash)
+  const evidencedRowCount = station.tilikItems.filter((tilik) => {
+    const row = rowGrades.find((r) => r.tilikId === tilik.id);
+    if (row && row.score > 0) return true;
+    return !tilik.evaluatedFromEssay && hasTranscriptEvidenceForTilik(station, tilik, normTranscript);
+  }).length;
+  const stationPerformedRatio =
+    station.tilikItems.length > 0 ? evidencedRowCount / station.tilikItems.length : 0;
+  const atLeastSixtyPercentPerformed = stationPerformedRatio >= 0.6;
+
+  // Evaluation-time ONLY: append genuinely skipped checkpoints not evidenced in actions or transcript
   for (const tilik of station.tilikItems) {
     if (tilik.evaluatedFromEssay) continue;
     const row = rowGrades.find((r) => r.tilikId === tilik.id);
     if (!row || row.score > 0) continue;
+
+    // Do not mark as langkah_terlewat if spoken/typed console transcript contains clear evidence
+    if (hasTranscriptEvidenceForTilik(station, tilik, normTranscript)) {
+      continue;
+    }
 
     const combinedText = `${tilik.id} ${tilik.label} ${tilik.criteria}`;
     const isClosingHandwash =
@@ -1107,10 +1471,17 @@ export function gradeStationDeterministic(
     const discId = `disc_skip_tilik_${tilik.id}`;
     if (!existingDiscIds.has(discId)) {
       existingDiscIds.add(discId);
+      const skipSeverity: "mayor" | "minor" = isMinorOrClosingTilikStep(
+        station,
+        tilik,
+        atLeastSixtyPercentPerformed
+      )
+        ? "minor"
+        : "mayor";
       finalDiscrepancies.push({
         id: discId,
         timestampSec: evalTimestamp,
-        severity: tilik.stepNumber === station.tilikItems.length ? "minor" : "mayor",
+        severity: skipSeverity,
         category: "langkah_terlewat",
         title: `Langkah Tilik Terlewat: #${tilik.stepNumber} ${stripEmDash(tilik.label)}`,
         detail: stripEmDash(`Poin tilik "${tilik.criteria}" tidak dikerjakan hingga stasiun berakhir.`)
@@ -1274,18 +1645,41 @@ export async function gradeStationWithAi(
         };
       }
 
-      // For physical room actions, preserve deterministic ground-truth score cap
-      // while adopting crisp examiner note when helpful
+      const reconciledScore = Math.max(detRow.score, aiRow.score) as 0 | 1 | 2;
+      const fallbackNote =
+        reconciledScore > detRow.score
+          ? "Terpenuhi secara klinis berdasarkan evaluasi penguji AI atas tindakan dan transkrip."
+          : detRow.note;
       return {
         ...detRow,
-        note: aiRow.note || detRow.note
+        score: reconciledScore,
+        note: aiRow.note || fallbackNote
       };
     });
+
+    const rawDismissed = (data as { dismissedDiscrepancyIds?: unknown }).dismissedDiscrepancyIds;
+    const dismissedIds = new Set<string>(
+      Array.isArray(rawDismissed)
+        ? rawDismissed.filter((item): item is string => typeof item === "string")
+        : []
+    );
+
+    // Automatically clear any langkah_terlewat / closing-handwash skip card for rows credited with score > 0
+    for (const row of mergedRows) {
+      if (row.score > 0) {
+        dismissedIds.add(`disc_skip_tilik_${row.tilikId}`);
+        dismissedIds.add(`disc_skip_closing_hw_${row.tilikId}`);
+      }
+    }
+
+    const reconciledDiscrepancies = deterministic.discrepancies.filter(
+      (d) => !dismissedIds.has(d.id)
+    );
 
     const totalScore = mergedRows.reduce((acc, r) => acc + r.score, 0);
     const maxScore = station.tilikItems.length * 2;
     const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
-    const mayorBypassCount = deterministic.discrepancies.filter(
+    const mayorBypassCount = reconciledDiscrepancies.filter(
       (d) => d.severity === "mayor" && d.category !== "langkah_terlewat"
     ).length;
     const { globalRating, passed } = computeGlobalRating(percentage, mayorBypassCount);
@@ -1297,6 +1691,7 @@ export async function gradeStationWithAi(
       percentage,
       globalRating,
       passed,
+      discrepancies: reconciledDiscrepancies,
       overallFeedback: stripEmDash(data.overallFeedback || deterministic.overallFeedback),
       vivaQuestion: stripEmDash(data.vivaQuestion || deterministic.vivaQuestion),
       usedAi: true,

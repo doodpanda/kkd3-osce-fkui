@@ -1,44 +1,30 @@
-/* Scoped 3D Isometric Clinical Stage Styles (Dark & Light Theme Safe) */
+/* Scoped 3D WebGL OSCE Clinical Room & Interactive Rigged Hand HUD Styles (Dark & Light Theme) */
 
 .osce-stage-root {
-  --anatomy-card: #0e141c;
-  --anatomy-paper: #0e141c;
-  --anatomy-face: #1c2735;
-  --anatomy-top: #243142;
-  --anatomy-shade-0: #111822;
-  --anatomy-shade-1: #151e2a;
-  --anatomy-shade-2: #192432;
-  --anatomy-shade-3: #1e2b3b;
-  --anatomy-lit-top: #2a4654;
-  --anatomy-lit-shade: #1e3440;
-  --anatomy-hi: #dce6f2;
-  --anatomy-mid: #7d91a7;
-  --anatomy-lo: #47586c;
-  --anatomy-faint: #2b3848;
-  --anatomy-lit: #3bc9db;
-
-  --osce-hand-bare-top: #463730;
-  --osce-hand-bare-shade: #332722;
-  --osce-glove-clean-top: #1f4854;
-  --osce-glove-clean-shade: #16333d;
-  --osce-glove-clean-edge: #56c8dc;
-  --osce-sharps-top: #4a3c16;
-  --osce-sharps-shade: #352a0e;
-  --osce-sharps-edge: #e0b44c;
-  --osce-gown-top: #213242;
-  --osce-gown-shade: #172430;
-  --osce-lightbox-screen: #060a0f;
-  --osce-lightbox-glow: #1b3346;
-  --osce-hotspot-fill: rgba(34, 184, 207, 0.01);
-  --osce-hotspot-hover: rgba(34, 184, 207, 0.16);
-  --osce-beacon-stroke: #3bc9db;
-
   --osce-pill-bg: #121a24;
-  --osce-pill-border: #2b3b4e;
+  --osce-pill-border: #28374a;
   --osce-pill-label: #8da2b8;
   --osce-pill-value: #edf2f7;
-  --osce-pill-active-bg: rgba(34, 184, 207, 0.13);
+  --osce-pill-active-bg: rgba(34, 184, 207, 0.14);
   --osce-pill-active-border: #22b8cf;
+
+  --osce-frame-bg: #0c1219;
+  --osce-frame-header-bg: #111923;
+  --osce-frame-border: #253344;
+  --osce-frame-title: #edf2f7;
+  --osce-frame-muted: #8ea3b9;
+  --osce-frame-accent: #22b8cf;
+
+  --osce-hud-glass: rgba(12, 18, 26, 0.78);
+  --osce-hud-border: rgba(65, 90, 119, 0.55);
+  --osce-hud-btn-bg: rgba(22, 32, 44, 0.88);
+  --osce-hud-btn-hover: rgba(33, 47, 64, 0.96);
+  --osce-hud-btn-fg: #cbd8e6;
+  --osce-hud-active-bg: #22b8cf;
+  --osce-hud-active-fg: #051418;
+  --osce-hud-action-bg: #15aabf;
+  --osce-hud-action-hover: #22b8cf;
+  --osce-hud-action-fg: #041216;
 
   display: flex;
   flex-direction: column;
@@ -46,58 +32,35 @@
   width: 100%;
 }
 
-[data-theme="light"] .iso.osce-stage-root,
-.iso.osce-stage-root[data-theme="light"] {
-  --anatomy-page: #f2f2ef;
-  --anatomy-card: #fbfbfa;
-  --anatomy-text: #434e5e;
-  --anatomy-strong: #12171e;
-  --anatomy-muted: #586577;
-  --anatomy-paper: #fbfbfa;
-  --anatomy-face: #ffffff;
-  --anatomy-top: #ffffff;
-  --anatomy-shade-0: #dcdcd9;
-  --anatomy-shade-1: #e5e5e2;
-  --anatomy-shade-2: #ededea;
-  --anatomy-shade-3: #f4f4f1;
-  --anatomy-lit-top: #ffffff;
-  --anatomy-lit-shade: #eeeeeb;
-  --anatomy-hi: #22262c;
-  --anatomy-mid: #7d838c;
-  --anatomy-lo: #aeb3bb;
-  --anatomy-faint: #d2d5da;
-  --anatomy-lit: #0b7285;
-  --anatomy-halo: #8a8a80;
-  --anatomy-halo-opacity: 0.28;
-  --anatomy-dot: #363a40;
-  --anatomy-red: #c92a2a;
-  --anatomy-green: #1e7e34;
-  --anatomy-blue: #2b50aa;
-
-  --osce-hand-bare-top: #f7ebe2;
-  --osce-hand-bare-shade: #ead7c8;
-  --osce-glove-clean-top: #d5f1f7;
-  --osce-glove-clean-shade: #b8e3ec;
-  --osce-glove-clean-edge: #0b7285;
-  --osce-sharps-top: #f9ecc2;
-  --osce-sharps-shade: #edd99a;
-  --osce-sharps-edge: #9c6500;
-  --osce-gown-top: #e6eef4;
-  --osce-gown-shade: #d4e1ec;
-  --osce-lightbox-screen: #0c1219;
-  --osce-lightbox-glow: #1b3142;
-  --osce-hotspot-hover: rgba(11, 114, 133, 0.15);
-  --osce-beacon-stroke: #0b7285;
-
+[data-theme="light"] .osce-stage-root,
+.osce-stage-root[data-theme="light"] {
   --osce-pill-bg: #f6f5f0;
   --osce-pill-border: #cfc9bc;
   --osce-pill-label: #586577;
   --osce-pill-value: #12171e;
   --osce-pill-active-bg: rgba(11, 114, 133, 0.1);
   --osce-pill-active-border: #0b7285;
+
+  --osce-frame-bg: #eef1f5;
+  --osce-frame-header-bg: #fbfbfa;
+  --osce-frame-border: #cfd4dc;
+  --osce-frame-title: #12171e;
+  --osce-frame-muted: #536072;
+  --osce-frame-accent: #0b7285;
+
+  --osce-hud-glass: rgba(250, 251, 252, 0.84);
+  --osce-hud-border: rgba(173, 182, 194, 0.75);
+  --osce-hud-btn-bg: rgba(255, 255, 255, 0.92);
+  --osce-hud-btn-hover: rgba(236, 240, 245, 0.98);
+  --osce-hud-btn-fg: #263241;
+  --osce-hud-active-bg: #0b7285;
+  --osce-hud-active-fg: #ffffff;
+  --osce-hud-action-bg: #0b7285;
+  --osce-hud-action-hover: #095c6b;
+  --osce-hud-action-fg: #ffffff;
 }
 
-/* Live Physical Status Bar Above 3D Plate (Neutral State, Zero Tilik Spoilers) */
+/* Live Physical Status Bar Above 3D Viewport (Neutral State, Zero Tilik Spoilers) */
 .osce-stage-status-bar {
   display: flex;
   flex-wrap: wrap;
@@ -137,207 +100,345 @@
   color: var(--osce-pill-value);
 }
 
-.osce-stage-root .iso-figure {
-  margin: 0;
-}
-
-.osce-stage-root .iso-plate {
-  padding: 40px 14px 52px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--border-subtle, var(--anatomy-lo));
+/* Clinical 3D WebGL Frame Card */
+.osce-webgl-frame {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--osce-frame-border);
+  background-color: var(--osce-frame-bg);
   overflow: hidden;
 }
 
-.osce-stage-root .iso-plate-corners {
-  inset: 12px 16px;
+.osce-webgl-frame__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: var(--osce-frame-header-bg);
+  border-bottom: 1px solid var(--osce-frame-border);
 }
 
-.osce-stage-root .iso-plate-corner {
+.osce-webgl-frame__title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.osce-webgl-frame__fig {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--osce-frame-accent);
+  white-space: nowrap;
+}
+
+.osce-webgl-frame__title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--osce-frame-title);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.osce-stage-root .iso-plate-corner[data-corner="fig"] {
-  max-width: 28%;
+.osce-webgl-frame__patient {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--osce-frame-muted);
 }
 
-.osce-stage-root .iso-plate-corner[data-corner="title"] {
-  max-width: 68%;
+.osce-webgl-frame__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background-color: var(--osce-frame-header-bg);
+  border-top: 1px solid var(--osce-frame-border);
 }
 
-.osce-stage-root .iso-plate-corner[data-corner="hint"] {
-  bottom: 16px;
-  max-width: 100%;
+.osce-webgl-frame__hint {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--osce-frame-muted);
 }
 
-.osce-stage-root .iso-plate-corner[data-corner="readout"] {
-  max-width: 100%;
-  color: var(--anatomy-strong);
+.osce-webgl-frame__caption {
+  font-size: 0.72rem;
+  color: var(--osce-frame-muted);
 }
 
-.osce-stage-canvas {
+/* 3D WebGL Viewport & Canvas */
+.osce-webgl-viewport {
   position: relative;
+  width: 100%;
+  height: clamp(360px, 50vh, 520px);
+  background-color: var(--osce-frame-bg);
   outline: none;
-  touch-action: pan-y;
+  overflow: hidden;
+  user-select: none;
 }
 
-.osce-stage-canvas:focus-visible {
-  outline: 2px solid var(--accent-primary, var(--anatomy-lit));
-  outline-offset: 4px;
-  border-radius: 4px;
+.osce-webgl-viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--osce-frame-accent);
 }
 
-/* Material Tints for Bare Hands, Clean Nitrile Gloves, Sharps Container, Patient Gown & Lightbox */
-.osce-stage-root .osce-hand-bare > .iso-top {
-  fill: var(--osce-hand-bare-top);
-}
-.osce-stage-root .osce-hand-bare > .iso-shade {
-  fill: var(--osce-hand-bare-shade);
-}
-
-.osce-stage-root .osce-hand-clean > .iso-top {
-  fill: var(--osce-glove-clean-top);
-}
-.osce-stage-root .osce-hand-clean > .iso-shade {
-  fill: var(--osce-glove-clean-shade);
-}
-.osce-stage-root .osce-hand-clean > .iso-edge {
-  stroke: var(--osce-glove-clean-edge);
+.osce-webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
 }
 
-.osce-stage-root .osce-sharps > .iso-top {
-  fill: var(--osce-sharps-top);
-}
-.osce-stage-root .osce-sharps > .iso-shade {
-  fill: var(--osce-sharps-shade);
-}
-.osce-stage-root .osce-sharps > .iso-edge {
-  stroke: var(--osce-sharps-edge);
+.osce-webgl-viewport[data-control-mode="hand"] .osce-webgl-canvas {
+  cursor: crosshair;
 }
 
-.osce-stage-root .osce-gown-closed > .iso-top {
-  fill: var(--osce-gown-top);
-}
-.osce-stage-root .osce-gown-closed > .iso-shade {
-  fill: var(--osce-gown-shade);
+.osce-webgl-viewport[data-control-mode="camera"] .osce-webgl-canvas {
+  cursor: grab;
 }
 
-.osce-stage-root .osce-lightbox-film > .iso-fill,
-.osce-stage-root .osce-lightbox-film > .iso-shade,
-.osce-stage-root .osce-lightbox-film > .iso-top {
-  fill: var(--osce-lightbox-glow);
+.osce-webgl-viewport[data-control-mode="camera"] .osce-webgl-canvas:active {
+  cursor: grabbing;
 }
 
-/* Hotspot Discipline: Clickable ONLY in `terpandu` when `onSelectTarget` is provided;
-   strictly `pointer-events: none` and `cursor: default` in `osce_real` or free-text mode! */
-.osce-stage-root[data-interactive="true"] [data-target] {
+/* Compact Top & Bottom Overlay HUD Bars */
+.osce-webgl-hud-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.osce-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.osce-hud-row--tools {
+  justify-content: flex-start;
+}
+
+.osce-hud-segmented,
+.osce-hud-presets,
+.osce-hud-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 7px;
+  background-color: var(--osce-hud-glass);
+  border: 1px solid var(--osce-hud-border);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.osce-hud-label {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background-color: var(--osce-hud-glass);
+  border: 1px solid var(--osce-hud-border);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--osce-frame-muted);
+  pointer-events: auto;
+}
+
+.osce-hud-btn,
+.osce-hud-chip {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 9px;
+  background-color: var(--osce-hud-btn-bg);
+  color: var(--osce-hud-btn-fg);
+  font-family: var(--font-sans, "Plus Jakarta Sans", sans-serif);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
 }
 
-.osce-stage-root[data-interactive="false"] [data-target] {
-  cursor: default;
+.osce-hud-chip {
+  padding: 3px 8px;
+  font-size: 0.69rem;
 }
 
-.osce-stage-root[data-interactive="false"] .osce-hotspot-layer,
-.osce-stage-root[data-interactive="false"] .osce-hotspot-node {
+.osce-hud-btn:hover,
+.osce-hud-chip:hover {
+  background-color: var(--osce-hud-btn-hover);
+}
+
+.osce-hud-btn[data-active="true"],
+.osce-hud-chip[data-active="true"] {
+  background-color: var(--osce-hud-active-bg);
+  color: var(--osce-hud-active-fg);
+  font-weight: 700;
+}
+
+/* Bottom HUD Bar: Neutral Hand Position Readout + Direct Physical Trigger */
+.osce-webgl-hud-bottom {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   pointer-events: none;
 }
 
-.osce-hotspot-hit {
-  fill: var(--osce-hotspot-fill);
-  stroke: none;
-  transition: fill 150ms ease-out;
+.osce-hud-coord-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  background-color: var(--osce-hud-glass);
+  border: 1px solid var(--osce-hud-border);
+  backdrop-filter: blur(8px);
+  font-size: 0.75rem;
+  color: var(--osce-frame-title);
+  pointer-events: auto;
+  transition: transform 150ms ease-out, border-color 150ms ease-out;
 }
 
-.osce-hotspot-ring {
-  fill: none;
-  stroke: var(--anatomy-lo);
-  stroke-width: 0.65;
-  opacity: 0.42;
-  transition: opacity 150ms ease-out, stroke 150ms ease-out, stroke-width 150ms ease-out;
+.osce-hud-coord-pill[data-pulse="true"] {
+  border-color: var(--osce-frame-accent);
+  transform: scale(1.02);
 }
 
-.osce-stage-root[data-interactive="true"] .osce-hotspot-node:hover .osce-hotspot-hit,
-.osce-stage-root[data-interactive="true"] .osce-hotspot-node[data-hovered] .osce-hotspot-hit {
-  fill: var(--osce-hotspot-hover);
+.osce-hud-coord-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--osce-frame-accent);
+  box-shadow: 0 0 8px var(--osce-frame-accent);
+  flex-shrink: 0;
 }
 
-.osce-stage-root[data-interactive="true"] .osce-hotspot-node:hover .osce-hotspot-ring,
-.osce-stage-root[data-interactive="true"] .osce-hotspot-node[data-hovered] .osce-hotspot-ring,
-.osce-hotspot-node[data-active] .osce-hotspot-ring {
-  opacity: 0.95;
-  stroke: var(--anatomy-hi);
-  stroke-width: 1;
+.osce-hud-coord-text strong {
+  font-weight: 700;
+  color: var(--osce-frame-title);
 }
 
-/* Guided Mode (`terpandu` ONLY) Target Beacon */
-@keyframes osce-beacon-pulse {
-  0%,
-  100% {
-    opacity: 0.95;
-    stroke-width: 1.3;
-  }
-  50% {
-    opacity: 0.35;
-    stroke-width: 0.8;
-  }
+.osce-hud-trigger-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
 }
 
-.osce-guide-beacon {
-  fill: none;
-  stroke: var(--osce-beacon-stroke);
-  stroke-width: 1.2;
-  pointer-events: none;
-  animation: osce-beacon-pulse 1800ms ease-in-out infinite;
+.osce-hud-action-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  padding: 6px 13px;
+  background-color: var(--osce-hud-action-bg);
+  color: var(--osce-hud-action-fg);
+  font-family: var(--font-sans, "Plus Jakarta Sans", sans-serif);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: background-color 140ms ease-out, transform 100ms ease-out;
 }
 
-.osce-hand-shadow {
-  fill: var(--anatomy-halo);
-  opacity: 0.36;
-  filter: blur(2.5px);
-  pointer-events: none;
+.osce-hud-action-btn:hover {
+  background-color: var(--osce-hud-action-hover);
 }
 
-@media (max-width: 640px) {
-  .osce-stage-status-bar {
-    gap: 5px;
+.osce-hud-action-btn:active {
+  transform: translateY(1px);
+}
+
+/* Headless / Non-WebGL Graceful Fallback Card */
+.osce-webgl-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background-color: var(--osce-frame-bg);
+  color: var(--osce-frame-title);
+}
+
+.osce-webgl-fallback__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.osce-webgl-fallback__coord {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.78rem;
+  color: var(--osce-frame-accent);
+}
+
+.osce-webgl-fallback__zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .osce-webgl-viewport {
+    height: 410px;
   }
   .osce-status-pill {
     font-size: 0.7rem;
     padding: 3px 7px;
   }
-  .osce-stage-root .iso-plate {
-    padding: 38px 6px 50px;
+  .osce-hud-btn,
+  .osce-hud-chip {
+    font-size: 0.66rem;
+    padding: 3px 7px;
   }
-  .osce-stage-root .iso-svg {
-    width: 112%;
-    margin-left: -6%;
+  .osce-hud-coord-pill {
+    font-size: 0.7rem;
+    padding: 4px 9px;
   }
-  .osce-stage-root .iso-plate-corner {
-    font-size: 9.5px;
-    max-width: 90%;
+  .osce-hud-action-btn {
+    width: 100%;
+    text-align: center;
+    font-size: 0.73rem;
   }
-  .osce-stage-root .iso-plate-corner[data-corner="fig"] {
-    max-width: 30%;
-  }
-  .osce-stage-root .iso-plate-corner[data-corner="title"] {
-    max-width: 65%;
-  }
-  .osce-stage-root .iso-plate-corner[data-corner="hint"] {
-    bottom: 15px;
-  }
-  .osce-stage-root .iso-plate-corner[data-corner="readout"] {
-    max-width: 92%;
+  .osce-hud-trigger-cluster {
+    width: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .osce-guide-beacon {
-    animation: none;
-  }
-  .osce-hotspot-hit,
-  .osce-hotspot-ring,
-  .osce-status-pill {
+  .osce-status-pill,
+  .osce-hud-btn,
+  .osce-hud-chip,
+  .osce-hud-coord-pill,
+  .osce-hud-action-btn {
     transition: none;
   }
 }

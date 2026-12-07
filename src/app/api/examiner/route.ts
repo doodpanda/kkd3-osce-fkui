@@ -1,20 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  buildExaminerEvaluateSystemPrompt,
+  stripForbiddenChars
+} from "@/lib/local-action-nlu";
 
 const FALLBACK_MODELS = [
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017",
   "zai-org/GLM-5.4",
-  "moonshotai/Kimi-K3.1-Pro",
   "MiniMaxAI/MiniMax-M3.1-Flash",
-  "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  "moonshotai/Kimi-K3.1-Pro"
 ];
 
 function cleanText(val: unknown): string {
   if (typeof val !== "string") return "";
-  return val.replace(/\u2014/g, " - ").replace(/\s{2,}/g, " ").trim();
+  return stripForbiddenChars(val).replace(/\s{2,}/g, " ").trim();
 }
 
-function extractJson(raw: string): any {
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const text = (fenced ? fenced[1] : raw).trim();
+function extractJson(raw: string): Record<string, unknown> | null {
+  const withoutThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fenced = withoutThink.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const text = (fenced ? fenced[1] : withoutThink).trim();
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start === -1 || end === -1 || end <= start) return null;
@@ -25,13 +30,39 @@ function extractJson(raw: string): any {
   }
 }
 
-async function callNebius(messages: Array<{ role: string; content: string }>, customKey?: string, customModel?: string) {
-  const baseUrl = (process.env.NEBIUS_BASE_URL || "https://api.tokenfactory.us-north1.nebius.com/v1").replace(/\/+$/, "");
-  const apiKey = (customKey || process.env.NEBIUS_API_KEY || "").trim();
+async function callNebius(
+  messages: Array<{ role: string; content: string }>,
+  customKey?: string,
+  customModel?: string
+) {
+  const baseUrl = (
+    process.env.NEBIUS_BASE_URL ||
+    "https://api.tokenfactory.us-north1.nebius.com/v1"
+  ).replace(/\/+$/, "");
+  const apiKey = (
+    customKey ||
+    process.env.NEBIUS_API_KEY ||
+    process.env.NEXT_PUBLIC_NEBIUS_API_KEY ||
+    ""
+  ).trim();
   if (!apiKey) {
-    throw new Error("NEBIUS_API_KEY belum diset di environment server maupun Pengaturan AI.");
+    throw new Error(
+      "NEBIUS_API_KEY belum diset di environment server maupun Pengaturan AI."
+    );
   }
-  const models = Array.from(new Set([customModel || process.env.NEBIUS_MODEL || "zai-org/GLM-5.4", ...FALLBACK_MODELS]));
+
+  const preferredModel = (
+    customModel ||
+    process.env.NEBIUS_MODEL ||
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  ).trim();
+
+  const models = Array.from(
+    new Set([
+      ...(preferredModel ? [preferredModel] : []),
+      ...FALLBACK_MODELS
+    ])
+  );
 
   const errors: string[] = [];
   for (const model of models) {
@@ -46,9 +77,12 @@ async function callNebius(messages: Array<{ role: string; content: string }>, cu
         },
         body: JSON.stringify({
           model,
-          max_tokens: 2400,
-          temperature: 0.2,
+          max_tokens: 2600,
+          temperature: 0.1,
           reasoning_effort: "low",
+          ...(/deepseek/i.test(model)
+            ? { chat_template_kwargs: { thinking: false, enable_thinking: false } }
+            : {}),
           messages
         }),
         signal: controller.signal
@@ -72,8 +106,9 @@ async function callNebius(messages: Array<{ role: string; content: string }>, cu
         continue;
       }
       return { parsed, modelUsed: model };
-    } catch (e: any) {
-      errors.push(`${model}: ${e?.message || "error"}`);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "error";
+      errors.push(`${model}: ${msg}`);
     }
   }
   throw new Error(errors.join(" | "));
@@ -82,7 +117,19 @@ async function callNebius(messages: Array<{ role: string; content: string }>, cu
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action = "evaluate", stationTitle, caseSummary, tilikItems, performedActions, discrepancies, essayText, vivaHistory, studentReply, apiKey, model } = body;
+    const {
+      action = "evaluate",
+      stationTitle,
+      caseSummary,
+      tilikItems,
+      performedActions,
+      discrepancies,
+      essayText,
+      vivaHistory,
+      studentReply,
+      apiKey,
+      model
+    } = body;
 
     if (action === "viva") {
       const system = [
@@ -111,20 +158,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         modelUsed,
-        verdict: parsed.verdict || "Kurang Lengkap",
-        reply: cleanText(parsed.reply || parsed.explanation || parsed.feedback || "Jawaban dicatat."),
+        verdict:
+          typeof parsed.verdict === "string" && parsed.verdict.trim()
+            ? cleanText(parsed.verdict)
+            : "Kurang Lengkap",
+        reply: cleanText(
+          parsed.reply ||
+            parsed.explanation ||
+            parsed.feedback ||
+            "Jawaban dicatat."
+        ),
         nextQuestion: cleanText(parsed.nextQuestion || "")
       });
     }
 
-    const system = [
-      "Anda adalah Penguji Resmi OSCE KKD 3 FKUI.",
-      "PRINSIP PENILAIAN PENTING: JANGAN over-detailed atau mengada-ada di luar daftar tilik! Nilai HANYA berdasarkan poin-poin ringkas di `tilikItems`, log tindakan nyata mahasiswa (`performedActions`), catatan ketidaksesuaian/bypass (`discrepancies`), dan teks `essayText` mahasiswa.",
-      "Untuk stasiun Radiologi: selain Salam & tindakan fisik awal, seluruh pelaporan dinilai dari `essayText` secara proporsional sesuai checkpoint tilik saja (tidak perlu menuntut rincian berlebih di luar tilik).",
-      "Skor tiap baris tilik adalah 0 (tidak dilakukan/salah fatal), 1 (kurang lengkap/urutan terbalik/lupa prasyarat), atau 2 (tepat sesuai tilik). Catatan per baris maksimal 1 kalimat pendek.",
-      "DILARANG memakai karakter em-dash atau emoji apa pun.",
-      'Kembalikan HANYA JSON valid: {"rowGrades":[{"tilikId":"...","score":0,"note":"..."}],"overallFeedback":"2-3 kalimat ringkas evaluasi penguji","vivaQuestion":"1 pertanyaan lisan singkat sesuai kasus"}'
-    ].join("\n");
+    const system = buildExaminerEvaluateSystemPrompt();
 
     const user = JSON.stringify({
       stationTitle,
@@ -144,22 +192,43 @@ export async function POST(req: NextRequest) {
       model
     );
 
+    const dismissedDiscrepancyIds = Array.isArray(parsed.dismissedDiscrepancyIds)
+      ? parsed.dismissedDiscrepancyIds
+          .filter(
+            (id: unknown): id is string =>
+              typeof id === "string" && id.trim().length > 0
+          )
+          .map((id: string) => id.trim())
+      : [];
+
     return NextResponse.json({
       ok: true,
       modelUsed,
       rowGrades: Array.isArray(parsed.rowGrades)
-        ? parsed.rowGrades.map((r: any) => ({
-            tilikId: String(r.tilikId || ""),
-            score: Math.max(0, Math.min(2, Math.round(Number(r.score) || 0))),
-            note: cleanText(r.note || "")
-          }))
+        ? parsed.rowGrades.map((r: unknown) => {
+            const row = (r && typeof r === "object" ? r : {}) as Record<
+              string,
+              unknown
+            >;
+            return {
+              tilikId: String(row.tilikId || ""),
+              score: Math.max(
+                0,
+                Math.min(2, Math.round(Number(row.score) || 0))
+              ),
+              note: cleanText(row.note || "")
+            };
+          })
         : [],
+      dismissedDiscrepancyIds,
       overallFeedback: cleanText(parsed.overallFeedback || ""),
       vivaQuestion: cleanText(parsed.vivaQuestion || "")
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errMsg =
+      err instanceof Error ? err.message : "Gagal menghubungi Penguji AI.";
     return NextResponse.json(
-      { ok: false, error: cleanText(err?.message || "Gagal menghubungi Penguji AI.") },
+      { ok: false, error: cleanText(errMsg) },
       { status: 502 }
     );
   }

@@ -64,6 +64,171 @@ export function stripForbiddenChars(text: string): string {
     .trim();
 }
 
+export function normalizeIndonesianClinicalStt(raw: string): string {
+  let s = stripForbiddenChars(raw);
+  if (!s) return "";
+
+  // Common id-ID Web Speech API clinical phonetic substitutions
+  s = s.replace(/\bcolok\s+(?:dulu|duber|kubur|lubur)\b/gi, "colok dubur");
+  s = s.replace(
+    /\bpola\s+atas\s+(?:poster|postat|prostat)\s+telaga\b/gi,
+    "pole atas prostat teraba"
+  );
+  s = s.replace(/\b(?:pola|pol|pul)\s+atas\b/gi, "pole atas");
+  s = s.replace(/\btelaga\b/gi, "teraba");
+  s = s.replace(/\b(?:postat|poster|prostad|prostata)\b/gi, "prostat");
+  s = s.replace(
+    /\b(?:sprinkle|spingter|spinter|spincher|fingter|sfinkter)\b/gi,
+    "sfingter"
+  );
+  s = s.replace(/\bjahe\b/gi, "jari");
+  s = s.replace(/\busaha\b/gi, "saya");
+  s = s.replace(/\bpemaksaan\b/gi, "pemeriksaan");
+  s = s.replace(/\bmemaksakan\b/gi, "memeriksa");
+  s = s.replace(/\blama\s+lengkap\b/gi, "nama lengkap");
+  s = s.replace(
+    /\blama\s+((?:dan|serta)\s+(?:tanggal|tgl|usia|umur))/gi,
+    "nama $1"
+  );
+  s = s.replace(/\blama\s+(tanggal\s+lahir|tgl\s+lahir)/gi, "nama $1");
+
+  // "lampu" -> "ampula" only in rectal/ampula context (never lampu tindakan/operasi/laringoskop/baca)
+  s = s.replace(
+    /\blampu\s+(rekti|rektum|recti|(?:tidak\s+)?kolaps)\b/gi,
+    "ampula $1"
+  );
+  s = s.replace(
+    /\b(sfingter|mukosa|prostat)\b([^.!?\n]{0,42}?)\blampu\b(?!\s+(?:tindakan|operasi|prosedur|laringoskop|baca))/gi,
+    "$1$2ampula"
+  );
+  s = s.replace(
+    /\blampu\b(?!\s+(?:tindakan|operasi|prosedur|laringoskop|baca))([^.!?\n]{0,32}?)\b(kolaps|rekti|rektum)\b/gi,
+    "ampula$1$2"
+  );
+
+  // Common Indonesian clinical spelling & STT variants
+  s = s.replace(/\bbernafas\b/gi, "bernapas");
+  s = s.replace(/\bpernafasan\b/gi, "pernapasan");
+  s = s.replace(/\bnafas\b/gi, "napas");
+  s = s.replace(/\b(?:jelly|jelli)\b/gi, "jeli");
+  s = s.replace(/\bkassa\b/gi, "kasa");
+  s = s.replace(
+    /\b(?:handscoon|handscone|henskun|handskun)\b/gi,
+    "handscoen"
+  );
+
+  return s.replace(/\s{2,}/g, " ").trim();
+}
+
+const DIRECT_CONSENT_QUESTION_REGEX =
+  /\b(?:(?:apakah|apa|kiranya)\s+(?:bapak|ibu|pak|bu|adik|kak|kakak|saudara|pasien|keluarga)\s+(?:bersedia|setuju|berkenan|mengizinkan|boleh|keberatan)|(?:boleh(?:kah)?|izinkan)\s+(?:saya|kami|dokter)\s+(?:melakukan|periksa|memeriksa|mulai|memulai|pasang|memasang)|(?:bapak|ibu|pak|bu)\s+(?:bersedia|setuju|berkenan)\s*(?:ya(?:\s+(?:pak|bu))?)?\s*\??\s*$)/i;
+
+const NARRATIVE_CONSENT_ITEM_REGEX =
+  /\b(?:(?:mohon|minta|meminta)\s+(?:informed\s+consent|inform\s+consent|persetujuan(?:\s+(?:bapak|ibu|pasien|keluarga|tindakan|pemeriksaan))?)|informed\s+consent|inform\s+consent)\b/i;
+
+const FUTURE_CONSENT_EXPLANATION_REGEX =
+  /\b(?:(?:jelaskan|menjelaskan)\s+(?:tujuan|prosedur|tahapan|indikasi|diagnosis|rencana|pemeriksaan|tindakan)|nanti\s+(?:(?:saya|kami|dokter|kita)\s+(?:akan\s+|izin\s+)?|(?:bapak|ibu|pasien)\s+(?:akan\s+|diminta\s+)|akan\s+(?:saya|kami|dilakukan|dimasukkan|dipasang|diperiksa))|(?:tujuan(?:nya)?|prosedur(?:nya)?|tahapan(?:nya)?)\s+(?:pemeriksaan\s+|tindakan\s+)?(?:ini\s+)?(?:adalah|yaitu|untuk)|mungkin\s+(?:nanti\s+)?(?:akan\s+|agak\s+|sedikit\s+)+(?:terasa\s+)?(?:tidak\s+nyaman|kurang\s+nyaman|risih|mengganjal|nyeri|sakit))\b/i;
+
+const ORAL_FINDINGS_REPORT_CLAUSE_REGEX =
+  /\b(?:izin\s+melaporkan|saya\s+laporkan|melaporkan\s+hasil|laporan\s+hasil|(?:dari\s+)?hasil\s+pemeriksaan(?:\s+tadi|\s+fisik|\s+colok\s+dubur|\s+abdomen|\s+prekordial|\s+jantung|\s+uronefrologi)?\s+(?:didapatkan|ditemukan|teraba|terdengar|tampak|adalah|yaitu|normal)|kesimpulan\s+(?:hasil\s+)?pemeriksaan)\b/i;
+
+export function splitByConsentHorizon(rawText: string): {
+  preConsentText: string;
+  postConsentText: string;
+  hasConsentRequest: boolean;
+} {
+  const normalized = normalizeIndonesianClinicalStt(rawText);
+  if (!normalized) {
+    return { preConsentText: "", postConsentText: "", hasConsentRequest: false };
+  }
+
+  const directMatch = DIRECT_CONSENT_QUESTION_REGEX.exec(normalized);
+  if (directMatch && typeof directMatch.index === "number") {
+    const afterMatchStart = directMatch.index + directMatch[0].length;
+    const tail = normalized.slice(afterMatchStart);
+    const postTransition =
+      /(?:[?!.\n]+\s*|\b(?:baik\s+(?:terima\s+kasih|bapak|ibu|pak|bu)|terima\s+kasih\s+(?:bapak|ibu|pak|bu)|kalau\s+begitu|selanjutnya\s+saya|lalu\s+saya|kemudian\s+saya)\b)/i.exec(
+        tail
+      );
+    if (!postTransition) {
+      return {
+        preConsentText: normalized,
+        postConsentText: "",
+        hasConsentRequest: true
+      };
+    }
+    const splitAt =
+      afterMatchStart +
+      postTransition.index +
+      (/^[?!.\n]+\s*$/.test(postTransition[0]) ? postTransition[0].length : 0);
+    return {
+      preConsentText: normalized.slice(0, splitAt).trim(),
+      postConsentText: normalized
+        .slice(splitAt)
+        .replace(/^[\s,.;:!?-]+/, "")
+        .trim(),
+      hasConsentRequest: true
+    };
+  }
+
+  const narrativeMatch = NARRATIVE_CONSENT_ITEM_REGEX.exec(normalized);
+  if (narrativeMatch && typeof narrativeMatch.index === "number") {
+    const afterMatchStart = narrativeMatch.index + narrativeMatch[0].length;
+    const tail = normalized.slice(afterMatchStart);
+    const sepMatch =
+      /(?:[.,;!?\n]+|->|=>|\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu|selanjutnya|berikutnya|dilanjutkan\s+dengan|dilanjutkan|terus|lanjut)\b)/i.exec(
+        tail
+      );
+    if (!sepMatch) {
+      return {
+        preConsentText: normalized,
+        postConsentText: "",
+        hasConsentRequest: true
+      };
+    }
+    const splitAt = afterMatchStart + sepMatch.index;
+    return {
+      preConsentText: normalized.slice(0, splitAt).trim(),
+      postConsentText: normalized
+        .slice(splitAt)
+        .replace(
+          /^(?:[\s,.;:!?-]+|->|=>|\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu|selanjutnya|berikutnya|dilanjutkan\s+dengan|dilanjutkan|terus|lanjut)\b)+/i,
+          ""
+        )
+        .trim(),
+      hasConsentRequest: true
+    };
+  }
+
+  return {
+    preConsentText: "",
+    postConsentText: normalized,
+    hasConsentRequest: false
+  };
+}
+
+export function isEntireUtteranceConsentOnly(rawText: string): boolean {
+  const normalized = normalizeIndonesianClinicalStt(rawText);
+  if (!normalized) return false;
+  const horizon = splitByConsentHorizon(normalized);
+  if (horizon.hasConsentRequest) {
+    if (!horizon.postConsentText) return true;
+    return !ACTION_VERB_PRESENCE_REGEX.test(
+      horizon.postConsentText.toLowerCase()
+    );
+  }
+  // Future explanation without post-consent transition (e.g. voice chunk cut off before "apakah bapak bersedia")
+  if (
+    FUTURE_CONSENT_EXPLANATION_REGEX.test(normalized) &&
+    !/\b(?:lalu\s+saya|kemudian\s+saya|selanjutnya\s+saya|sekarang\s+saya\s+(?:cuci|pakai|memakai|masukkan|memasukkan|inspeksi|palpasi|auskultasi|perkusi))\b/i.test(
+      normalized
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function buildNeutralActionNarrative(
   station: StationDefinition,
   actionIds: string[]
@@ -143,7 +308,7 @@ function findEarliestValidMatch(
 }
 
 function protectTextForSplitting(raw: string): string {
-  let s = stripForbiddenChars(raw).toLowerCase();
+  let s = normalizeIndonesianClinicalStt(raw).toLowerCase();
   // Normalize common clinical abbreviations that contain periods or slashes
   s = s.replace(/(\d),(\d)/g, "$1.$2");
   s = s.replace(/(\d)\.(\d)/g, "$1__DOT__$2");
@@ -185,7 +350,7 @@ const STEP_SPLIT_REGEX =
   /(?:\r?\n|[.;!?]+|->|=>|\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu|selanjutnya|berikutnya|dilanjutkan\s+dengan|dilanjutkan|terus|lanjut)\b)/i;
 
 const ACTION_VERB_PRESENCE_REGEX =
-  /\b(?:salam|selamat|assalamualaikum|permisi|halo|sapa|menyapa|perkenalkan|kenalkan|identitas|identifikasi|nama|izin|consent|persetujuan|setuju|bersedia|jelaskan|cuci|wastafel|handrub|hangatkan|gosok|pakai|memakai|kenakan|mengenakan|gunakan|lepas|melepas|buka|membuka|angkat|singkap|turunkan|paparkan|tirai|minta|instruksi|posisikan|atur|tidur|berbaring|baring|telentang|supine|duduk|miring|litotomi|dorsal|sniffing|tengadah|tekuk|fleksi|inspeksi|lihat|amati|palpasi|raba|meraba|tekan|kompresi|perkusi|ketok|ketuk|auskultasi|dengar|mendengarkan|pasang|memasang|nyalakan|oles|bubuhkan|lumasi|licinkan|semprot|instilasi|masukkan|insersi|dorong|kembangkan|inflasi|isi|suntik|infiltrasi|tusuk|menusuk|pungsi|jepit|simpul|ikat|potong|gunting|tutup|balut|fiksasi|plester|ukur|cek|periksa|verifikasi|konfirmasi|allen|ganjal|buang|keluarkan|simpan|taruh|biarkan|kocok|skrining|tanya|edukasi|laporkan|lapor|sampaikan|rapikan)\b/;
+  /\b(?:salam|selamat|assalamualaikum|permisi|halo|sapa|menyapa|perkenalkan|memperkenalkan|kenalkan|identitas|identifikasi|mengidentifikasi|nama|izin|consent|persetujuan|setuju|bersedia|jelaskan|menjelaskan|cuci|mencuci|wastafel|handrub|hangatkan|menghangatkan|gosok|menggosok|pakai|memakai|kenakan|mengenakan|gunakan|menggunakan|lepas|melepas|melepaskan|buka|membuka|membukakan|angkat|mengangkat|singkap|menyingkap|turunkan|menurunkan|tanggalkan|menanggalkan|paparkan|memaparkan|tirai|minta|meminta|instruksi|instruksikan|menginstruksikan|posisikan|memposisikan|atur|mengatur|tidur|tiduran|berbaring|baring|telentang|supine|duduk|miring|litotomi|dorsal|sniffing|tengadah|tekuk|menekuk|fleksi|inspeksi|menginspeksi|lihat|melihat|amati|mengamati|palpasi|mempalpasi|raba|meraba|tekan|menekan|kompresi|perkusi|memperkusi|ketok|mengetok|ketuk|mengetuk|auskultasi|mengauskultasi|dengar|mendengar|mendengarkan|pasang|memasang|nyalakan|menyalakan|oles|oleskan|mengoles|mengoleskan|bubuhkan|membubuhkan|lumasi|melumasi|licinkan|melicinkan|semprot|menyemprot|menyemprotkan|instilasi|masukkan|memasukkan|insersi|dorong|mendorong|kembangkan|mengembangkan|inflasi|isi|mengisi|suntik|menyuntik|menyuntikkan|infiltrasi|tusuk|menusuk|menusukkan|pungsi|memungsi|jepit|menjepit|simpul|menyimpul|ikat|mengikat|potong|memotong|gunting|menggunting|tutup|menutup|balut|membalut|fiksasi|memfiksasi|plester|memplester|ukur|mengukur|cek|mengecek|periksa|memeriksa|putar|memutar|tarik|menarik|bersihkan|membersihkan|seka|menyeka|verifikasi|memverifikasi|konfirmasi|mengkonfirmasi|mengonfirmasi|allen|ganjal|mengganjal|buang|membuang|keluarkan|mengeluarkan|simpan|menyimpan|taruh|menaruh|biarkan|membiarkan|kocok|mengocok|skrining|tanya|menanyakan|edukasi|mengedukasi|laporkan|melaporkan|lapor|sampaikan|menyampaikan|rapikan|merapikan)\b/;
 
 const INHERITABLE_CLINICAL_VERB_REGEX =
   /\b(jelaskan\s+prosedur|jelaskan\s+tujuan|menjelaskan\s+prosedur|auskultasi|dengar|mendengarkan|perkusi|ketok|ketuk|palpasi|raba|meraba|inspeksi|pasang|memasang|edukasi)\b/;
@@ -257,8 +422,8 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       patterns: [
         /\b(?:selamat\s+(?:pagi|siang|sore|malam)|assalamualaikum|halo\s+(?:pak|bu|kak|adik)|menyapa|sapa\s+pasien|beri\s+salam|ucapkan\s+salam|\bsalam\b)/,
         /\b(?:perkenalkan|memperkenalkan\s+diri|kenalkan\s+saya|saya\s+(?:dr|dokter)\b)/,
-        /\b(?:cek|verifikasi|konfirmasi|tanya|menanyakan|identifikasi)\s+(?:identitas|nama|tanggal\s+lahir|tgl\s+lahir|umur|usia|rekam\s+medis|gelang)/,
-        /\b(?:nama\s+lengkap|tanggal\s+lahir|tgl\s+lahir|identitas\s+pasien|identifikasi\s+pasien|dengan\s+(?:bapak|ibu|saudara|adik)\s+siapa)/
+        /\b(?:cek|mengecek|verifikasi|memverifikasi|konfirmasi|mengkonfirmasi|mengonfirmasi|tanya|menanyakan|sebutkan|menyebutkan|identifikasi|mengidentifikasi)\s+(?:identitas|nama|tanggal\s+lahir|tgl\s+lahir|umur|usia|rekam\s+medis|gelang)/,
+        /\b(?:nama\s+lengkap|nama\s+(?:dan|serta)\s+tanggal\s+lahir|tanggal\s+lahir|tgl\s+lahir|identitas\s+pasien|identifikasi\s+pasien|dengan\s+(?:bapak|ibu|saudara|adik)\s+siapa)/
       ]
     },
 
@@ -267,9 +432,10 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       actionId: "informed_consent",
       priority: 14,
       patterns: [
-        /\b(?:informed\s+consent|inform\s+consent|persetujuan\s+(?:tindakan|pemeriksaan|pasien|keluarga)|minta\s+persetujuan|meminta\s+persetujuan)/,
-        /\b(?:jelaskan|menjelaskan)\s+(?:tujuan|prosedur|tahapan|indikasi|diagnosis|rencana\s+(?:tindakan|terapi|pengobatan|pemberian)|pemeriksaan)/,
-        /\b(?:apakah\s+(?:bapak|ibu|pasien|keluarga)\s+(?:bersedia|setuju)|pasien\s+(?:setuju|bersedia)|boleh\s+saya\s+(?:periksa|lakukan|pasang))/,
+        /\b(?:informed\s+consent|inform\s+consent|persetujuan\s+(?:tindakan|pemeriksaan|pasien|keluarga)|(?:minta|meminta|mohon)\s+persetujuan)/,
+        /\b(?:jelaskan|menjelaskan)\s+(?:tujuan|prosedur|tahapan|indikasi|diagnosis|rencana\s+(?:tindakan|terapi|pengobatan|pemberian)|pemeriksaan|tindakan)/,
+        /\b(?:(?:apakah|apa|kiranya)\s+(?:bapak|ibu|pak|bu|adik|kak|saudara|pasien|keluarga)\s+(?:bersedia|setuju|berkenan|mengizinkan|boleh)|pasien\s+(?:setuju|bersedia)|boleh(?:kah)?\s+(?:saya|kami)\s+(?:periksa|memeriksa|lakukan|melakukan|pasang|memasang))/,
+        /\bnanti\s+(?:(?:saya|kami|dokter|kita)\s+akan|(?:bapak|ibu|pasien)\s+(?:akan|diminta))/,
         /\b(?:minta\s+izin|meminta\s+izin|izin)\s+(?:untuk\s+)?(?:periksa|memeriksa|pemeriksaan|melakukan|tindakan|pasang|memasang|ambil\s+darah|pungsi|jahit|intubasi|kateter|ngt|colok\s+dubur|rekam|baca\s+foto)/
       ]
     },
@@ -280,13 +446,13 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       priority: 24,
       suppressInClause: ["informed_consent"],
       guard: (clause) =>
-        !/\b(?:pakai|memakai|kenakan|mengenakan|berpakaian|merapikan|rapikan)\b.{0,20}\b(?:kembali|lagi|pakaian|baju|kemeja|celana)\b/.test(
+        !/\b(?:pakai|memakai|kenakan|mengenakan|berpakaian|merapikan|rapikan)\b.{0,24}\b(?:kembali|lagi|pakaian|baju|kemeja|celana)\b/.test(
           clause
         ),
       patterns: [
-        /\b(?:buka|membuka|angkat|mengangkat|singkap|menyingkap|lepas|melepas|turunkan|menurunkan|gulung)\b.{0,28}\b(?:baju|pakaian|kemeja|kaos|celana|pakaian\s+bawah|pakaian\s+atas|dada|penutup\s+luka)/,
-        /\b(?:paparkan|memaparkan|ekspos)\b.{0,24}\b(?:dada|toraks|perut|abdomen|pinggang|pergelangan|area\s+luka|ekstremitas|genital|perianal)/,
-        /\b(?:tutup|pasang|tarik|jaga)\s+(?:tirai|gorden|privasi)/
+        /\b(?:buka|membuka|membukakan|angkat|mengangkat|singkap|menyingkap|lepas|melepas|melepaskan|tanggalkan|menanggalkan|turunkan|menurunkan|gulung|menggulung)\b.{0,32}\b(?:baju|pakaian|kemeja|kaos|celana|pakaian\s+bawah|pakaian\s+atas|dada|penutup\s+luka)/,
+        /\b(?:paparkan|memaparkan|ekspos)\b.{0,28}\b(?:dada|toraks|perut|abdomen|pinggang|pergelangan|area\s+luka|ekstremitas|genital|perianal)/,
+        /\b(?:tutup|menutup|pasang|memasang|tarik|menarik|jaga|menjaga)\s+(?:tirai|gorden|privasi)/
       ]
     },
 
@@ -296,15 +462,16 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       priority: 18,
       guard: (clause, ctx) => {
         if (
-          /\b(?:akhir|penutup|sesudah|setelah|selesai|pasca)\b/.test(clause) ||
-          (!hasSeparateLepasGlove &&
-            /\b(?:lepas|melepas|buang)\b.{0,20}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan|apd)\b/.test(
-              clause
-            ))
+          /\b(?:akhir|penutup|sesudah|setelah|selesai|pasca|kembali)\b/.test(
+            clause
+          ) ||
+          /\b(?:lepas|melepas|melepaskan|buang|membuang)\b.{0,26}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan|apd)\b/.test(
+            clause
+          )
         ) {
           return false;
         }
-        if (/\b(?:awal|sebelum|dulu|pertama)\b/.test(clause)) {
+        if (/\b(?:awal|sebelum|terlebih\s+dahulu|dahulu|dulu|pertama)\b/.test(clause)) {
           return true;
         }
         if (ctx.seenClosing) return false;
@@ -320,15 +487,16 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       actionId: "cuci_tangan_akhir",
       priority: 18,
       guard: (clause, ctx) => {
-        if (/\b(?:awal|sebelum)\b/.test(clause)) return false;
+        if (/\b(?:awal|sebelum|terlebih\s+dahulu)\b/.test(clause)) return false;
         if (
-          /\b(?:akhir|penutup|sesudah|setelah|selesai|pasca)\b/.test(clause)
+          /\b(?:akhir|penutup|sesudah|setelah|selesai|pasca|cuci\s+tangan\s+kembali|mencuci\s+tangan\s+kembali)\b/.test(
+            clause
+          )
         ) {
           return true;
         }
         if (
-          !hasSeparateLepasGlove &&
-          /\b(?:lepas|melepas|buang)\b.{0,24}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|apd)\b/.test(
+          /\b(?:lepas|melepas|melepaskan|buang|membuang)\b.{0,26}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|apd)\b/.test(
             clause
           )
         ) {
@@ -344,7 +512,7 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
         ...(hasSeparateLepasGlove
           ? []
           : [
-              /\b(?:lepas|melepas|buka|buang)\b.{0,24}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|apd)\b/
+              /\b(?:lepas|melepas|melepaskan|buka|membuka|buang|membuang)\b.{0,26}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|apd)\b/
             ])
       ]
     },
@@ -364,7 +532,7 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       priority: 30,
       suppressInClause: ["pakai_handscoen_bersih", "pakai_handscoen_steril"],
       patterns: [
-        /\b(?:lepas|melepas|buka|membuka|buang|membuang)\b.{0,28}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|glove|apd)\b/
+        /\b(?:lepas|melepas|melepaskan|buka|membuka|buang|membuang)\b.{0,28}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|glove|apd)\b/
       ]
     },
 
@@ -375,7 +543,7 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       suppressInClause: ["pakai_handscoen_bersih"],
       guard: (clause) =>
         hasSterileSpecifier(clause) &&
-        !/\b(?:lepas|melepas|buang|cek|periksa|lihat|amati)\b.{0,20}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/.test(
+        !/\b(?:lepas|melepas|melepaskan|buang|membuang|cek|mengecek|periksa|memeriksa|lihat|melihat|amati|mengamati)\b.{0,22}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/.test(
           clause
         ),
       patterns: [
@@ -387,7 +555,7 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
       priority: 20,
       guard: (clause) => {
         if (
-          /\b(?:lepas|melepas|buang|cek|periksa|lihat|amati)\b.{0,20}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/.test(
+          /\b(?:lepas|melepas|melepaskan|buang|membuang|cek|mengecek|periksa|memeriksa|lihat|melihat|amati|mengamati)\b.{0,22}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/.test(
             clause
           )
         ) {
@@ -401,7 +569,7 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
         return true;
       },
       patterns: [
-        /\b(?:pakai|memakai|kenakan|mengenakan|gunakan|menggunakan|pasang|memasang|ambil)\b.{0,28}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|glove|apd)\b/,
+        /\b(?:pakai|memakai|kenakan|mengenakan|gunakan|menggunakan|pasang|memasang|ambil|mengambil)\b.{0,28}\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|glove|apd)\b/,
         /\b(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan)\s+(?:bersih|biasa|non\s*steril|non-steril|pemeriksaan|kotak)\b/,
         /^(?:handscoen|handschoen|handscoon|hanskun|sarung\s+tangan|pakai\s+apd)$/
       ]
@@ -415,8 +583,9 @@ function buildUniversalRules(station: StationDefinition): ActionMatchRule[] {
         /\b(?:pakai|memakai|kenakan|mengenakan|merapikan|rapikan)\b.{0,24}\b(?:pakaian|baju|kemeja|celana)(?:\s+kembali|\s+lagi)?\b/,
         /\bberpakaian\s+kembali\b/,
         /\b(?:laporkan|melaporkan|sampaikan|menyampaikan)\s+(?:hasil|kesimpulan|ringkasan|temuan|kesan|laporan)/,
+        ORAL_FINDINGS_REPORT_CLAUSE_REGEX,
         /\b(?:edukasi|mengedukasi)\s+(?:pasien|keluarga|penutup|perawatan)/,
-        /\b(?:penutup\s+pemeriksaan|selesai\s+pemeriksaan\s+dan\s+lapor|terima\s+kasih\s+(?:pak|bu)\s+pemeriksaan\s+(?:sudah\s+)?selesai)\b/
+        /\b(?:penutup\s+pemeriksaan|selesai\s+pemeriksaan\s+dan\s+lapor|terima\s+kasih\s+(?:pak|bu|bapak|ibu)\s+pemeriksaan\s+(?:sudah\s+|telah\s+)?selesai|pemeriksaan\s+(?:sudah\s+|telah\s+)?selesai)\b/
       ]
     }
   ];
@@ -505,8 +674,9 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "instruksi_posisi_supine",
       priority: 18,
       patterns: [
-        /\b(?:berbaring|tidur|posisi|kembali)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tidur|tiduran|posisi|kembali)\s+(?:telentang|terlentang|supine|datar)\b/,
         /\b(?:telentang|terlentang|supine)\b/,
+        /\b(?:berbaring|tiduran|rebahan)\s+di\s+(?:tempat\s+tidur|ranjang|kasur|bed)\b/,
         /\bminta\s+(?:pasien|bapak|ibu)\s+(?:berbaring|tiduran)\b/
       ]
     },
@@ -613,7 +783,8 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "instruksi_posisi_supine",
       priority: 18,
       patterns: [
-        /\b(?:berbaring|tidur|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tidur|tiduran|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tiduran|rebahan)\s+di\s+(?:tempat\s+tidur|ranjang|kasur|bed)\b/,
         /\b(?:telentang|terlentang|supine)\b/,
         /\btanpa\s+menyentuh\s+besi\b/
       ]
@@ -622,7 +793,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "asepsis_alkohol_kulit",
       priority: 22,
       patterns: [
-        /\b(?:bersihkan|usap|swab|desinfeksi|asepsis)\b.{0,35}\b(?:alkohol|kapas\s+alkohol)\b/,
+        /\b(?:bersihkan|membersihkan|usap|mengusap|swab|desinfeksi|asepsis)\b.{0,35}\b(?:alkohol|kapas\s+alkohol)\b/,
         /\bkapas\s+alkohol\b/
       ]
     },
@@ -631,15 +802,15 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       priority: 30,
       suppressInClause: ["oles_gel_elektrolit"],
       patterns: [
-        /\b(?:lepas|melepas|cabut)\b.{0,25}\b(?:elektroda|sadapan|lead|kabel\s+ekg)\b/,
-        /\b(?:bersihkan|membersihkan|lap|usap|seka|hapus)\b.{0,25}\b(?:sisa\s+)?(?:gel|jeli)\b/
+        /\b(?:lepas|melepas|melepaskan|cabut|mencabut)\b.{0,25}\b(?:elektroda|sadapan|lead|kabel\s+ekg)\b/,
+        /\b(?:bersihkan|membersihkan|lap|mengelap|usap|mengusap|seka|menyeka|hapus|menghapus)\b.{0,25}\b(?:sisa\s+)?(?:gel|jeli)\b/
       ]
     },
     {
       actionId: "oles_gel_elektrolit",
       priority: 21,
       patterns: [
-        /\b(?:oles|oleskan|bubuhkan|membubuhkan|beri|taruh|kasih)\b.{0,25}\b(?:gel|jeli)(?:\s+elektrolit)?\b/,
+        /\b(?:oles|oleskan|mengoles|mengoleskan|bubuhkan|membubuhkan|beri|memberi|memberikan|taruh|menaruh|kasih)\b.{0,25}\b(?:gel|jeli)(?:\s+elektrolit)?\b/,
         /\bgel\s+elektrolit\b/
       ]
     },
@@ -840,7 +1011,8 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "posisi_telentang_uro",
       priority: 18,
       patterns: [
-        /\b(?:berbaring|tidur|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tidur|tiduran|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tiduran|rebahan)\s+di\s+(?:tempat\s+tidur|ranjang|kasur|bed)\b/,
         /\b(?:telentang|terlentang|supine)\b/
       ]
     },
@@ -890,75 +1062,83 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "izin_buka_pakaian",
       priority: 24,
       patterns: [
-        /\b(?:minta\s+pasien\s+berkemih|kosongkan\s+kandung\s+kemih)\b/
-      ]
-    },
-    {
-      actionId: "posisi_miring_kiri",
-      priority: 28,
-      suppressInClause: ["posisi_telentang_datar_salah"],
-      patterns: [
-        /\b(?:miring\s+(?:ke\s+)?kiri|left\s+lateral\s+decubitus|\blld\b|posisi\s+sims|\bsims\b)\b/
+        /\b(?:(?:minta|meminta)\s+(?:pasien|bapak|ibu)\s+berkemih|kosongkan\s+kandung\s+kemih|buang\s+air\s+kecil\s+(?:dahulu|dulu))\b/
       ]
     },
     {
       actionId: "posisi_litotomi",
-      priority: 28,
-      suppressInClause: ["posisi_telentang_datar_salah"],
+      priority: 29,
+      suppressInClause: ["posisi_miring_kiri", "posisi_telentang_datar_salah"],
       patterns: [
-        /\b(?:litotomi|dorsal\s+recumbent|lutut[- ]panggul\s+fleksi|mengangkang)\b/
+        /\b(?:litotomi|dorsal\s+recumbent|lutut[- ]panggul\s+fleksi|mengangkang|kedua\s+lutut\s+ditekuk\s+terbuka)\b/
       ]
     },
     {
       actionId: "posisi_telentang_datar_salah",
-      priority: 18,
+      priority: 26,
+      suppressInClause: ["posisi_miring_kiri"],
       patterns: [
         /\b(?:telentang|terlentang|supine)\s+(?:lurus|datar|biasa)\b/,
-        /\b(?:berbaring|tidur)\s+(?:telentang|terlentang|datar)\b/
+        /\b(?:berbaring|tidur|tiduran)\s+(?:telentang|terlentang|supine)(?!\s+.{0,18}\b(?:litotomi|fleksi\s+terbuka))\b/
+      ]
+    },
+    {
+      actionId: "posisi_miring_kiri",
+      priority: 22,
+      suppressInClause: ["posisi_telentang_datar_salah"],
+      guard: (clause) =>
+        !/\b(?:telentang|terlentang|supine|litotomi|dorsal\s+recumbent)\b/.test(
+          clause
+        ),
+      patterns: [
+        /\b(?:miring\s+(?:ke\s+)?kiri|tidur\s+miring|berbaring\s+miring|left\s+lateral\s+decubitus|\blld\b|posisi\s+sims|\bsims\b|membelakangi\s+(?:saya|pemeriksa))\b/,
+        /\b(?:berbaring|tiduran|rebahan|naik)\b.{0,24}\b(?:tempat\s+tidur|ranjang|kasur|bed)\b/,
+        /\b(?:silakan|boleh|minta|meminta)\b.{0,24}\b(?:berbaring|tiduran)\b/
       ]
     },
     {
       actionId: "cek_handscoen_bersihkan_anus",
       priority: 30,
-      suppressInClause: [
-        "pakai_handscoen_bersih",
-        "inspeksi_perianal",
-        "oles_jeli_pelumas"
-      ],
+      suppressInClause: ["inspeksi_perianal", "oles_jeli_pelumas"],
       patterns: [
-        /\b(?:tarik|keluarkan|cabut)\s+jari\b/,
-        /\b(?:cek|periksa|lihat|amati|inspeksi)\b.{0,25}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/,
+        /\b(?:tarik|menarik|keluarkan|mengeluarkan|cabut|mencabut)\b.{0,20}\b(?:jari|telunjuk)\b/,
+        /\b(?:cek|mengecek|periksa|memeriksa|lihat|melihat|amati|mengamati|inspeksi)\b.{0,25}\b(?:handscoen|handschoen|hanskun|sarung\s+tangan)\b/,
         /\b(?:feses|tinja|darah|lendir)\s+(?:di|pada)\s+(?:handscoen|sarung\s+tangan|jari)\b/,
-        /\b(?:bersihkan|seka|usap|lap)\b.{0,20}\b(?:anus|dubur|perianal)\b.{0,20}\b(?:kasa|tisu)?\b/
+        /\b(?:bersihkan|membersihkan|seka|menyeka|usap|mengusap|lap|mengelap)\b.{0,32}\b(?:anus|dubur|perianal)\b.{0,24}\b(?:kasa|tisu|tissue)?\b/
       ]
     },
     {
       actionId: "inspeksi_perianal",
       priority: 22,
+      guard: (clause) =>
+        !/\b(?:bersihkan|membersihkan|seka|menyeka|usap|mengusap|lap|mengelap|oles|oleskan|mengoles|mengoleskan)\b.{0,30}\b(?:anus|dubur|perianal)\b/.test(
+          clause
+        ),
       patterns: [
-        /\b(?:inspeksi|lihat|amati|buka\s+kedua\s+bokong|regangkan\s+bokong)\b.{0,28}\b(?:perianal|anus|dubur|bokong|hemoroid|fisura|fistula)\b/
+        /\b(?:inspeksi|menginspeksi|lihat|melihat|amati|mengamati|buka\s+kedua\s+bokong|membuka\s+kedua\s+bokong|regangkan\s+bokong|merenggangkan\s+bokong)\b.{0,32}\b(?:perianal|sekitar\s+anus|bagian\s+luar\s+anus|anus|dubur|bokong|hemoroid|fisura|fistula)\b/
       ]
     },
     {
       actionId: "oles_jeli_pelumas",
       priority: 23,
       patterns: [
-        /\b(?:oles|oleskan|beri|lumasi|kasih)\b.{0,28}\b(?:jeli|gel|pelumas|lubrikan)\b/
+        /\b(?:oles|oleskan|mengoles|mengoleskan|beri|memberi|memberikan|lumasi|melumasi|licinkan|melicinkan|kasih|aplikasikan)\b.{0,32}\b(?:jeli|gel|pelumas|lubrikan)\b/
       ]
     },
     {
       actionId: "insersi_evaluasi_rektum",
       priority: 24,
       patterns: [
-        /\b(?:insersi|masukkan|memasukkan)\b.{0,25}\b(?:jari|telunjuk)\b/,
-        /\b(?:nilai|evaluasi|raba|periksa)\b.{0,28}\b(?:tonus\s+sfingter|sfingter\s+ani|mukosa\s+rektum|ampula\s+rekti|dinding\s+rektum)\b/
+        /\b(?:insersi|masukkan|memasukkan)\b.{0,28}\b(?:satu\s+)?(?:jari|telunjuk)\b/,
+        /\b(?:putar|memutar)\b.{0,28}\b(?:searah\s+)?(?:jarum\s+jam|360\s*derajat|melingkar|jari)\b/,
+        /\b(?:nilai|menilai|evaluasi|mengevaluasi|raba|meraba|periksa|memeriksa)\b.{0,32}\b(?:tonus|sfingter|mukosa|ampula|dinding\s+rektum|lumen\s+rektum|semua\s+bagian\s+anal|bagian\s+anal|rektum)\b/
       ]
     },
     {
       actionId: "evaluasi_prostat",
       priority: 25,
       patterns: [
-        /\b(?:prostat|arah\s+jam\s*12|sulkus\s+medianus|pole\s+atas)\b/
+        /\b(?:prostat|arah\s+jam\s*12|jam\s*12|sulkus\s+medianus|pole\s+atas)\b/
       ]
     }
   ],
@@ -985,7 +1165,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       priority: 23,
       patterns: [
         /\b(?:patensi|kelapangan)\s+(?:lubang\s+)?(?:hidung|nostril)\b/,
-        /\b(?:cek|periksa|lihat)\b.{0,22}\b(?:lubang\s+hidung|hidung|nostril)\b/
+        /\b(?:cek|mengecek|periksa|memeriksa|lihat|melihat)\b.{0,22}\b(?:lubang\s+hidung|hidung|nostril)\b/
       ]
     },
     {
@@ -993,7 +1173,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       priority: 24,
       patterns: [
         /\b(?:ukur|mengukur|pengukuran)\b.{0,30}\b(?:nex|panjang\s+(?:pipa|selang|ngt)|telinga.{0,20}hidung|xifoideus)\b/,
-        /\b\bnex\b/
+        /\bnex\b/
       ]
     },
     {
@@ -1008,23 +1188,23 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "lubrikasi_ujung_ngt",
       priority: 22,
       patterns: [
-        /\b(?:lubrikasi|lumasi|melumasi|licinkan|melicinkan|oles|oleskan|beri)\b.{0,30}\b(?:jeli|gel|pelumas|lubrikan|larut\s+air|ujung\s+(?:pipa|selang|ngt))\b/
+        /\b(?:lubrikasi|melubrikasi|lumasi|melumasi|licinkan|melicinkan|oles|oleskan|mengoles|mengoleskan|beri|memberi|memberikan)\b.{0,30}\b(?:jeli|gel|pelumas|lubrikan|larut\s+air|ujung\s+(?:pipa|selang|ngt))\b/
       ]
     },
     {
       actionId: "insersi_ngt_menelan",
       priority: 24,
       patterns: [
-        /\b(?:insersi|masukkan|memasukkan|dorong)\b.{0,30}\b(?:pipa|selang|ngt|dasar\s+hidung)\b/,
-        /\bminta\s+pasien\s+(?:fleksi\s+leher|menunduk|menelan)\b/
+        /\b(?:insersi|masukkan|memasukkan|dorong|mendorong)\b.{0,30}\b(?:pipa|selang|ngt|dasar\s+hidung)\b/,
+        /\b(?:minta|meminta)\s+(?:pasien|bapak|ibu)\s+(?:fleksi\s+leher|menunduk|menelan)\b/
       ]
     },
     {
       actionId: "verifikasi_epigastrium",
       priority: 25,
       patterns: [
-        /\b(?:verifikasi|konfirmasi|cek\s+posisi)\b.{0,28}\b(?:lambung|epigastrium|ngt)\b/,
-        /\b(?:insuflasi|semprot|masukkan)\b.{0,25}\budara\b.{0,25}\b(?:spuit|epigastrium|stetoskop)?\b/,
+        /\b(?:verifikasi|memverifikasi|konfirmasi|mengkonfirmasi|cek\s+posisi)\b.{0,28}\b(?:lambung|epigastrium|ngt)\b/,
+        /\b(?:insuflasi|semprot|menyemprotkan|masukkan|memasukkan)\b.{0,25}\budara\b.{0,25}\b(?:spuit|epigastrium|stetoskop)?\b/,
         /\b(?:auskultasi\s+epigastrium|aspirasi\s+(?:cairan\s+)?lambung)\b/
       ]
     },
@@ -1032,7 +1212,7 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "fiksasi_plester_ngt",
       priority: 24,
       patterns: [
-        /\b(?:fiksasi|plester)\b.{0,28}\b(?:kupu-kupu|butterfly|hidung|pipi|ngt|selang|pipa)\b/
+        /\b(?:fiksasi|memfiksasi|plester|memplester)\b.{0,28}\b(?:kupu-kupu|butterfly|hidung|pipi|ngt|selang|pipa)\b/
       ]
     }
   ],
@@ -1058,7 +1238,8 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "instruksi_posisi_supine",
       priority: 18,
       patterns: [
-        /\b(?:berbaring|tidur|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tidur|tiduran|posisi)\s+(?:telentang|terlentang|supine|datar)\b/,
+        /\b(?:berbaring|tiduran|rebahan)\s+di\s+(?:tempat\s+tidur|ranjang|kasur|bed)\b/,
         /\b(?:telentang|terlentang|supine)\b/
       ]
     },
@@ -1066,24 +1247,24 @@ const STATION_SPECIFIC_RULES: Record<StationId, ActionMatchRule[]> = {
       actionId: "siapkan_set_kateter",
       priority: 22,
       patterns: [
-        /\b(?:siapkan|buka)\b.{0,28}\b(?:set\s+kateter|alat\s+kateter|nierbeken|urine\s+bag\s+dan\s+spuit)\b/
+        /\b(?:siapkan|menyiapkan|buka|membuka)\b.{0,28}\b(?:set\s+kateter|alat\s+kateter|nierbeken|urine\s+bag\s+dan\s+spuit)\b/
       ]
     },
     {
       actionId: "asepsis_meatus_duk",
       priority: 24,
-      guard: (clause) => !/\blepas\s+duk\b/.test(clause),
+      guard: (clause) => !/\b(?:lepas|melepas|melepaskan)\s+duk\b/.test(clause),
       patterns: [
-        /\b(?:asepsis|antisepsis|desinfeksi|bersihkan|usap)\b.{0,30}\b(?:meatus|glans|vulva|labia|povidon|betadine|kemaluan|genital)\b/,
-        /\bpasang\s+duk\s+(?:bolong\s+)?steril\b/
+        /\b(?:asepsis|antisepsis|desinfeksi|bersihkan|membersihkan|usap|mengusap)\b.{0,30}\b(?:meatus|glans|vulva|labia|povidon|betadine|kemaluan|genital)\b/,
+        /\b(?:pasang|memasang)\s+duk\s+(?:bolong\s+)?steril\b/
       ]
     },
     {
       actionId: "instilasi_jeli_uretra",
       priority: 24,
       patterns: [
-        /\b(?:instilasi|semprot|semprotkan|masukkan|oles|oleskan|beri)\b.{0,28}\b(?:jeli|gel|lubrikan|pelumas|lidokain\s+jeli)\b/,
-        /\bpegang\s+penis\s+(?:tegak\s+lurus|90\s*derajat)\b/
+        /\b(?:instilasi|semprot|semprotkan|menyemprotkan|masukkan|memasukkan|oles|oleskan|mengoles|mengoleskan|beri|memberi|memberikan)\b.{0,28}\b(?:jeli|gel|lubrikan|pelumas|lidokain\s+jeli)\b/,
+        /\b(?:pegang|memegang)\s+penis\s+(?:tegak\s+lurus|90\s*derajat)\b/
       ]
     },
     {
@@ -1513,7 +1694,7 @@ export function translateFreeTextLocally(
   params: LocalTranslateParams
 ): LocalTranslateResult {
   const { station, userText, currentRoomState, performedActionIds = [] } = params;
-  const cleanedInput = stripForbiddenChars(userText || "");
+  const cleanedInput = normalizeIndonesianClinicalStt(userText || "");
 
   if (!cleanedInput) {
     return {
@@ -1533,8 +1714,6 @@ export function translateFreeTextLocally(
     ...(STATION_SPECIFIC_RULES[station.id] || [])
   ].filter((rule) => availableMap.has(rule.actionId));
 
-  const segments = splitIntoChronologicalClauses(cleanedInput);
-
   const ctx: MatchContext = {
     station,
     currentRoomState,
@@ -1553,6 +1732,81 @@ export function translateFreeTextLocally(
   const emitted: Array<{ actionId: string; stepIndex: number }> = [];
   const seenNonPositionIds = new Set<string>();
   let lastEmittedPositionId: string | null = null;
+
+  const pushEmittedAction = (actionId: string, stepIndex: number) => {
+    const meta = availableMap.get(actionId);
+    if (!meta) return;
+    const act = meta.action;
+
+    if (
+      isSpecificPositionAction(station, actionId) &&
+      emitted.length > 0 &&
+      emitted[emitted.length - 1].stepIndex === stepIndex &&
+      isGenericSupineAction(station, emitted[emitted.length - 1].actionId)
+    ) {
+      emitted.pop();
+    }
+
+    if (act.setsPosition) {
+      if (lastEmittedPositionId === actionId) return;
+      lastEmittedPositionId = actionId;
+    } else {
+      if (seenNonPositionIds.has(actionId)) return;
+      seenNonPositionIds.add(actionId);
+    }
+
+    emitted.push({ actionId, stepIndex });
+
+    if (act.setsHandwash) {
+      ctx.seenHandwash = true;
+    }
+    if (isExamOrToolAction(act)) {
+      ctx.seenExamOrTool = true;
+    }
+    if (act.category === "penutup") {
+      ctx.seenClosing = true;
+    }
+  };
+
+  // Consent Horizon Guard: Everything up to and including a consent/willingness question
+  // ("Apakah Bapak bersedia?", "mohon persetujuan", etc.) can ONLY emit communication actions
+  // (salam_identitas / skrining_alergi_bb + informed_consent), NEVER physical/tool/position actions!
+  const consentHorizon = splitByConsentHorizon(cleanedInput);
+  let remainingExecutionText = cleanedInput;
+
+  if (consentHorizon.hasConsentRequest) {
+    const preLower = consentHorizon.preConsentText.toLowerCase();
+    const communicationRules = allRules.filter(
+      (r) => availableMap.get(r.actionId)?.action.category === "komunikasi"
+    );
+    const preCandidates: Array<{ actionId: string; index: number; order: number }> = [];
+    for (const rule of communicationRules) {
+      if (rule.guard && !rule.guard(preLower, ctx)) continue;
+      const idx = findEarliestValidMatch(preLower, rule.patterns);
+      if (idx !== null) {
+        preCandidates.push({
+          actionId: rule.actionId,
+          index: idx,
+          order: availableMap.get(rule.actionId)!.order
+        });
+      }
+    }
+    preCandidates.sort((a, b) => a.index - b.index || a.order - b.order);
+    for (const cand of preCandidates) {
+      pushEmittedAction(cand.actionId, -1);
+    }
+    if (
+      availableMap.has("informed_consent") &&
+      !seenNonPositionIds.has("informed_consent")
+    ) {
+      pushEmittedAction("informed_consent", -1);
+    }
+    remainingExecutionText = consentHorizon.postConsentText;
+  }
+
+  const segments = remainingExecutionText
+    ? splitIntoChronologicalClauses(remainingExecutionText)
+    : [];
 
   for (const segment of segments) {
     const clause = segment.text;
@@ -1586,16 +1840,42 @@ export function translateFreeTextLocally(
       }
     }
 
-    if (byAction.size === 0) continue;
+    // Future procedure explanation clause ("nanti saya akan memasukkan...", "jelaskan prosedur...")
+    // -> emit ONLY communication (informed_consent / salam_identitas), suppress physical/tool/position actions!
+    const isFutureConsentClause = FUTURE_CONSENT_EXPLANATION_REGEX.test(clause);
+    if (isFutureConsentClause) {
+      if (availableMap.has("informed_consent") && !byAction.has("informed_consent")) {
+        const meta = availableMap.get("informed_consent")!;
+        byAction.set("informed_consent", {
+          actionId: "informed_consent",
+          index: 0,
+          priority: 25,
+          actionOrder: meta.order,
+          suppressInClause: []
+        });
+      }
+      for (const candidateId of Array.from(byAction.keys())) {
+        const candidateAct = availableMap.get(candidateId)?.action;
+        if (candidateAct && candidateAct.category !== "komunikasi") {
+          byAction.delete(candidateId);
+        }
+      }
+    }
 
-    // If this sub-clause is an explanation-for-consent clause ("jelaskan prosedur/tujuan ..."),
-    // suppress physical exam/tool execution actions whose keywords were merely named as part of the explanation.
-    const isConsentExplanationClause =
-      byAction.has("informed_consent") &&
-      /\b(?:jelaskan|menjelaskan)\s+(?:tujuan|prosedur|tahapan|indikasi|diagnosis|rencana)\b/.test(
-        clause
-      );
-    if (isConsentExplanationClause) {
+    // Oral findings report clause at end of exam ("izin melaporkan hasil pemeriksaan: tonus sfingter baik...")
+    // -> map to edukasi_penutup, suppress physical re-execution actions!
+    const isOralReportClause = ORAL_FINDINGS_REPORT_CLAUSE_REGEX.test(clause);
+    if (isOralReportClause && availableMap.has("edukasi_penutup")) {
+      if (!byAction.has("edukasi_penutup")) {
+        const meta = availableMap.get("edukasi_penutup")!;
+        byAction.set("edukasi_penutup", {
+          actionId: "edukasi_penutup",
+          index: 0,
+          priority: 25,
+          actionOrder: meta.order,
+          suppressInClause: []
+        });
+      }
       for (const candidateId of Array.from(byAction.keys())) {
         const candidateAct = availableMap.get(candidateId)?.action;
         if (
@@ -1607,6 +1887,8 @@ export function translateFreeTextLocally(
         }
       }
     }
+
+    if (byAction.size === 0) continue;
 
     // Resolve intra-clause suppressions (higher priority rules suppress generic/conflicting ones)
     const priorityOrdered = Array.from(byAction.values()).sort(
@@ -1627,39 +1909,7 @@ export function translateFreeTextLocally(
       .sort((a, b) => a.index - b.index || a.actionOrder - b.actionOrder);
 
     for (const item of surviving) {
-      const act = availableMap.get(item.actionId)!.action;
-
-      // Collapse "[generic supine], [specific position]" within the exact same step
-      // e.g., "minta pasien berbaring telentang, tekuk kedua lutut"
-      if (
-        isSpecificPositionAction(station, item.actionId) &&
-        emitted.length > 0 &&
-        emitted[emitted.length - 1].stepIndex === segment.stepIndex &&
-        isGenericSupineAction(station, emitted[emitted.length - 1].actionId)
-      ) {
-        emitted.pop();
-      }
-
-      if (act.setsPosition) {
-        if (lastEmittedPositionId === item.actionId) continue;
-        lastEmittedPositionId = item.actionId;
-      } else {
-        if (seenNonPositionIds.has(item.actionId)) continue;
-        seenNonPositionIds.add(item.actionId);
-      }
-
-      emitted.push({ actionId: item.actionId, stepIndex: segment.stepIndex });
-
-      // Advance context flags so subsequent clauses in the same paragraph know what already happened
-      if (act.setsHandwash) {
-        ctx.seenHandwash = true;
-      }
-      if (isExamOrToolAction(act)) {
-        ctx.seenExamOrTool = true;
-      }
-      if (act.category === "penutup") {
-        ctx.seenClosing = true;
-      }
+      pushEmittedAction(item.actionId, segment.stepIndex);
     }
   }
 
@@ -1679,4 +1929,178 @@ export function translateFreeTextLocally(
     actionIds,
     narrative: buildNeutralActionNarrative(station, actionIds)
   };
+}
+
+export function userExplicitlyMentionedSterile(userText: string): boolean {
+  const lower = normalizeIndonesianClinicalStt(userText).toLowerCase();
+  const re = /\b(?:steril|aseptik|bedah|tanpa\s+sentuh\s+sisi\s+luar)\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(lower)) !== null) {
+    const prefix = lower.slice(Math.max(0, m.index - 24), m.index);
+    if (!/\b(?:non|tidak|bukan|tanpa)\s*[- ]?\s*$/.test(prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function sanitizeAndGuardActionIds(params: {
+  station: StationDefinition;
+  rawIds: unknown;
+  userText: string;
+  currentRoomState?: OsceRoomState;
+}): string[] {
+  const { station, rawIds, userText, currentRoomState } = params;
+  if (!Array.isArray(rawIds)) return [];
+
+  const availableMap = new Map(
+    station.availableActions.map((a) => [a.id, a])
+  );
+  const normalizedText = normalizeIndonesianClinicalStt(userText);
+
+  // CRITICAL BUG A GUARD: If the entire utterance is asking for Informed Consent / explaining
+  // what WILL happen in the future without post-consent execution steps, ONLY allow communication
+  // actions (salam_identitas / skrining_alergi_bb + informed_consent), NEVER physical/tool/position actions!
+  if (isEntireUtteranceConsentOnly(normalizedText)) {
+    const commIds: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of rawIds) {
+      if (typeof raw !== "string") continue;
+      const id = raw.trim();
+      const act = availableMap.get(id);
+      if (act && act.category === "komunikasi" && !seen.has(id)) {
+        seen.add(id);
+        commIds.push(id);
+      }
+    }
+    // Check if greeting/identity was also spoken in the same consent utterance
+    if (
+      availableMap.has("salam_identitas") &&
+      !seen.has("salam_identitas") &&
+      /\b(?:selamat\s+(?:pagi|siang|sore|malam)|assalamualaikum|perkenalkan|memperkenalkan|nama\s+(?:lengkap|dan\s+tanggal\s+lahir)|tanggal\s+lahir)\b/i.test(
+        normalizedText
+      )
+    ) {
+      commIds.unshift("salam_identitas");
+      seen.add("salam_identitas");
+    }
+    if (availableMap.has("informed_consent") && !seen.has("informed_consent")) {
+      commIds.push("informed_consent");
+    }
+    return commIds;
+  }
+
+  const hasBothGloves =
+    availableMap.has("pakai_handscoen_steril") &&
+    availableMap.has("pakai_handscoen_bersih");
+  const sterileMentioned = userExplicitlyMentionedSterile(normalizedText);
+  const explicitInitialHw = /\b(?:awal|sebelum|terlebih\s+dahulu)\b/i.test(
+    normalizedText
+  );
+
+  const result: string[] = [];
+  const seenNonPos = new Set<string>();
+  let lastPosId: string | null = null;
+  let seenUngloveInTurn = false;
+
+  for (const raw of rawIds) {
+    if (typeof raw !== "string") continue;
+    let id = raw.trim();
+    if (!availableMap.has(id)) continue;
+
+    if (id === "lepas_handscoen") {
+      seenUngloveInTurn = true;
+    }
+
+    // Enforce sterile vs non-sterile glove distinction when student didn't specify "steril"
+    if (
+      hasBothGloves &&
+      id === "pakai_handscoen_steril" &&
+      !sterileMentioned
+    ) {
+      id = "pakai_handscoen_bersih";
+    }
+
+    // Enforce closing handwash if hands were already washed earlier in session or after ungloving
+    if (
+      id === "cuci_tangan_awal" &&
+      (currentRoomState?.handWashed || seenUngloveInTurn) &&
+      !explicitInitialHw &&
+      availableMap.has("cuci_tangan_akhir")
+    ) {
+      id = "cuci_tangan_akhir";
+    }
+
+    const act = availableMap.get(id)!;
+    if (act.setsPosition) {
+      if (lastPosId === id) continue;
+      lastPosId = id;
+    } else {
+      if (seenNonPos.has(id)) continue;
+      seenNonPos.add(id);
+    }
+
+    result.push(id);
+  }
+
+  return result;
+}
+
+export function formatAvailableActionsForPrompt(station: StationDefinition) {
+  return station.availableActions.map((a) => ({
+    id: a.id,
+    label: stripForbiddenChars(a.label),
+    category: a.category,
+    setsPosition: a.setsPosition ?? null,
+    setsGlove: a.setsGlove ?? null,
+    setsExposure: typeof a.setsExposure === "boolean" ? a.setsExposure : null,
+    setsHandwash: Boolean(a.setsHandwash),
+    isTrapAction: Boolean(a.isTrapAction)
+  }));
+}
+
+export function buildTranslatorSystemPrompt(): string {
+  return [
+    "Anda adalah mesin NLU klinis penerjemah ucapan/tulisan bebas Bahasa Indonesia mahasiswa kedokteran ke animasi ruang OSCE 3D FKUI.",
+    "ATURAN KRITIS:",
+    "1. ATURAN INFORMED CONSENT vs EKSEKUSI FISIK (SANGAT PENTING!):",
+    "   - Jika kalimat mahasiswa sedang MENJELASKAN prosedur yang AKAN dilakukan dan/atau MEMINTA PERSETUJUAN pasien (misal: 'saya akan melakukan pemeriksaan colok dubur, nanti saya akan memasukkan satu jari ke dalam anus bapak... apakah bapak bersedia?', 'apakah bapak/ibu setuju/boleh?', 'mohon persetujuan', 'saya jelaskan prosedurnya dulu...'), kembalikan HANYA `[\"informed_consent\"]` (ditambah `\"salam_identitas\"` di awal BILA dalam kalimat yang sama mahasiswa juga menyapa/memperkenalkan diri/menanyakan nama & tanggal lahir).",
+    "   - DILARANG KERAS mengeluarkan aksi pemeriksaan fisik, alat, posisi, buka pakaian, atau sarung tangan (`insersi_*`, `evaluasi_*`, `palpasi_*`, `pasang_*`, `oles_*`, dll.) yang baru disebut sebagai penjelasan masa depan di dalam kalimat permohonan informed consent! Kecuali dalam paragraf narasi multi-langkah mahasiswa menuliskan langkah eksekusi nyata SETELAH meminta informed consent (misal '...minta informed consent, lalu saya mencuci tangan dan memakai sarung tangan').",
+    "2. TINDAKAN GABUNGAN (BUNDLED MULTI-ACTIONS) DALAM SATU KALIMAT:",
+    "   - Mahasiswa sering menggabungkan beberapa tindakan dalam 1 kalimat percakapan alami. Petakan SEMUA tindakan yang benar-benar sedang dilakukan/diinstruksikan secara berurutan kronologis!",
+    "   - Contoh kalimat gabungan:",
+    "     * 'izin mencuci tangan terlebih dahulu Bapak boleh sambil melepaskan celana dan berbaring di tempat tidur' -> petakan ketiganya: cuci tangan awal + buka pakaian/celana (`setsExposure: true`) + posisi berbaring di tempat tidur yang sesuai stasiun (pada `colok-dubur`, berbaring di tempat tidur tanpa kata 'telentang lurus' dipetakan ke `posisi_miring_kiri`; hanya pilih `posisi_telentang_datar_salah` jika mahasiswa eksplisit menyebut 'telentang').",
+    "     * 'memakai sarung tangan dan mengoleskan jelly pelumas di jari tangan kanan' -> petakan KEDUANYA: `pakai_handscoen_bersih` LALU aksi jeli pelumas (`oles_jeli_pelumas`).",
+    "     * 'masukkan jari saya bapak boleh sambil tarik nafas dan mengejan' -> petakan aksi insersi & evaluasi rektum (`insersi_evaluasi_rektum`) tanpa mengada-ada langkah lain yang tidak disebut.",
+    "     * 'memutar jarum jam memeriksa prostat setelah memeriksa semua bagian anal kemudian mengeluarkan jari' -> petakan KETIGANYA: evaluasi lumen/rektum (`insersi_evaluasi_rektum`) + evaluasi prostat (`evaluasi_prostat`) + mengeluarkan jari (`cek_handscoen_bersihkan_anus`).",
+    "     * 'membersihkan bagian sekitar anus pasien dengan kasa yang bersih' -> petakan ke `cek_handscoen_bersihkan_anus`.",
+    "   - Jika mahasiswa sedang menyampaikan LAPORAN LISAN HASIL PEMERIKSAAN di akhir stasiun (misal 'izin melaporkan hasil pemeriksaan didapatkan tonus sfingter baik, mukosa licin, ampula tidak kolaps, pole atas prostat teraba...'), petakan ke `edukasi_penutup` (JANGAN mengulang aksi fisik insersi jari).",
+    "3. TOLERANSI TYPO SPEECH-TO-TEXT (STT) BAHASA INDONESIA:",
+    "   - Pahami salah dengar mikrofon `id-ID` dalam konteks klinis: 'colok dulu' = colok dubur, 'jahe' = jari, 'Sprinkle' = sfingter, 'lampu' (konteks rektum/kolaps) = ampula, 'postat'/'poster' = prostat, 'pola atas poster Telaga' = pole atas prostat teraba, 'usaha' = saya, 'memaksakan'/'pemaksaan' = memeriksa/pemeriksaan, 'lama dan tanggal lahir' = nama dan tanggal lahir.",
+    "4. DILARANG menambahkan langkah prasyarat yang sama sekali tidak diucapkan mahasiswa. Perhatikan pembedaan ketat:",
+    "   - Sarung tangan: jika stasiun punya `pakai_handscoen_steril` dan `pakai_handscoen_bersih`, pilih `pakai_handscoen_steril` HANYA bila mahasiswa menyebut 'steril'/'aseptik'/'bedah'; jika hanya 'pakai sarung tangan/handscoen', pilih `pakai_handscoen_bersih`.",
+    "   - Jebakan (`isTrapAction: true`): pilih HANYA bila mahasiswa benar-benar melakukan kesalahan tersebut (jangan pilih bila kalimatnya negasi benar seperti 'tanpa mengungkit gigi').",
+    "   - Cuci tangan: `cuci_tangan_awal` bila `handWashed` masih false di awal; `cuci_tangan_akhir` di akhir pemeriksaan, sesudah lepas handscoen, atau bila `handWashed` sudah true.",
+    "5. `narrative` berupa 1 kalimat netral deskriptif aksi 3D tanpa kata 'trap'/'jebakan'/'salah'/'seharusnya', tanpa em-dash, dan tanpa emoji. `unrecognizedNote` kosong `\"\"` bila `actionIds` tidak kosong.",
+    'Kembalikan HANYA JSON valid: {"actionIds":["..."],"narrative":"...","unrecognizedNote":""}'
+  ].join("\n");
+}
+
+export function buildExaminerEvaluateSystemPrompt(): string {
+  return [
+    "Anda adalah Penguji Resmi OSCE KKD 3 FKUI yang adil, realistis, dan menilai secara holistik layaknya dokter penguji manusia.",
+    "PRINSIP PENILAIAN HOLISTIK & TOLERAN:",
+    "1. Nilai SETIAP baris `tilikItems` (skor 0, 1, atau 2) menggunakan KEDUA sumber bukti secara terpadu: log aksi 3D (`performedActions`) DAN teks `essayText` (yang juga memuat Transkrip Interaksi Konsol Tindakan verbatim ucapan/ketikan mahasiswa).",
+    "   - Bila suatu poin tilik jelas sudah dilakukan di `performedActions` ATAU jelas diucapkan/dilaporkan mahasiswa di `essayText`, BERIKAN SKOR PENUH `2` (atau `1` bila memang hanya sebagian/kurang lengkap).",
+    "2. Pahami alur klinis alami & penggabungan kalimat:",
+    "   - Mahasiswa sering menggabungkan beberapa tindakan dalam satu kalimat (misal mencuci tangan sambil meminta pasien melepas celana dan berbaring; memeriksa mukosa rektum dan prostat sekaligus; melepas handscoen, mencuci tangan akhir, dan mempersilakan pasien berpakaian) atau melakukan variasi urutan wajar yang TIDAK membahayakan keselamatan pasien.",
+    "   - JANGAN menghukum variasi urutan minor yang aman secara klinis! Hanya kurangi nilai urutan apabila melanggar validitas klinis/keselamatan nyata (misal palpasi/perkusi abdomen sebelum auskultasi; mengembangkan balon kateter sebelum insersi; menjahit luka sebelum anestesi lokal; pungsi arteri sebelum Allen test; tindakan invasif benar-benar tanpa informed consent/sarung tangan/cuci tangan; atau melakukan trap prosedur seperti balon NaCl, laringoskop tangan kanan, mengungkit gigi, vaselin NGT, lidokain tanpa aspirasi, memegang jarum jahit dengan jari, film rontgen terbalik, EKG 50 mm/detik).",
+    "3. Toleransi penuh terhadap typo fonetik Speech-to-Text (STT) Bahasa Indonesia di `essayText`: pahami bahwa 'colok dulu' = colok dubur, 'jahe' = jari, 'Sprinkle' = sfingter, 'lampu tidak kolaps' = ampula tidak kolaps, 'postat'/'poster' = prostat, 'pola atas poster Telaga' = pole atas prostat teraba, 'usaha' = saya, 'memaksakan'/'pemaksaan' = memeriksa/pemeriksaan, 'lama dan tanggal lahir' = nama dan tanggal lahir. JANGAN mengurangi skor karena typo transkripsi suara!",
+    "4. Untuk stasiun Radiologi & Resep: nilai poin esai/resep dari `essayText` secara proporsional sesuai `tilikItems` tanpa menuntut detail di luar daftar tilik.",
+    "5. REKONSILIASI DISCREPANCY (`dismissedDiscrepancyIds`):",
+    "   - Periksa daftar `discrepancies` (masing-masing memiliki `id`). Masukkan ke array `\"dismissedDiscrepancyIds\"` setiap `discrepancies[].id` yang merupakan alarm palsu (false alarm), variasi urutan minor yang tidak membahayakan keselamatan pasien, atau `langkah_terlewat` yang sebenarnya SUDAH dilakukan/disebutkan mahasiswa di dalam transkrip `essayText`!",
+    "   - Jangan memasukkan pelanggaran keselamatan pasien yang nyata atau langkah inti yang benar-benar sama sekali tidak dilakukan baik di `performedActions` maupun `essayText`.",
+    "6. Catatan `note` per baris maksimal 1 kalimat pendek. DILARANG memakai karakter em-dash atau emoji apa pun. Jawab ringkas dan langsung ke JSON.",
+    'Kembalikan HANYA JSON valid: {"rowGrades":[{"tilikId":"...","score":2,"note":"..."}],"dismissedDiscrepancyIds":["..."],"overallFeedback":"2-3 kalimat ringkas evaluasi penguji","vivaQuestion":"1 pertanyaan lisan singkat sesuai kasus"}'
+  ].join("\n");
 }

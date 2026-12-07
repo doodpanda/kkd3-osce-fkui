@@ -52,21 +52,36 @@ const KEYS = {
   MODE: "kkd3_sim_mode_v2",
   TIMER: "kkd3_timer_sec_v2",
   BELL: "kkd3_bell_enabled_v2",
-  AI_SETTINGS: "kkd3_ai_settings_v2",
+  AI_SETTINGS: "kkd3_ai_settings_v3",
+  LEGACY_AI_SETTINGS_V2: "kkd3_ai_settings_v2",
   PROGRESS: "kkd3_station_progress_v2"
 } as const;
 
+const ENV_DEFAULT_KEY = (process.env.NEXT_PUBLIC_NEBIUS_API_KEY || "").trim();
+
 export const AVAILABLE_AI_MODELS = [
-  { id: "zai-org/GLM-5.4", label: "GLM-5.4 (Rekomendasi Penguji FKUI)" },
-  { id: "moonshotai/Kimi-K3.1-Pro", label: "Kimi-K3.1-Pro" },
-  { id: "MiniMaxAI/MiniMax-M3.1-Flash", label: "MiniMax-M3.1-Flash (Cepat)" },
-  { id: "deepseek-ai/DeepSeek-V4.1-Flash-1017", label: "DeepSeek-V4.1-Flash" }
+  {
+    id: "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    label: "DeepSeek-V4.1-Flash (Cepat & Direkomendasikan)"
+  },
+  {
+    id: "MiniMaxAI/MiniMax-M3.1-Flash",
+    label: "MiniMax-M3.1-Flash (Cepat)"
+  },
+  {
+    id: "zai-org/GLM-5.4",
+    label: "GLM-5.4 (Penguji Mendalam)"
+  },
+  {
+    id: "moonshotai/Kimi-K3.1-Pro",
+    label: "Kimi-K3.1-Pro"
+  }
 ] as const;
 
 export const DEFAULT_AI_SETTINGS: AiExaminerSettings = {
   enabled: true,
-  apiKey: "",
-  model: "zai-org/GLM-5.4"
+  apiKey: ENV_DEFAULT_KEY,
+  model: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 };
 
 function isBrowser(): boolean {
@@ -163,7 +178,7 @@ export function saveBellEnabled(enabled: boolean): void {
 }
 
 export function loadAiSettings(): AiExaminerSettings {
-  if (!isBrowser()) return DEFAULT_AI_SETTINGS;
+  if (!isBrowser()) return { ...DEFAULT_AI_SETTINGS };
   try {
     let incomingHashKey = "";
     if (window.location.hash && window.location.hash.includes("apikey=")) {
@@ -180,29 +195,68 @@ export function loadAiSettings(): AiExaminerSettings {
       }
     }
 
-    const raw = window.localStorage.getItem(KEYS.AI_SETTINGS);
-    const parsed = raw ? JSON.parse(raw) : {};
+    const rawV3 = window.localStorage.getItem(KEYS.AI_SETTINGS);
+    const rawLegacyV2 = !rawV3
+      ? window.localStorage.getItem(KEYS.LEGACY_AI_SETTINGS_V2)
+      : null;
+    const parsed = rawV3
+      ? JSON.parse(rawV3)
+      : rawLegacyV2
+        ? JSON.parse(rawLegacyV2)
+        : {};
+
+    const storedKey = typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "";
+    const storedModel = typeof parsed.model === "string" ? parsed.model.trim() : "";
+    const hasExplicitModelOverride = Boolean(
+      rawV3 && parsed.explicitModelOverride === true
+    );
+
+    const resolvedModel =
+      !storedModel ||
+      (storedModel === "zai-org/GLM-5.4" && !hasExplicitModelOverride)
+        ? DEFAULT_AI_SETTINGS.model
+        : storedModel;
+
     const resolved: AiExaminerSettings = {
       enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : true,
-      apiKey: incomingHashKey || (typeof parsed.apiKey === "string" ? parsed.apiKey : ""),
-      model:
-        typeof parsed.model === "string" && parsed.model.trim()
-          ? parsed.model.trim()
-          : DEFAULT_AI_SETTINGS.model
+      apiKey: incomingHashKey || storedKey || ENV_DEFAULT_KEY,
+      model: resolvedModel
     };
-    if (incomingHashKey) {
-      window.localStorage.setItem(KEYS.AI_SETTINGS, JSON.stringify(resolved));
+    if (incomingHashKey || (!rawV3 && rawLegacyV2)) {
+      window.localStorage.setItem(
+        KEYS.AI_SETTINGS,
+        JSON.stringify({
+          ...resolved,
+          explicitModelOverride: hasExplicitModelOverride
+        })
+      );
     }
     return resolved;
   } catch {
-    return DEFAULT_AI_SETTINGS;
+    return { ...DEFAULT_AI_SETTINGS };
   }
 }
 
 export function saveAiSettings(settings: AiExaminerSettings): void {
   if (!isBrowser()) return;
   try {
-    window.localStorage.setItem(KEYS.AI_SETTINGS, JSON.stringify(settings));
+    const cleanModel =
+      typeof settings.model === "string" && settings.model.trim()
+        ? settings.model.trim()
+        : DEFAULT_AI_SETTINGS.model;
+    const cleanKey =
+      typeof settings.apiKey === "string" && settings.apiKey.trim()
+        ? settings.apiKey.trim()
+        : ENV_DEFAULT_KEY;
+    window.localStorage.setItem(
+      KEYS.AI_SETTINGS,
+      JSON.stringify({
+        enabled: settings.enabled,
+        apiKey: cleanKey,
+        model: cleanModel,
+        explicitModelOverride: cleanModel !== DEFAULT_AI_SETTINGS.model
+      })
+    );
   } catch {
     // Ignore storage quota errors
   }

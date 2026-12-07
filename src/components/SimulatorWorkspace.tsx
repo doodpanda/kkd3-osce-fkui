@@ -1002,6 +1002,85 @@ export function SimulatorWorkspace({
     [activeCase, aiSettings.apiKey, aiSettings.enabled, aiSettings.model, station]
   );
 
+  // Direct 3D Rigged Hand Interaction -> Execute StationAction in Simulator
+  const handlePerformActionFrom3d = useCallback(
+    (action: StationAction) => {
+      const submitTimestamp = elapsedSecRef.current;
+      const stepLabel = getSafeStepDisplayLabel(action, modeRef.current);
+
+      const outcome = applyActionInMode({
+        station,
+        activeCase,
+        currentState: roomStateRef.current,
+        performed: performedRef.current,
+        discrepancies: discrepanciesRef.current,
+        action,
+        mode: modeRef.current,
+        elapsedSec: submitTimestamp
+      });
+
+      const entryId = `log3d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      if (outcome.blockedByGuide) {
+        const msg = sanitizeNoEmDash(
+          outcome.guideMessage || "Lakukan langkah prasyarat daftar tilik terlebih dahulu."
+        );
+        setGuideAlert(msg);
+        const blockedEntry: ConsoleLogEntry = {
+          id: entryId,
+          timestampSec: submitTimestamp,
+          studentText: `[Gerak Tangan 3D] ${stepLabel}`,
+          narrative: "Interaksi langsung tangan pemeriksa pada model 3D.",
+          usedAi: false,
+          steps: [],
+          haltedGuideMessage: msg
+        };
+        const nextLogs = [...interactionLogRef.current, blockedEntry];
+        interactionLogRef.current = nextLogs;
+        setInteractionLog(nextLogs);
+        return;
+      }
+
+      const safeReadout = getSafeClinicalReadout(outcome.readoutText, modeRef.current);
+      const nextRoom: OsceRoomState = {
+        ...outcome.nextState,
+        lastReadout: safeReadout
+      };
+
+      roomStateRef.current = nextRoom;
+      performedRef.current = outcome.nextPerformed;
+      discrepanciesRef.current = outcome.nextDiscrepancies;
+
+      setGuideAlert(null);
+      setHintRevealed(false);
+      setRoomState(nextRoom);
+      setPerformed(outcome.nextPerformed);
+      setDiscrepancies(outcome.nextDiscrepancies);
+
+      const latestRecord = outcome.nextPerformed[outcome.nextPerformed.length - 1];
+      const entry: ConsoleLogEntry = {
+        id: entryId,
+        timestampSec: submitTimestamp,
+        studentText: `[Gerak Tangan 3D] ${stepLabel}`,
+        narrative: `Tangan pemeriksa 3D melakukan: ${stepLabel}.`,
+        usedAi: false,
+        steps: [
+          {
+            seq: latestRecord ? latestRecord.seq : outcome.nextPerformed.length,
+            actionId: action.id,
+            actionLabel: stepLabel,
+            clinicalReadout: safeReadout,
+            timestampSec: elapsedSecRef.current
+          }
+        ]
+      };
+      const nextLogs = [...interactionLogRef.current, entry];
+      interactionLogRef.current = nextLogs;
+      setInteractionLog(nextLogs);
+    },
+    [activeCase, station]
+  );
+
   // Radiology film mount status derived from actions & visualFlags
   const radiologyMountState = useMemo(() => {
     if (station.id !== "radiologi") {
@@ -1589,6 +1668,7 @@ export function SimulatorWorkspace({
                     roomState={roomState}
                     mode={mode}
                     guidedHighlightTarget={stageGuidedHighlight}
+                    onPerformActionFrom3d={handlePerformActionFrom3d}
                   />
                 )}
 

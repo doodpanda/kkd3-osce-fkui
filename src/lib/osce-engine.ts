@@ -120,7 +120,7 @@ export function createInitialRoomState(
 
 function isActionSettingIdentity(action: StationAction): boolean {
   if (action.category !== "komunikasi") return false;
-  return /salam|identitas|identifikasi|perkenalan|anamnesis|indikasi/i.test(
+  return /identitas|identifikasi|konfirmasi_nama/i.test(
     `${action.id} ${action.label}`
   );
 }
@@ -131,26 +131,23 @@ function isActionSettingConsent(station: StationDefinition, action: StationActio
   }
   if (
     action.category === "komunikasi" &&
-    /consent|persetujuan|izin|tujuan|jelaskan prosedur/i.test(action.label)
-  ) {
-    return true;
-  }
-  const matchingTiliks = station.tilikItems.filter((t) =>
-    t.satisfiedByActions?.includes(action.id)
-  );
-  if (
-    matchingTiliks.some((t) =>
-      /consent|persetujuan|penjelasan prosedur/i.test(`${t.id} ${t.label} ${t.criteria}`)
+    /informed\s*consent|persetujuan\s*(?:tindakan|pemeriksaan|tertulis|pasien)|minta\s+izin\s+(?:pemeriksaan|tindakan)/i.test(
+      action.label
     )
   ) {
     return true;
   }
-  // If the station has only 1 communication action, greeting + consent are unified in it
-  const commActions = station.availableActions.filter(
-    (a) => a.category === "komunikasi" && !a.isTrapAction
+  // If the station has no dedicated informed_consent action and only 1 communication action
+  const hasDedicatedConsent = station.availableActions.some((a) =>
+    /consent|persetujuan/i.test(a.id)
   );
-  if (commActions.length === 1 && commActions[0].id === action.id) {
-    return true;
+  if (!hasDedicatedConsent) {
+    const commActions = station.availableActions.filter(
+      (a) => a.category === "komunikasi" && !a.isTrapAction
+    );
+    if (commActions.length === 1 && commActions[0].id === action.id) {
+      return true;
+    }
   }
   return false;
 }
@@ -283,10 +280,15 @@ function mutateRoomStateForAction(
   station: StationDefinition,
   activeCase: ClinicalCaseScenario,
   currentState: OsceRoomState,
-  action: StationAction
+  action: StationAction,
+  overrideReadout?: string
 ): { nextState: OsceRoomState; readoutText: string } {
   const caseFinding = activeCase.findingsByAction?.[action.id];
-  const readoutText = stripEmDash(caseFinding || action.clinicalReadout);
+  const rawReadout =
+    overrideReadout && overrideReadout.trim().length > 0
+      ? overrideReadout
+      : caseFinding || action.clinicalReadout;
+  const readoutText = stripEmDash(rawReadout);
 
   const nextFlags = [...currentState.visualFlags];
   if (action.addsVisualFlag && !nextFlags.includes(action.addsVisualFlag)) {
@@ -334,14 +336,14 @@ function checkTrueClinicalSequenceViolation(params: {
 }): PrerequisiteCheckIssue | null {
   const { station, performed, action } = params;
 
-  // a) Station pf-gastro: abdominal percussion or palpation BEFORE auskultasi_abdomen
+  // a) Station pf-gastro: abdominal percussion or palpation BEFORE auskultasi
   if (
     station.id === "pf-gastro" &&
     action.category === "pemeriksaan" &&
-    /^(perkusi|palpasi)/i.test(action.id)
+    /^(perkusi|tes_shifting|palpasi|ballottement)/i.test(action.id)
   ) {
-    const hasAuscultated = performed.some(
-      (p) => p.actionId === "auskultasi_abdomen" || /auskultasi_abdomen/i.test(p.actionId)
+    const hasAuscultated = performed.some((p) =>
+      /auskultasi/i.test(p.actionId)
     );
     if (!hasAuscultated) {
       return {
@@ -356,8 +358,8 @@ function checkTrueClinicalSequenceViolation(params: {
     }
   }
 
-  // b) Station kateter: inflating catheter balloon BEFORE inserting the catheter
-  if (station.id === "kateter" && /inflasi_balon/i.test(action.id)) {
+  // b) Station kateter: inflating catheter balloon or traction BEFORE inserting the catheter
+  if (station.id === "kateter" && /^(inflasi_balon|tarik_lembut_sambung)/i.test(action.id)) {
     const hasInserted = performed.some(
       (p) => p.actionId === "insersi_kateter_foley" || /insersi_kateter/i.test(p.actionId)
     );
@@ -680,6 +682,8 @@ export interface ApplyActionParams {
   action: StationAction;
   mode: SimMode;
   elapsedSec: number;
+  overrideReadout?: string;
+  studentUtterance?: string;
 }
 
 export interface ApplyActionOutcome {
@@ -700,7 +704,9 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
     discrepancies,
     action,
     mode,
-    elapsedSec
+    elapsedSec,
+    overrideReadout,
+    studentUtterance
   } = params;
 
   const issues = inspectActionViolations({
@@ -731,7 +737,8 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
     station,
     activeCase,
     currentState,
-    action
+    action,
+    overrideReadout
   );
 
   const gentleGuideNote =
@@ -749,7 +756,9 @@ export function applyActionInMode(params: ApplyActionParams): ApplyActionOutcome
       seq: performed.length + 1,
       actionId: action.id,
       actionLabel: stripEmDash(action.label),
-      timestampSec: Math.max(0, Math.round(elapsedSec))
+      timestampSec: Math.max(0, Math.round(elapsedSec)),
+      ...(studentUtterance ? { studentUtterance: stripEmDash(studentUtterance) } : {}),
+      revealedReadout: stripEmDash(readoutText)
     }
   ];
 
@@ -1390,13 +1399,26 @@ export function gradeStationDeterministic(
       .find((v): v is string => Boolean(v));
 
     if (!status.isComplete) {
+      const slots = getTilikActionSlots(station, tilik);
+      const performedIds = new Set(performed.map((p) => p.actionId));
+      const missingLabels = slots
+        .filter((slot) => !slot.some((id) => performedIds.has(id)))
+        .map((slot) => {
+          const act = station.availableActions.find((a) => a.id === slot[0]);
+          return act ? stripEmDash(act.shortLabel || act.label) : slot[0];
+        })
+        .filter(Boolean);
+      const missingSuffix =
+        missingLabels.length > 0
+          ? `; belum: ${missingLabels.slice(0, 3).join(", ")}`
+          : "";
       return {
         tilikId: tilik.id,
         stepNumber: tilik.stepNumber,
         label: stripEmDash(tilik.label),
         score: 1,
         note: stripEmDash(
-          `Dilakukan sebagian (${status.completedSlots}/${status.totalSlots} sub-langkah tilik).`
+          `Dilakukan sebagian (${status.completedSlots}/${status.totalSlots} sub-langkah${missingSuffix}).`
         )
       };
     }
@@ -1645,14 +1667,19 @@ export async function gradeStationWithAi(
         };
       }
 
-      const reconciledScore = Math.max(detRow.score, aiRow.score) as 0 | 1 | 2;
+      // AI Examiner is the primary granular grader (can award 0, 1 for partial sub-items, or 2 for complete)
+      if (performed.length === 0 && !hasEssayContent) {
+        return detRow;
+      }
       const fallbackNote =
-        reconciledScore > detRow.score
+        aiRow.score > detRow.score
           ? "Terpenuhi secara klinis berdasarkan evaluasi penguji AI atas tindakan dan transkrip."
-          : detRow.note;
+          : aiRow.score < detRow.score
+            ? "Dilakukan sebagian berdasarkan rincian tindakan dan ucapan mahasiswa."
+            : detRow.note;
       return {
         ...detRow,
-        score: reconciledScore,
+        score: aiRow.score,
         note: aiRow.note || fallbackNote
       };
     });

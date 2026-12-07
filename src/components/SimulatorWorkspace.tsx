@@ -157,11 +157,20 @@ function buildGuidedHintText(
       return "Petunjuk: Hangatkan kedua telapak tangan Anda terlebih dahulu sebelum menyentuh dinding tubuh pasien.";
     }
     if (recommendedAction.category === "komunikasi") {
-      if (/salam|identitas/i.test(recommendedAction.id)) {
-        return "Petunjuk: Awali dengan menyapa pasien, memperkenalkan diri, dan memverifikasi identitas (nama serta tanggal lahir atau usia).";
+      if (recommendedAction.id === "salam_perkenalan") {
+        return "Petunjuk: Awali dengan menyapa pasien dan memperkenalkan diri Anda.";
       }
-      if (/alergi|skrining/i.test(recommendedAction.id)) {
-        return "Petunjuk: Tanyakan berat badan aktual, riwayat alergi obat, serta kondisi komorbid pasien sebelum menyusun resep.";
+      if (/identitas/i.test(recommendedAction.id)) {
+        return "Petunjuk: Tanyakan dan verifikasi identitas pasien (nama lengkap serta tanggal lahir atau usia).";
+      }
+      if (/alergi/i.test(recommendedAction.id)) {
+        return "Petunjuk: Tanyakan riwayat alergi obat pasien terlebih dahulu.";
+      }
+      if (/skrining_bb/i.test(recommendedAction.id)) {
+        return "Petunjuk: Tanyakan berat badan aktual, status kehamilan/menyusui, serta kondisi komorbid pasien.";
+      }
+      if (!/consent/i.test(recommendedAction.id)) {
+        return `Petunjuk langkah #${nextTilik.stepNumber}: Lanjutkan dengan ${sanitizeNoEmDash(recommendedAction.shortLabel || recommendedAction.label).toLowerCase()}.`;
       }
       return "Petunjuk: Jelaskan tujuan serta prosedur pemeriksaan kepada pasien dan minta persetujuan tindakan (informed consent).";
     }
@@ -178,8 +187,9 @@ function buildGuidedHintText(
       return "Petunjuk: Kenakan sarung tangan pemeriksaan (handscoen bersih) terlebih dahulu.";
     }
     if (recommendedAction.setsDrape) {
-      return "Petunjuk: Lakukan tindakan asepsis area kerja dan pasang duk steril.";
+      return `Petunjuk: Lakukan ${sanitizeNoEmDash(recommendedAction.shortLabel || recommendedAction.label).toLowerCase()}.`;
     }
+    return `Petunjuk langkah #${nextTilik.stepNumber}: Lanjutkan sub-langkah ${sanitizeNoEmDash(recommendedAction.shortLabel || recommendedAction.label).toLowerCase()}.`;
   }
 
   return `Petunjuk langkah #${nextTilik.stepNumber}: Fokus berikutnya adalah tahap ${sanitizeNoEmDash(nextTilik.label).toLowerCase()}.`;
@@ -352,7 +362,13 @@ export function SimulatorWorkspace({
   const elapsedSecRef = useRef<number>(elapsedSec);
   const modeRef = useRef<SimMode>(mode);
   const playbackRunIdRef = useRef<number>(0);
-  const pendingQueueActionsRef = useRef<StationAction[]>([]);
+  const pendingQueueActionsRef = useRef<
+    Array<{
+      action: StationAction;
+      overrideReadout?: string;
+      studentUtterance?: string;
+    }>
+  >([]);
 
   const warnBellPlayedRef = useRef<boolean>(false);
   const finishTriggeredRef = useRef<boolean>(false);
@@ -631,16 +647,18 @@ export function SimulatorWorkspace({
     if (pendingQueueActionsRef.current.length > 0) {
       const remaining = [...pendingQueueActionsRef.current];
       pendingQueueActionsRef.current = [];
-      for (const act of remaining) {
+      for (const item of remaining) {
         const out = applyActionInMode({
           station,
           activeCase,
           currentState: finalRoom,
           performed: finalPerformed,
           discrepancies: finalDiscrepancies,
-          action: act,
+          action: item.action,
           mode: modeRef.current,
-          elapsedSec: elapsedSecRef.current
+          elapsedSec: elapsedSecRef.current,
+          overrideReadout: item.overrideReadout,
+          studentUtterance: item.studentUtterance
         });
         if (out.blockedByGuide) {
           break;
@@ -796,6 +814,11 @@ export function SimulatorWorkspace({
     [tilikStatuses]
   );
 
+  const partialTilikCount = useMemo(
+    () => tilikStatuses.filter((t) => t.status.isPartial).length,
+    [tilikStatuses]
+  );
+
   // Free-Text -> AI/Local NLU -> Sequential 3D Animation Queue
   const handleFreeTextSubmit = useCallback(
     async (rawText: string) => {
@@ -814,6 +837,7 @@ export function SimulatorWorkspace({
       });
 
       let actionIds: string[] = [];
+      let stepReadouts: Record<string, string> = {};
       let narrative = "";
       let unrecognizedNote = "";
       let usedAi = false;
@@ -827,6 +851,7 @@ export function SimulatorWorkspace({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               stationId: station.id,
+              caseId: activeCase.id,
               userText: cleanInput,
               currentRoomState: roomStateRef.current,
               performedActionIds: currentPerformedIds,
@@ -843,6 +868,9 @@ export function SimulatorWorkspace({
             actionIds = data.actionIds.filter(
               (id: unknown): id is string => typeof id === "string"
             );
+            if (data.stepReadouts && typeof data.stepReadouts === "object") {
+              stepReadouts = data.stepReadouts as Record<string, string>;
+            }
             narrative = typeof data.narrative === "string" ? data.narrative : "";
             unrecognizedNote =
               typeof data.unrecognizedNote === "string"
@@ -858,6 +886,7 @@ export function SimulatorWorkspace({
           if (aiSettings.apiKey) {
             const directBrowser = await translateActionDirectBrowser({
               station,
+              activeCase,
               userText: cleanInput,
               currentRoomState: roomStateRef.current,
               performedActionIds: currentPerformedIds,
@@ -865,17 +894,20 @@ export function SimulatorWorkspace({
               model: aiSettings.model || undefined
             });
             actionIds = directBrowser.actionIds;
+            stepReadouts = directBrowser.stepReadouts;
             narrative = directBrowser.narrative;
             unrecognizedNote = directBrowser.unrecognizedNote;
             usedAi = directBrowser.usedAi;
           } else {
             const localFallback = translateFreeTextLocally({
               station,
+              activeCase,
               userText: cleanInput,
               currentRoomState: roomStateRef.current,
               performedActionIds: currentPerformedIds
             });
             actionIds = localFallback.actionIds;
+            stepReadouts = localFallback.stepReadouts;
             narrative = localFallback.narrative;
             unrecognizedNote = localFallback.unrecognizedHint || "";
             usedAi = false;
@@ -884,11 +916,13 @@ export function SimulatorWorkspace({
       } else {
         const localOnly = translateFreeTextLocally({
           station,
+          activeCase,
           userText: cleanInput,
           currentRoomState: roomStateRef.current,
           performedActionIds: currentPerformedIds
         });
         actionIds = localOnly.actionIds;
+        stepReadouts = localOnly.stepReadouts;
         narrative = localOnly.narrative;
         unrecognizedNote = localOnly.unrecognizedHint || "";
         usedAi = false;
@@ -947,7 +981,12 @@ export function SimulatorWorkspace({
 
         const action = validActions[i];
         const stepLabel = getSafeStepDisplayLabel(action, modeRef.current);
-        pendingQueueActionsRef.current = validActions.slice(i);
+        const scopedReadoutForStep = stepReadouts[action.id];
+        pendingQueueActionsRef.current = validActions.slice(i).map((act) => ({
+          action: act,
+          overrideReadout: stepReadouts[act.id],
+          studentUtterance: cleanInput
+        }));
 
         setPlaybackStatus({
           phase: "animating",
@@ -964,7 +1003,9 @@ export function SimulatorWorkspace({
           discrepancies: discrepanciesRef.current,
           action,
           mode: modeRef.current,
-          elapsedSec: elapsedSecRef.current
+          elapsedSec: elapsedSecRef.current,
+          overrideReadout: scopedReadoutForStep,
+          studentUtterance: cleanInput
         });
 
         if (outcome.blockedByGuide) {
@@ -984,7 +1025,11 @@ export function SimulatorWorkspace({
           break;
         }
 
-        pendingQueueActionsRef.current = validActions.slice(i + 1);
+        pendingQueueActionsRef.current = validActions.slice(i + 1).map((act) => ({
+          action: act,
+          overrideReadout: stepReadouts[act.id],
+          studentUtterance: cleanInput
+        }));
         const safeReadout = getSafeClinicalReadout(outcome.readoutText, modeRef.current);
         const nextRoomWithSafeReadout: OsceRoomState = {
           ...outcome.nextState,
@@ -1037,7 +1082,8 @@ export function SimulatorWorkspace({
         discrepancies: discrepanciesRef.current,
         action,
         mode: modeRef.current,
-        elapsedSec: submitTimestamp
+        elapsedSec: submitTimestamp,
+        studentUtterance: `[Gerak Tangan 3D] ${stepLabel}`
       });
 
       const entryId = `log3d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -2212,6 +2258,7 @@ export function SimulatorWorkspace({
                 roomState={roomState}
                 performedCount={performed.length}
                 completedTilikCount={completedTilikCount}
+                partialTilikCount={partialTilikCount}
                 totalTilikCount={station.tilikItems.length}
                 guidedHintText={guidedHintText}
                 hintRevealed={hintRevealed}

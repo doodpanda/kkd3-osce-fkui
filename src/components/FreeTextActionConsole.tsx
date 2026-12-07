@@ -41,6 +41,7 @@ export interface FreeTextActionConsoleProps {
   roomState: OsceRoomState;
   performedCount: number;
   completedTilikCount: number;
+  partialTilikCount?: number;
   totalTilikCount: number;
   guidedHintText: string;
   hintRevealed: boolean;
@@ -106,6 +107,7 @@ export function FreeTextActionConsole({
   roomState,
   performedCount,
   completedTilikCount,
+  partialTilikCount = 0,
   totalTilikCount,
   guidedHintText,
   hintRevealed,
@@ -312,7 +314,8 @@ export function FreeTextActionConsole({
               Coach Simulasi Terpandu
             </h2>
             <span className="pill-badge pill-core font-mono">
-              Progres Tilik: {completedTilikCount} / {totalTilikCount} poin terpenuhi
+              Progres Tilik: {completedTilikCount} penuh
+              {partialTilikCount > 0 ? ` (+${partialTilikCount} parsial)` : ""} / {totalTilikCount} poin
             </span>
           </div>
 

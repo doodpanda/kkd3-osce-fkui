@@ -20,7 +20,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "label": "Salam, identifikasi pasien, skrining sinar-X & cek 6 komponen surat permintaan",
       "criteria": "Menyapa, memperkenalkan diri, memverifikasi nama & tanggal lahir pasien, mengecek 6 komponen surat permintaan radiologi (nama, umur, alamat/telepon pasien, klinis/indikasi, nama/telepon dokter, jenis & posisi foto), menjelaskan indikasi/kontraindikasi sinar-X (kehamilan), serta meminta informed consent.",
       "satisfiedByActions": [
-        "salam_identitas",
+        "salam_perkenalan",
+        "verifikasi_identitas",
+        "cek_formulir_permintaan",
         "informed_consent"
       ]
     },
@@ -30,6 +32,7 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "label": "Cuci tangan & pasang film di iluminator sesuai marker R/L",
       "criteria": "Mencuci tangan 6 langkah WHO lalu memasang film di iluminator sesuai orientasi anatomis marker R/L (kanan pasien di kiri pemeriksa, tidak terbalik) dengan memahami densitas udara (radiolusen) hingga cairan/jaringan lunak dan tulang (radioopak).",
       "satisfiedByActions": [
+        "cuci_tangan_awal",
         "pasang_film_lightbox"
       ],
       "requiresHandwashBefore": true,
@@ -233,6 +236,7 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "label": "Merapikan film, edukasi ringkas & penutup",
       "criteria": "Merapikan film pada iluminator, menyampaikan ringkasan hasil dan saran tindak lanjut kepada pasien/penguji, serta mencuci tangan penutup.",
       "satisfiedByActions": [
+        "rapikan_iluminator",
         "edukasi_penutup",
         "cuci_tangan_akhir"
       ],
@@ -243,22 +247,49 @@ export const RADIOLOGI_STATION: StationDefinition = {
   ],
   "availableActions": [
     {
-      "id": "salam_identitas",
-      "label": "Salam, Perkenalan Diri & Verifikasi Identitas + 6 Komponen Surat Permintaan",
-      "shortLabel": "Salam & Cek 6 Komponen",
+      "id": "salam_perkenalan",
+      "label": "Salam & Perkenalan Diri kepada Pasien/Penguji",
+      "shortLabel": "Salam & Perkenalan",
       "category": "komunikasi",
       "sceneTarget": "chair_dialog",
       "toolUsed": "none",
-      "clinicalReadout": "Pasien dan penguji menyapa balik; nama lengkap, tanggal lahir, nomor RM, serta 6 komponen surat permintaan radiologi (nama pasien, umur, alamat & no. telepon pasien, klinis/indikasi, nama & no. telepon dokter pengirim, jenis & posisi pemeriksaan) telah diverifikasi."
+      "clinicalReadout": "Pasien dan penguji menyapa balik dengan ramah serta mempersilakan dokter melanjutkan."
+    },
+    {
+      "id": "verifikasi_identitas",
+      "label": "Verifikasi Identitas Pasien (Nama Lengkap, Tanggal Lahir/Usia & Nomor RM)",
+      "shortLabel": "Verifikasi Identitas",
+      "category": "komunikasi",
+      "sceneTarget": "chair_dialog",
+      "toolUsed": "none",
+      "clinicalReadout": "Identitas pasien (nama lengkap, tanggal lahir/usia, dan nomor rekam medis) telah diverifikasi."
+    },
+    {
+      "id": "cek_formulir_permintaan",
+      "label": "Periksa Kelengkapan 6 Komponen Surat Permintaan Radiologi",
+      "shortLabel": "Cek 6 Komponen Formulir",
+      "category": "komunikasi",
+      "sceneTarget": "chair_dialog",
+      "toolUsed": "none",
+      "clinicalReadout": "Enam komponen surat permintaan radiologi (nama pasien, umur, alamat & no. telepon pasien, klinis/indikasi, nama & no. telepon dokter pengirim, serta jenis & posisi pemeriksaan) telah diverifikasi lengkap."
+    },
+    {
+      "id": "jelaskan_indikasi_kontraindikasi_xray",
+      "label": "Jelaskan Indikasi & Kontraindikasi Pemeriksaan Sinar-X (Termasuk Skrining Kehamilan)",
+      "shortLabel": "Indikasi & Kontraindikasi Sinar-X",
+      "category": "komunikasi",
+      "sceneTarget": "chair_dialog",
+      "toolUsed": "none",
+      "clinicalReadout": "Indikasi dan kontraindikasi pemeriksaan sinar-X (termasuk skrining kehamilan pada perempuan usia subur) telah dijelaskan."
     },
     {
       "id": "informed_consent",
-      "label": "Jelaskan Indikasi/Kontraindikasi Sinar-X, Tujuan Pembacaan & Minta Informed Consent",
-      "shortLabel": "Indikasi & Informed Consent",
+      "label": "Jelaskan Tujuan Pembacaan Foto Rontgen & Minta Informed Consent",
+      "shortLabel": "Informed Consent",
       "category": "komunikasi",
       "sceneTarget": "chair_dialog",
       "toolUsed": "none",
-      "clinicalReadout": "Tujuan pembacaan foto serta indikasi dan kontraindikasi pemeriksaan sinar-X (termasuk skrining kehamilan pada perempuan usia subur) dijelaskan; persetujuan informed consent diperoleh."
+      "clinicalReadout": "Tujuan pembacaan foto rontgen telah dijelaskan; pasien memahami dan memberikan persetujuan (informed consent)."
     },
     {
       "id": "cuci_tangan_awal",
@@ -293,13 +324,22 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "clinicalReadout": "Iluminator menyala dan film rontgen ditempatkan pada bidang iluminator."
     },
     {
+      "id": "rapikan_iluminator",
+      "label": "Matikan Iluminator & Rapikan Kembali Film Rontgen",
+      "shortLabel": "Rapikan Iluminator & Film",
+      "category": "penutup",
+      "sceneTarget": "lightbox_frame",
+      "toolUsed": "none",
+      "clinicalReadout": "Iluminator dimatikan dan film rontgen dirapikan kembali dengan baik."
+    },
+    {
       "id": "edukasi_penutup",
-      "label": "Sampaikan Ringkasan Hasil, Rencana Tindak Lanjut & Rapikan Iluminator",
-      "shortLabel": "Edukasi & Penutup",
+      "label": "Sampaikan Ringkasan Kesan Radiologis & Rencana Tindak Lanjut kepada Pasien",
+      "shortLabel": "Edukasi & Tindak Lanjut",
       "category": "penutup",
       "sceneTarget": "chair_dialog",
       "toolUsed": "none",
-      "clinicalReadout": "Iluminator dirapikan, ringkasan kesan radiologis dan rencana tindak lanjut disampaikan secara jelas dan empatik."
+      "clinicalReadout": "Ringkasan kesan radiologis dan rencana tindak lanjut disampaikan secara jelas dan empatik kepada pasien."
     },
     {
       "id": "cuci_tangan_akhir",
@@ -334,7 +374,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Tidak ada batuk, demam, maupun sesak napas. Nyeri tekan lokal ringan dinding dada mereda dengan istirahat. Pasien menyangkal kemungkinan hamil (HPHT 5 hari lalu). Pemeriksaan fisik: Keadaan umum baik, kompos mentis. Gerak dada simetris, vesikuler kedua lapang paru tanpa ronki maupun mengi, krepitasi dinding dada negatif, BJ I-II reguler tanpa murmur.",
       "doorInstruction": "Pasien perempuan berusia 21 tahun datang dengan keluhan: Medical check-up pra-kepaniteraan klinik serta evaluasi pasca benturan ringan dinding dada kiri saat olahraga 2 hari lalu tanpa sesak. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Nn. Nadia Putri Maharani (14-05-2004, RM-2025-10481), pengirim dr. Pratama Adi, Sp.KP (0811-9021-331), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Skrining kesehatan paru-jantung & eksklusi fraktur iga / pneumotoraks traumatik ringan.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Nn. Nadia Putri Maharani, tanggal lahir 14-05-2004 (usia 21 tahun, Perempuan), nomor RM RM-2025-10481.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Pratama Adi, Sp.KP (0811-9021-331), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Skrining kesehatan paru-jantung & eksklusi fraktur iga / pneumotoraks traumatik ringan.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan sinar-X telah dijelaskan; pasien menyangkal kemungkinan sedang hamil.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Dx (Dextra/kanan pasien di kiri atas layar) dan Sin (Sinistra/kiri pasien di kanan atas layar)"
       },
@@ -440,7 +482,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Tidak ada sesak napas akut, nyeri dada, maupun batuk berdahak. Riwayat tekanan darah terkontrol baik, tidak ada riwayat gagal jantung. Pemeriksaan fisik: Pasien berbaring telentang tenang, tidak takipnea. Bunyi napas vesikuler simetris tanpa ronki basah halus maupun wheezing; ictus cordis tidak bergeser, JVP 5-2 cmH2O normal.",
       "doorInstruction": "Pasien laki-laki berusia 72 tahun datang dengan keluhan: Lemas umum pasca perawatan dehidrasi ringan hari ke-2 di bangsal; dilakukan foto toraks portable di tempat tidur karena pasien belum kuat berdiri lama. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Haryanto Wibowo (03-08-1953, RM-2025-21904), pengirim dr. Sinta Maharani, Sp.PD (0812-3004-882), permintaan Foto Polos Toraks Proyeksi AP Portable Posisi Telentang (Supine) dengan indikasi: Evaluasi foto toraks bedside pada pasien usia lanjut dengan imobilisasi di tempat tidur.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Haryanto Wibowo, tanggal lahir 03-08-1953 (usia 72 tahun, Laki-laki), nomor RM RM-2025-21904.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Sinta Maharani, Sp.PD (0812-3004-882), permintaan Foto Polos Toraks Proyeksi AP Portable Posisi Telentang (Supine) dengan indikasi: Evaluasi foto toraks bedside pada pasien usia lanjut dengan imobilisasi di tempat tidur.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (AP Supine) terpasang benar pada iluminator. Tampak label posisi 'liegend' (telentang/supine) di sudut kanan bawah; orientasi anatomis standar (apeks gaster & arkus aorta di sisi kiri pasien / kanan layar)"
       },
@@ -539,7 +583,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien mengeluh keringat malam tanpa aktivitas fisik dan nafsu makan menurun. Tinggal serumah dengan paman yang pernah putus obat paru. Belum pernah mendapat OAT sebelumnya. Pemeriksaan fisik: Tampak kurus (IMT 17,4 kg/m2), konjungtiva agak pucat. Auskultasi paru: suara napas bronkial/amforik dan ronki basah kasar nyaring di apeks-lapang atas paru kanan serta lapang atas-tengah paru kiri.",
       "doorInstruction": "Pasien laki-laki berusia 27 tahun datang dengan keluhan: Batuk berdahak kuning kehijauan bercampur bercak darah sejak 6 minggu yang lalu disertai demam sumeng malam hari dan penurunan berat badan 7 kg. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Rizky Ramadhan (19-02-1998, RM-2025-30812), pengirim dr. Aulia Rahman, Sp.P (0812-8890-114), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Batuk kronis > 2 minggu + hemoptisis ringan + penurunan BB; kecurigaan TB paru aktif.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Rizky Ramadhan, tanggal lahir 19-02-1998 (usia 27 tahun, Laki-laki), nomor RM RM-2025-30812.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Aulia Rahman, Sp.P (0812-8890-114), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Batuk kronis > 2 minggu + hemoptisis ringan + penurunan BB; kecurigaan TB paru aktif.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA digital (arkus aorta, apeks jantung, dan gelembung udara gaster di sisi kiri pasien / kanan layar)"
       },
@@ -629,7 +675,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Saat ini tidak ada demam, tidak ada batuk berdahak maupun batuk darah, berat badan stabil. Hanya merasa napas sedikit terbatas bila naik tangga cepat sejak belasan tahun lalu. Pemeriksaan fisik: Inspeksi dada asimetris: hemitoraks kanan tampak lebih pipih dan tertinggal saat inspirasi dengan sela iga kanan menyempit. Trakea teraba agak bergeser ke kanan. Perkusi redup di hemitoraks kanan lateral-bawah, suara napas melemah tanpa ronki basah.",
       "doorInstruction": "Pasien laki-laki berusia 61 tahun datang dengan keluhan: Evaluasi rontgen toraks pra-operasi elektif hernia inguinalis; pasien memiliki riwayat pengobatan TB paru dan cairan pleura kanan tuntas 18 tahun silam. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Slamet Rahardjo (22-04-1964, RM-2025-41209), pengirim dr. Hendri Kusuma, Sp.An (0811-8432-090), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Evaluasi pra-anestesi pada pasien dengan riwayat TB paru dan pleuritis TB tuntas pengobatan 18 tahun lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Slamet Rahardjo, tanggal lahir 22-04-1964 (usia 61 tahun, Laki-laki), nomor RM RM-2025-41209.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Hendri Kusuma, Sp.An (0811-8432-090), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Evaluasi pra-anestesi pada pasien dengan riwayat TB paru dan pleuritis TB tuntas pengobatan 18 tahun lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA digital (arkus aorta, apeks jantung, dan udara kolon fleksura lienalis/gaster di sisi kiri pasien / kanan layar)"
       },
@@ -720,7 +768,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Keluhan diawali ISPA ringan seminggu lalu kemudian memburuk cepat disertai sesak napas saat berjalan ke kamar mandi. Riwayat hipertensi lama. Pemeriksaan fisik: Tampak sakit sedang, takipnea ringan. Fremitus taktil meningkat di dada kanan atas, perkusi redup di dada kanan atas sampai sela iga IV, auskultasi terdengar suara napas bronkial dan ronki basah halus krepitasi inspirasi akhir di lapang atas kanan.",
       "doorInstruction": "Pasien perempuan berusia 78 tahun datang dengan keluhan: Demam tinggi menggigil mendadak sejak 4 hari yang lalu disertai batuk produktif dahak berwarna karat (rusty sputum) dan nyeri dada kanan saat menarik napas dalam. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Sumiyati Kartono (08-09-1947, RM-2025-50922), pengirim dr. Rina Permatasari, Sp.PD-KP (0816-7731-405), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Demam akut + batuk produktif + ronki/suara bronkial lobus atas kanan; suspek pneumonia komunitas (CAP).",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Sumiyati Kartono, tanggal lahir 08-09-1947 (usia 78 tahun, Perempuan), nomor RM RM-2025-50922.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Rina Permatasari, Sp.PD-KP (0816-7731-405), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Demam akut + batuk produktif + ronki/suara bronkial lobus atas kanan; suspek pneumonia komunitas (CAP).",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA digital (arkus aorta berkalsifikasi di sisi kiri pasien / kanan layar)"
       },
@@ -810,7 +860,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien perokok lama dengan riwayat diabetes melitus tipe 2 kurang terkontrol. Batuk makin sering terutama malam hari disertai nyeri otot dan napas terasa berat. Pemeriksaan fisik: Tampak sakit sedang, frekuensi napas meningkat. Pada auskultasi kedua paru terdengar ronki basah halus hingga sedang tersebar di lapang tengah-bawah dan parakardial kanan maupun kiri, tanpa mengi.",
       "doorInstruction": "Pasien laki-laki berusia 54 tahun datang dengan keluhan: Batuk berdahak kental kekuningan disertai demam dan sesak napas memberat sejak 5 hari yang lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Dedi Kurniawan (17-01-1971, RM-2025-60344), pengirim dr. Fajar Nugroho, Sp.P (0812-1945-772), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Demam + batuk purulen + ronki basah bilateral basal/parakardial; kecurigaan bronkopneumonia.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Dedi Kurniawan, tanggal lahir 17-01-1971 (usia 54 tahun, Laki-laki), nomor RM RM-2025-60344.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Fajar Nugroho, Sp.P (0812-1945-772), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Demam + batuk purulen + ronki basah bilateral basal/parakardial; kecurigaan bronkopneumonia.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA (arkus aorta, apeks jantung, dan udara fundus gaster di sisi kiri pasien / kanan layar; huruf kecil 'a' adalah label panel jurnal asli)"
       },
@@ -900,7 +952,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Tiga minggu lalu pasien sempat mengalami penurunan kesadaran dan muntah akibat intoksikasi alkohol; karies gigi multipel tidak terawat. Sejak 4 hari terakhir batuk mengeluarkan dahak kental kuning kecokelatan berbau menyengat. Pemeriksaan fisik: Higiene oral buruk (periodontitis & karies multipel). Auskultasi paru kanan tengah-bawah terdengar suara napas amforik/bronkial dan ronki basah kasar; paru kiri vesikuler normal. Terpasang elektroda monitor EKG.",
       "doorInstruction": "Pasien laki-laki berusia 49 tahun datang dengan keluhan: Demam naik-turun sejak 2 minggu disertai batuk produktif dahak purulen banyak berbau busuk (fetid sputum) dan nyeri dada kanan. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Agus Setiawan (11-06-1976, RM-2025-70118), pengirim dr. Bima Sakti, Sp.P (0811-2208-901), permintaan Foto Polos Toraks Posisi Tegak (Erect) dengan indikasi: Demam subakut + dahak purulen berbau busuk pasca riwayat aspirasi; suspek abses paru.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Agus Setiawan, tanggal lahir 11-06-1976 (usia 49 tahun, Laki-laki), nomor RM RM-2025-70118.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Bima Sakti, Sp.P (0811-2208-901), permintaan Foto Polos Toraks Posisi Tegak (Erect) dengan indikasi: Demam subakut + dahak purulen berbau busuk pasca riwayat aspirasi; suspek abses paru.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA / Erect) terpasang benar pada iluminator. Marker 'L' tampak jelas di sudut kiri atas pasien (kanan atas layar)"
       },
@@ -990,7 +1044,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Riwayat merokok kretek 2 bungkus per hari selama 40 tahun (Indeks Brinkman berat / 80 pack-years). Mengeluh nyeri tumpul menetap di dada kanan atas dan mudah lelah, tanpa demam. Pemeriksaan fisik: Tampak kurus, jari tabuh (clubbing finger) positif pada kedua tangan, teraba pembesaran KGB supraklavikula kanan keras terfiksir ukuran 1,5 cm. Suara napas melemah fokal di lapang atas-lateral kanan.",
       "doorInstruction": "Pasien laki-laki berusia 63 tahun datang dengan keluhan: Batuk kering menetap sejak 3 bulan yang lalu disertai batuk bercak darah berulang (hemoptisis) dan penurunan berat badan 9 kg tanpa diet. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Bambang Suryono (25-10-1962, RM-2025-80415), pengirim dr. Ratih Kusumawati, Sp.P(K)-Onk (0811-7720-412), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Hemoptisis kronis + penurunan BB + perokok berat; kecurigaan keganasan paru primer.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Bambang Suryono, tanggal lahir 25-10-1962 (usia 63 tahun, Laki-laki), nomor RM RM-2025-80415.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Ratih Kusumawati, Sp.P(K)-Onk (0811-7720-412), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Hemoptisis kronis + penurunan BB + perokok berat; kecurigaan keganasan paru primer.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA digital (arkus aorta, apeks jantung, dan udara kolon/gaster di sisi kiri pasien / kanan layar)"
       },
@@ -1080,7 +1136,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien dirawat hari ke-3 pasca operasi laparotomi dengan ventilasi mekanik. Satu jam lalu produksi slym sangat kental diikuti desaturasi akut. Pemeriksaan fisik: Inspeksi dada: gerak dinding dada kiri sangat tertinggal dan tampak lebih cekung dengan sela iga kiri menyempit. Trakea teraba bergeser ke kiri di suprasternal notch. Perkusi pekak di seluruh hemitoraks kiri, suara napas menghilang di paru kiri, paru kanan vesikuler keras.",
       "doorInstruction": "Pasien laki-laki berusia 66 tahun datang dengan keluhan: Penurunan saturasi oksigen mendadak (SpO2 turun ke 86%) dan peningkatan tekanan puncak jalan napas pada pasien terintubasi di ICU akibat sumbatan sekret kental (mucus plug). Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Wahyu Hidayat (04-03-1959, RM-2025-90751), pengirim dr. Kevin Pratama, Sp.An-TI (0811-9981-204), permintaan Foto Polos Toraks Proyeksi AP Portable Cito di ICU dengan indikasi: Desaturasi akut + hilangnya suara napas paru kiri pada pasien terintubasi; evaluasi posisi ETT dan kecurigaan atelektasis masif vs pneumotoraks/efusi.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Wahyu Hidayat, tanggal lahir 04-03-1959 (usia 66 tahun, Laki-laki), nomor RM RM-2025-90751.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Kevin Pratama, Sp.An-TI (0811-9981-204), permintaan Foto Polos Toraks Proyeksi AP Portable Cito di ICU dengan indikasi: Desaturasi akut + hilangnya suara napas paru kiri pada pasien terintubasi; evaluasi posisi ETT dan kecurigaan atelektasis masif vs pneumotoraks/efusi.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (AP Supine / ICU Portable) terpasang benar pada iluminator. Penanda PACS kotak hitam-putih kecil di tepi kanan atas pasien (kiri atas layar); orientasi anatomis standar AP ICU (gelembung gaster & NGT di kiri bawah pasien / kanan bawah layar)"
       },
@@ -1171,7 +1229,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Disertai batuk kering dan penurunan berat badan 6 kg dalam 2 bulan. Tidak ada demam tinggi menggigil. Pemeriksaan fisik: Tampak sesak sedang-berat, menggunakan otot bantu napas. Hemitoraks kiri tampak lebih cembung dan tertinggal saat bernapas dengan sela iga kiri melebar. Trakea teraba terdorong ke kanan. Fremitus taktil kiri menghilang, perkusi pekak absolut (stony dullness) dari basal hingga subapikal kiri, suara napas kiri menghilang.",
       "doorInstruction": "Pasien perempuan berusia 56 tahun datang dengan keluhan: Sesak napas memberat progresif sejak 2 minggu dan makin berat dalam 2 hari terakhir, lebih nyaman bila berbaring miring ke sisi kiri. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Sri Wahyuni (12-07-1969, RM-2025-10028), pengirim dr. Nadia Larasati, Sp.P (0811-6002-519), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Sesak napas progresif + pekak absolut hemitoraks kiri + deviasi trakea ke kanan; suspek efusi pleura kiri masif.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Sri Wahyuni, tanggal lahir 12-07-1969 (usia 56 tahun, Perempuan), nomor RM RM-2025-10028.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Nadia Larasati, Sp.P (0811-6002-519), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Sesak napas progresif + pekak absolut hemitoraks kiri + deviasi trakea ke kanan; suspek efusi pleura kiri masif.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA / Erect) terpasang benar pada iluminator. Marker 'L' melingkar putih tegas di bahu kiri pasien (kanan atas layar)"
       },
@@ -1264,7 +1324,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Keluhan muncul setelah terjatuh ringan mengenai sisi kanan tubuh tanpa luka terbuka. Pasien berpostur tinggi kurus, tidak ada demam maupun batuk sebelumnya. Pemeriksaan fisik: Keadaan umum sadar penuh, hemodinamik stabil, JVP tidak meningkat. Trakea teraba di tengah. Gerak dada kanan sedikit tertinggal, perkusi hipersonor di hemitoraks kanan lateral-atas, suara napas vesikuler kanan melemah dibanding kiri, tidak teraba krepitasi subkutis.",
       "doorInstruction": "Pasien perempuan berusia 30 tahun datang dengan keluhan: Nyeri dada kanan tajam mendadak yang bertambah saat menarik napas dalam disertai sesak napas ringan sejak 3 jam yang lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Nn. Clara Kusuma (29-05-1995, RM-2025-11083), pengirim dr. Yoga Pratama, Sp.BTKV (0812-7741-553), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Nyeri dada pleuritik akut + hipersonor & penurunan suara napas kanan; suspek pneumotoraks kanan.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Nn. Clara Kusuma, tanggal lahir 29-05-1995 (usia 30 tahun, Perempuan), nomor RM RM-2025-11083.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Yoga Pratama, Sp.BTKV (0812-7741-553), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Nyeri dada pleuritik akut + hipersonor & penurunan suara napas kanan; suspek pneumotoraks kanan.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan sinar-X telah dijelaskan; pasien menyangkal kemungkinan sedang hamil.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Orientasi standar PA digital (arkus aorta dan apeks jantung di sisi kiri pasien / kanan layar)"
       },
@@ -1354,7 +1416,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien riwayat PPOK emfisematosa bullosa berat mengalami serangan batuk keras diikuti nyeri dada kiri hebat dan sesak progresif cepat dalam 30 menit. (Foto diambil sesaat di ranjang resusitasi; ingat secara klinis tension pneumothorax seharusnya didekompresi tanpa menunggu rontgen!). Pemeriksaan fisik: Tampak sianosis perifer, distensi vena jugularis (JVP meningkat nyata), takikardia & hipotensi (syok obstruktif). Trakea teraba terdorong jauh ke kanan. Hemitoraks kiri mengembang kaku tertinggal, perkusi hipersonor timpani di kiri, suara napas kiri hilang total.",
       "doorInstruction": "Pasien perempuan berusia 76 tahun datang dengan keluhan: Sesak napas sangat berat mendadak disertai gelisah, keringat dingin, dan penurunan tekanan darah di ruang resusitasi IGD! Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Kartini Susilo (02-01-1949, RM-2025-12009), pengirim dr. Reza Mahendra, Sp.EM (0812-9983-112), permintaan Foto Polos Toraks Proyeksi AP Portable Cito Resusitasi dengan indikasi: Gagal napas akut + syok obstruktif + hilangnya suara napas kiri; konfirmasi kegawatdaruratan toraks.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Kartini Susilo, tanggal lahir 02-01-1949 (usia 76 tahun, Perempuan), nomor RM RM-2025-12009.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Reza Mahendra, Sp.EM (0812-9983-112), permintaan Foto Polos Toraks Proyeksi AP Portable Cito Resusitasi dengan indikasi: Gagal napas akut + syok obstruktif + hilangnya suara napas kiri; konfirmasi kegawatdaruratan toraks.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (AP Supine / Semi-Erect Emergency) terpasang benar pada iluminator. Orientasi standar AP IGD/ICU dengan klip sadapan EKG bilateral (kolaps paru & hiperlusensi masif berada di hemitoraks kiri pasien / sisi kanan layar)"
       },
@@ -1445,7 +1509,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Riwayat hipertensi sejak 15 tahun yang lalu namun tidak rutin minum obat antihipertensi (tekanan darah harian sering 170-180 mmHg). Tidak ada demam maupun batuk. Pemeriksaan fisik: Keadaan umum kompos mentis, tidak takipnea saat istirahat. Ictus cordis teraba kuat angkat (heaving) bergeser ke sela iga VI, 2 cm lateral garis midklavikula kiri; terdengar bunyi S4 di apeks. Auskultasi kedua paru vesikuler bersih, tidak terdengar ronki basah basal, tidak ada edema pretibial.",
       "doorInstruction": "Pasien perempuan berusia 64 tahun datang dengan keluhan: Cepat lelah dan napas terasa pendek saat naik tangga atau berjalan jauh (dyspnea on effort) sejak 4 bulan terakhir, tanpa sesak saat istirahat telentang. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Ratna Sari Dewi (18-11-1961, RM-2025-13054), pengirim dr. Lukman Hakim, Sp.JP (0811-5520-318), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Hipertensi kronis tidak terkontrol + pergeseran ictus cordis + dyspnea on effort; evaluasi kardiomegali & status bendungan paru.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Ratna Sari Dewi, tanggal lahir 18-11-1961 (usia 64 tahun, Perempuan), nomor RM RM-2025-13054.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Lukman Hakim, Sp.JP (0811-5520-318), permintaan Foto Polos Toraks Proyeksi PA Posisi Berdiri (Erect) dengan indikasi: Hipertensi kronis tidak terkontrol + pergeseran ictus cordis + dyspnea on effort; evaluasi kardiomegali & status bendungan paru.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect) terpasang benar pada iluminator. Marker 'D' melingkar tegas di sudut kanan atas pasien (kiri atas layar; D = Derecha/Dextra = Kanan)"
       },
@@ -1535,7 +1601,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Riwayat infark miokard lama dan gagal jantung kronis; 3 hari terakhir pasien kehabisan obat rutin (furosemid dan lisinopril). Datang ke IGD pukul 17.00 dalam posisi duduk membungkuk. Pemeriksaan fisik: Tampak gelisah, diaphoresis, duduk tegak bertumpu tangan. JVP meningkat 5+4 cmH2O, terdengar gallop S3 di apeks jantung, auskultasi paru terdengar ronki basah halus nyaring di kedua basal hingga lebih dari setengah lapang kedua paru, akral hangat-lembab dengan edema pitting minimal tungkai.",
       "doorInstruction": "Pasien laki-laki berusia 68 tahun datang dengan keluhan: Sesak napas hebat mendadak sejak 2 jam yang lalu, tidak sanggup berbaring datar sama sekali (ortopnea berat), disertai batuk berbusa kemerahan (pink frothy sputum). Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Hendra Wijaya (09-12-1956, RM-2025-14099), pengirim dr. Ardiansyah Putra, Sp.JP-FIHA (0812-8001-449), permintaan Foto Polos Toraks Proyeksi AP Portable Setengah Duduk (Semi-Erect) di IGD dengan indikasi: Sesak napas akut + ortopnea + ronki basah halus bilateral + gallop S3; suspek edema paru akut kardiogenik (ADHF).",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Hendra Wijaya, tanggal lahir 09-12-1956 (usia 68 tahun, Laki-laki), nomor RM RM-2025-14099.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Ardiansyah Putra, Sp.JP-FIHA (0812-8001-449), permintaan Foto Polos Toraks Proyeksi AP Portable Setengah Duduk (Semi-Erect) di IGD dengan indikasi: Sesak napas akut + ortopnea + ronki basah halus bilateral + gallop S3; suspek edema paru akut kardiogenik (ADHF).",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (AP Portable Semi-Erect) terpasang benar pada iluminator. Tampak cap waktu '@17.00HRS' di kanan atas pasien (kiri atas layar) dan kabel sadapan EKG; orientasi standar AP portable"
       },
@@ -1634,7 +1702,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien memiliki riwayat batuk berdahak dan keringat malam 2 bulan terakhir yang belum diobati tuntas. Enam jam sebelum masuk IGD, setelah batuk keras, pasien mengeluh nyeri dada kanan tajam disusul sesak napas. Pemeriksaan fisik: Gerak dada kanan tertinggal; hemitoraks kanan atas hipersonor sedangkan kanan bawah redup; suara napas menurun drastis di seluruh dada kanan disertai succussion splash (+).",
       "doorInstruction": "Pasien laki-laki berusia 42 tahun datang dengan keluhan: Sesak napas memberat mendadak sejak 6 jam lalu disertai batuk kronik 2 bulan. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Hendra Wijaya (14-05-1984, RM-03-884120), pengirim dr. Pratama, Sp.P (0812-8000-1122), permintaan Foto Polos Toraks - Proyeksi PA Erect (Posisi Berdiri/Tegak) dengan indikasi: Evaluasi radiologis atas keluhan: Sesak napas memberat mendadak sejak 6 jam lalu disertai batuk kronik 2 bulan.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Hendra Wijaya, tanggal lahir 14-05-1984 (usia 42 tahun, Laki-laki), nomor RM RM-03-884120.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Pratama, Sp.P (0812-8000-1122), permintaan Foto Polos Toraks - Proyeksi PA Erect (Posisi Berdiri/Tegak) dengan indikasi: Evaluasi radiologis atas keluhan: Sesak napas memberat mendadak sejak 6 jam lalu disertai batuk kronik 2 bulan.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect (Posisi Berdiri/Tegak)) terpasang benar pada iluminator. Tidak tampak huruf R/L cetak (dipasang sesuai konvensi anatomis PA erect: arkus aorta dan apeks jantung di sisi kiri pasien)."
       },
@@ -1725,7 +1795,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien laki-laki 37 tahun dengan riwayat imunokompromais (HIV dalam evaluasi ARV) datang dengan demam subfebris berkepanjangan, lemas, batuk kering, dan nafsu makan turun. Pemeriksaan fisik: Konjungtiva anemis ringan, limfadenopati servikal multipel kecil kenyal, auskultasi paru vesikuler kasar dengan ronki halus minimal bilateral, hepatosplenomegali ringan.",
       "doorInstruction": "Pasien laki-laki berusia 37 tahun datang dengan keluhan: Demam hilang timbul sejak 1 bulan, penurunan berat badan 8 kg, keringat malam, dan sesak napas ringan. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Rian Saputra (22-08-1989, RM-03-771904), pengirim dr. Nabila, Sp.PD-KPTI (0811-9022-3344), permintaan Foto Polos Toraks - Proyeksi PA Erect (Posisi Berdiri/Tegak) dengan indikasi: Evaluasi radiologis atas keluhan: Demam hilang timbul sejak 1 bulan, penurunan berat badan 8 kg, keringat malam, dan sesak napas ringan.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Rian Saputra, tanggal lahir 22-08-1989 (usia 37 tahun, Laki-laki), nomor RM RM-03-771904.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Nabila, Sp.PD-KPTI (0811-9022-3344), permintaan Foto Polos Toraks - Proyeksi PA Erect (Posisi Berdiri/Tegak) dengan indikasi: Evaluasi radiologis atas keluhan: Demam hilang timbul sejak 1 bulan, penurunan berat badan 8 kg, keringat malam, dan sesak napas ringan.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Toraks sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Toraks; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Toraks (PA Erect (Posisi Berdiri/Tegak)) terpasang benar pada iluminator. Penanda orientasi digital lateral (dipasang sesuai konvensi PA: arkus aorta & apeks jantung di sisi kiri pasien)."
       },
@@ -1815,7 +1887,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien memiliki riwayat nyeri ulu hati kronik dan konsumsi rutin obat pereda nyeri lutut (NSAID) beli bebas selama 3 tahun. Lima jam lalu muncul nyeri epigastrium hebat mendadak yang menyebar ke seluruh perut. Pemeriksaan fisik: Pasien tampak kesakitan, berbaring diam menekuk lutut; abdomen tegang seperti papan (defans muskular + / board-like rigidity di seluruh kuadran), nyeri tekan dan nyeri lepas (+), pekak hati menghilang pada perkusi, bising usus menurun.",
       "doorInstruction": "Pasien laki-laki berusia 54 tahun datang dengan keluhan: Nyeri seluruh perut mendadak seperti ditusuk sejak 5 jam lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Suryadi (09-11-1972, RM-03-652019), pengirim dr. Ardiansyah, Sp.B-KBD (0812-3311-4455), permintaan Foto Toraks Tegak / Abdomen Atas Erect - Proyeksi PA / AP Erect (Tegak Mencakup Kedua Kubah Diafragma) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri seluruh perut mendadak seperti ditusuk sejak 5 jam lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Suryadi, tanggal lahir 09-11-1972 (usia 54 tahun, Laki-laki), nomor RM RM-03-652019.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Ardiansyah, Sp.B-KBD (0812-3311-4455), permintaan Foto Toraks Tegak / Abdomen Atas Erect - Proyeksi PA / AP Erect (Tegak Mencakup Kedua Kubah Diafragma) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri seluruh perut mendadak seperti ditusuk sejak 5 jam lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Toraks Tegak / Abdomen Atas Erect sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Toraks Tegak / Abdomen Atas Erect; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Toraks Tegak / Abdomen Atas Erect (PA / AP Erect (Tegak Mencakup Kedua Kubah Diafragma)) terpasang benar pada iluminator. L (Tampak jelas di sudut kanan atas film - orientasi anatomis benar)."
       },
@@ -1898,7 +1972,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien memiliki riwayat operasi laparotomi apendektomi 4 tahun silam. Sejak 2 hari lalu perut terasa melilit periodik diikuti muntah berulang dan konstipasi absolut. Pemeriksaan fisik: Tampak jaringan parut laparotomi mediana lama; abdomen distensi sentral, timpani, auskultasi bising usus meningkat (hiperperistaltik disertai borborygmi & metallic sound), defans muskular (-), colok dubur ampula rekti kolaps.",
       "doorInstruction": "Pasien perempuan berusia 48 tahun datang dengan keluhan: Muntah-muntah hijau menyemprot, nyeri perut hilang timbul (kolik), perut kembung, dan tidak bisa buang angin (flatus) maupun BAB sejak 2 hari lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Ratna Sari (03-04-1978, RM-03-540982), pengirim dr. Hendro, Sp.B (0811-2200-7788), permintaan Foto Polos Abdomen / BNO Akut - Proyeksi AP Erect (Posisi Berdiri/Tegak - Bagian Seri Abdomen 3 Posisi) dengan indikasi: Evaluasi radiologis atas keluhan: Muntah-muntah hijau menyemprot, nyeri perut hilang timbul (kolik), perut kembung, dan tidak bisa buang angin (flatus) maupun BAB sejak 2 hari lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Ratna Sari, tanggal lahir 03-04-1978 (usia 48 tahun, Perempuan), nomor RM RM-03-540982.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Hendro, Sp.B (0811-2200-7788), permintaan Foto Polos Abdomen / BNO Akut - Proyeksi AP Erect (Posisi Berdiri/Tegak - Bagian Seri Abdomen 3 Posisi) dengan indikasi: Evaluasi radiologis atas keluhan: Muntah-muntah hijau menyemprot, nyeri perut hilang timbul (kolik), perut kembung, dan tidak bisa buang angin (flatus) maupun BAB sejak 2 hari lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Abdomen / BNO Akut sesuai keluhan klinis serta kontraindikasi relatif pajanan sinar-X telah dijelaskan; pasien menyangkal kemungkinan sedang hamil.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Abdomen / BNO Akut; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Abdomen / BNO Akut (AP Erect (Posisi Berdiri/Tegak - Bagian Seri Abdomen 3 Posisi)) terpasang benar pada iluminator. R (Tampak di sudut kanan atas monitor; perhatikan konfirmasi orientasi kiri-kanan film saat pemasangan)."
       },
@@ -1989,7 +2065,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien beberapa kali berobat karena anyang-anyangan dan demam ringan. Satu minggu terakhir nyeri tumpul di pinggang kiri terasa makin berat. Pemeriksaan fisik: Abdomen datar lemas, defans muskular (-); pemeriksaan uronefrologi: nyeri ketok CVA (costovertebral angle) kiri (+) dan kanan (+ ringan), balotemen ginjal kiri teraba membesar ringan, buli suprasimfisis tidak distensi.",
       "doorInstruction": "Pasien perempuan berusia 51 tahun datang dengan keluhan: Nyeri pinggang kiri dan kanan pegal kambuhan sejak 4 bulan disertai riwayat infeksi saluran kemih berulang dan BAK kadang keruh/berpasir. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Murniati (18-09-1975, RM-03-419305), pengirim dr. Wibowo, Sp.U (0813-1122-9900), permintaan Foto Polos Abdomen / BNO (Blass Nier Overzicht) - Proyeksi AP Supine (1 Posisi Telentang) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri pinggang kiri dan kanan pegal kambuhan sejak 4 bulan disertai riwayat infeksi saluran kemih berulang dan BAK kadang keruh/berpasir.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Murniati, tanggal lahir 18-09-1975 (usia 51 tahun, Perempuan), nomor RM RM-03-419305.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Wibowo, Sp.U (0813-1122-9900), permintaan Foto Polos Abdomen / BNO (Blass Nier Overzicht) - Proyeksi AP Supine (1 Posisi Telentang) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri pinggang kiri dan kanan pegal kambuhan sejak 4 bulan disertai riwayat infeksi saluran kemih berulang dan BAK kadang keruh/berpasir.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Polos Abdomen / BNO (Blass Nier Overzicht) sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Polos Abdomen / BNO (Blass Nier Overzicht); riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Polos Abdomen / BNO (Blass Nier Overzicht) (AP Supine (1 Posisi Telentang)) terpasang benar pada iluminator. R (Tampak jelas di kuadran kanan bawah - sisi kiri pemeriksa)."
       },
@@ -2080,7 +2158,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien perempuan pascamenopause terpeleset dengan tangan kiri ekstensi menumpu lantai (Fall On an Outstretched Hand). Tidak ada luka robek terbuka. Pemeriksaan fisik: Regio wrist sinistra: tampak bengkak dan deformitas menyerupai punggung garpu (dinner-fork deformity), kulit utuh (tertutup), nyeri tekan lokal (+), krepitasi (+), pulsasi a. radialis kuat, CRT < 2 detik, fungsi sensorik-motorik n. medianus/ulnaris/radialis distal masih baik, nyeri gerak terbatas.",
       "doorInstruction": "Pasien perempuan berusia 63 tahun datang dengan keluhan: Nyeri hebat, bengkak, dan pergelangan tangan kiri tampak bengkok setelah terpeleset di kamar mandi dengan posisi menahan tubuh menggunakan telapak tangan terbuka (FOOSH) 2 jam lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Sri Wahyuni (12-02-1963, RM-03-902341), pengirim dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP dan Lateral Pergelangan Tangan (Wrist Joint) Sinistra dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat, bengkak, dan pergelangan tangan kiri tampak bengkok setelah terpeleset di kamar mandi dengan posisi menahan tubuh menggunakan telapak tangan terbuka (FOOSH) 2 jam lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Sri Wahyuni, tanggal lahir 12-02-1963 (usia 63 tahun, Perempuan), nomor RM RM-03-902341.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP dan Lateral Pergelangan Tangan (Wrist Joint) Sinistra dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat, bengkak, dan pergelangan tangan kiri tampak bengkok setelah terpeleset di kamar mandi dengan posisi menahan tubuh menggunakan telapak tangan terbuka (FOOSH) 2 jam lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP dan Lateral Pergelangan Tangan (Wrist Joint) Sinistra) terpasang benar pada iluminator. L (Sinistra - tampak jelas di bagian atas tengah pada panel proyeksi Lateral)."
       },
@@ -2171,7 +2251,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien terjatuh ke sisi kiri saat menghindari lubang dengan kecepatan sedang, helm terpasang, sadar penuh, tidak ada sesak napas. Pemeriksaan fisik: Pasien menyangga siku kiri dengan tangan kanan; tampak deformitas menonjol dan memar di regio klavikula kiri (tanpa luka terbuka, tidak ada skin tenting iskemik), nyeri tekan dan krepitasi (+), pulsasi a. radialis kiri kuat, sensorik-motorik jari tangan kiri baik, suara napas vesikuler simetris.",
       "doorInstruction": "Pasien laki-laki berusia 24 tahun datang dengan keluhan: Nyeri hebat pada bahu/tulang selangka kiri dan tidak mampu mengangkat lengan kiri setelah terjatuh dari sepeda motor menumpu bahu kiri 1 jam lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Sdr. Bagas Pratama (19-07-2002, RM-03-812044), pengirim dr. Raka, Sp.OT (0812-5544-3322), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Klavikula / Bahu Sinistra (Mencakup Toraks Atas) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat pada bahu/tulang selangka kiri dan tidak mampu mengangkat lengan kiri setelah terjatuh dari sepeda motor menumpu bahu kiri 1 jam lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Sdr. Bagas Pratama, tanggal lahir 19-07-2002 (usia 24 tahun, Laki-laki), nomor RM RM-03-812044.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Raka, Sp.OT (0812-5544-3322), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Klavikula / Bahu Sinistra (Mencakup Toraks Atas) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat pada bahu/tulang selangka kiri dan tidak mampu mengangkat lengan kiri setelah terjatuh dari sepeda motor menumpu bahu kiri 1 jam lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP Klavikula / Bahu Sinistra (Mencakup Toraks Atas)) terpasang benar pada iluminator. L (Sinistra - tampak jelas di kanan atas gambar)."
       },
@@ -2262,7 +2344,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien mengeluh kaku sendi lutut pagi hari berlangsung singkat (< 15 menit) dan membaik saat digerakkan perlahan. Tidak ada demam maupun bengkak merah panas mendadak. IMT pasien 29,4 kg/m² (obesitas). Pemeriksaan fisik: Genu sinistra: tampak deformitas varus ringan (O-leg), tidak hiperemis/hangat, krepitasi kasar (+) saat fleksi-ekstensi pasif, nyeri tekan garis sendi medial (+), uji balotemen patela (-), ROM fleksi sedikit terbatas.",
       "doorInstruction": "Pasien perempuan berusia 66 tahun datang dengan keluhan: Nyeri kedua lutut terutama lutut kiri sejak 2 tahun yang memberat saat berjalan jauh, naik-turun tangga, atau bangkit dari duduk jongkok. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Ny. Hartini (27-01-1960, RM-03-339120), pengirim dr. Lukman, Sp.PD-KR (0811-7766-5544), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Sendi Lutut (Artikulasio Genu) Sinistra Posisi Berdiri (Weight-Bearing) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri kedua lutut terutama lutut kiri sejak 2 tahun yang memberat saat berjalan jauh, naik-turun tangga, atau bangkit dari duduk jongkok.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Ny. Hartini, tanggal lahir 27-01-1960 (usia 66 tahun, Perempuan), nomor RM RM-03-339120.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Lukman, Sp.PD-KR (0811-7766-5544), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Sendi Lutut (Artikulasio Genu) Sinistra Posisi Berdiri (Weight-Bearing) dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri kedua lutut terutama lutut kiri sejak 2 tahun yang memberat saat berjalan jauh, naik-turun tangga, atau bangkit dari duduk jongkok.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP Sendi Lutut (Artikulasio Genu) Sinistra Posisi Berdiri (Weight-Bearing)) terpasang benar pada iluminator. Orientasi AP genu sinistra (kaput fibula berada di sisi lateral = kanan gambar; kompartemen medial di kiri gambar)."
       },
@@ -2353,7 +2437,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien 27 tahun terjatuh dengan posisi lengan kiri menahan beban sambil terputar (mekanisme torsi/rotasi). Tidak ada luka terbuka. Pemeriksaan fisik: Regio brachii sinistra: bengkak, deformitas angulasi ringan, kulit utuh, nyeri tekan dan krepitasi (+); pemeriksaan neurovaskular distal: pulsasi a. radialis kuat, dorsofleksi pergelangan tangan (uji n. radialis) masih mampu dilakukan namun lemah karena nyeri, sensorik punggung sela ibu jari-telunjuk baik.",
       "doorInstruction": "Pasien laki-laki berusia 27 tahun datang dengan keluhan: Nyeri hebat dan lengan atas kiri tidak dapat digerakkan setelah terjatuh saat olahraga dengan lengan kiri terpuntir 2 jam lalu. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Fajar Nugroho (11-03-1999, RM-03-994102), pengirim dr. Yoga, Sp.OT (0812-7700-4411), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Humerus Proksimal-Tengah Sinistra dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat dan lengan atas kiri tidak dapat digerakkan setelah terjatuh saat olahraga dengan lengan kiri terpuntir 2 jam lalu.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Fajar Nugroho, tanggal lahir 11-03-1999 (usia 27 tahun, Laki-laki), nomor RM RM-03-994102.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Yoga, Sp.OT (0812-7700-4411), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Humerus Proksimal-Tengah Sinistra dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri hebat dan lengan atas kiri tidak dapat digerakkan setelah terjatuh saat olahraga dengan lengan kiri terpuntir 2 jam lalu.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP Humerus Proksimal-Tengah Sinistra) terpasang benar pada iluminator. L (Tampak bagian bawah huruf L di tepi atas tengah; anatomi skapula di medial kiri gambar = humerus sinistra)."
       },
@@ -2436,7 +2522,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Anak laki-laki 8 tahun terjatuh menahan badan dengan tangan kanan beberapa hari lalu; orang tua membawa periksa karena anak masih enggan memakai tangan kanan dan teraba sedikit menonjol di lengan bawah. Pemeriksaan fisik: Regio antebrachii dextra: tampak angulasi minimal, teraba nyeri tekan fokal di 1/3 tengah-distal lengan bawah kanan tanpa krepitasi kasar, kulit utuh, gerakan pronasi-supinasi agak nyeri, CRT jari < 2 detik, a. radialis kuat.",
       "doorInstruction": "Pasien laki-laki berusia 8 tahun datang dengan keluhan: Nyeri dan benjolan kecil nyeri tekan pada pertengahan lengan bawah kanan pasca terjatuh saat bermain sepeda di taman. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien An. Rafa Aditya (04-06-2018, RM-03-710293), pengirim dr. Sinta, Sp.A / dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal Pediatrik - Proyeksi Lateral Antebrachii (Lengan Bawah) Dextra Mencakup Sendi Wrist & Siku dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri dan benjolan kecil nyeri tekan pada pertengahan lengan bawah kanan pasca terjatuh saat bermain sepeda di taman.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: An. Rafa Aditya, tanggal lahir 04-06-2018 (usia 8 tahun, Laki-laki), nomor RM RM-03-710293.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Sinta, Sp.A / dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal Pediatrik - Proyeksi Lateral Antebrachii (Lengan Bawah) Dextra Mencakup Sendi Wrist & Siku dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri dan benjolan kecil nyeri tekan pada pertengahan lengan bawah kanan pasca terjatuh saat bermain sepeda di taman.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal Pediatrik sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal Pediatrik; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal Pediatrik (Lateral Antebrachii (Lengan Bawah) Dextra Mencakup Sendi Wrist & Siku) terpasang benar pada iluminator. R (Dextra - tampak jelas di sudut kanan atas film)."
       },
@@ -2519,7 +2607,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien laki-laki 25 tahun pernah mengalami kejadian bahu kiri lepas 2 tahun lalu. Satu jam lalu saat bertumpu bangun dari tempat tidur dengan lengan terentang ke belakang, terdengar bunyi 'pop' diikuti nyeri hebat. Pemeriksaan fisik: Pasien menahan lengan kiri dalam posisi sedikit abduksi dan rotasi eksternal; kontur bulat m. deltoid kiri mendatar ('squaring of the shoulder' / epaulet sign), teraba benjolan kaput humeri di anterior subkorakoid; sensasi raba di kulit lateral bahu atas (area n. aksilaris) baik, pulsasi a. radialis kiri kuat.",
       "doorInstruction": "Pasien laki-laki berusia 25 tahun datang dengan keluhan: Nyeri bahu kiri sangat hebat mendadak dan bahu kiri terasa 'lepas/terkunci' sejak 1 jam lalu saat menumpu lengan dalam posisi abduksi dan rotasi eksternal. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Tn. Kevin Pratama (15-10-2001, RM-03-601288), pengirim dr. Raka, Sp.OT (0812-5544-3322), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Sendi Bahu (Shoulder Joint) Sinistra Sebelum Reduksi dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri bahu kiri sangat hebat mendadak dan bahu kiri terasa 'lepas/terkunci' sejak 1 jam lalu saat menumpu lengan dalam posisi abduksi dan rotasi eksternal.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Tn. Kevin Pratama, tanggal lahir 15-10-2001 (usia 25 tahun, Laki-laki), nomor RM RM-03-601288.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Raka, Sp.OT (0812-5544-3322), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Sendi Bahu (Shoulder Joint) Sinistra Sebelum Reduksi dengan indikasi: Evaluasi radiologis atas keluhan: Nyeri bahu kiri sangat hebat mendadak dan bahu kiri terasa 'lepas/terkunci' sejak 1 jam lalu saat menumpu lengan dalam posisi abduksi dan rotasi eksternal.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP Sendi Bahu (Shoulder Joint) Sinistra Sebelum Reduksi) terpasang benar pada iluminator. Sin (= Sinistra / Kiri - tampak jelas di sudut kanan atas film)."
       },
@@ -2610,7 +2700,9 @@ export const RADIOLOGI_STATION: StationDefinition = {
       "historyBrief": "Pasien dewasa muda aktif ingin memastikan tidak ada retak tulang maupun pengapuran sendi pada lutut kanannya. Pemeriksaan fisik: Genu dextra: gaya berjalan normal, tidak tampak bengkak maupun efusi (tes balotemen patela negatif), tidak ada nyeri tekan garis sendi maupun tulang (Ottawa Knee Rules negatif), ROM fleksi-ekstensi penuh 0-135 derajat , stabilitas valgus-varus & Lachman baik.",
       "doorInstruction": "Pasien laki-laki berusia 26 tahun datang dengan keluhan: Pegal ringan di lutut kanan setelah lari maraton 10 km kemarin, masih mampu berjalan menumpu beban penuh. Lakukan sapaan dan verifikasi identitas serta surat pengantar, cuci tangan, pasang film di iluminator sesuai marker, lalu tuliskan esai pelaporan radiologi sistematis ringkas sesuai daftar tilik FKUI beserta kesan dan diagnosis banding!",
       "findingsByAction": {
-        "salam_identitas": "Terverifikasi pasien Sdr. Andi Kurniawan (08-05-2000, RM-03-880112), pengirim dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Berdiri (Weight-Bearing) Artikulasio Genu Dextra dengan indikasi: Evaluasi radiologis atas keluhan: Pegal ringan di lutut kanan setelah lari maraton 10 km kemarin, masih mampu berjalan menumpu beban penuh.",
+        "verifikasi_identitas": "Identitas pasien terverifikasi: Sdr. Andi Kurniawan, tanggal lahir 08-05-2000 (usia 26 tahun, Laki-laki), nomor RM RM-03-880112.",
+        "cek_formulir_permintaan": "Enam komponen surat permintaan radiologi lengkap: data pasien sesuai berkas, pengirim dr. Dimas, Sp.OT (0811-8899-0011), permintaan Foto Rontgen Muskuloskeletal - Proyeksi AP Berdiri (Weight-Bearing) Artikulasio Genu Dextra dengan indikasi: Evaluasi radiologis atas keluhan: Pegal ringan di lutut kanan setelah lari maraton 10 km kemarin, masih mampu berjalan menumpu beban penuh.",
+        "jelaskan_indikasi_kontraindikasi_xray": "Indikasi pemeriksaan Foto Rontgen Muskuloskeletal sesuai keluhan klinis serta kontraindikasi relatif pajanan radiasi sinar-X (termasuk skrining kehamilan) telah dijelaskan.",
         "informed_consent": "Pasien menyetujui pembacaan hasil Foto Rontgen Muskuloskeletal; riwayat klinis singkat telah dikonfirmasi.",
         "pasang_film_lightbox": "Film Foto Rontgen Muskuloskeletal (AP Berdiri (Weight-Bearing) Artikulasio Genu Dextra) terpasang benar pada iluminator. R + 'Weight Bearing' (Tampak sangat jelas di sudut kiri atas film - kaput fibula di kiri gambar = aspek lateral genu dextra)."
       },

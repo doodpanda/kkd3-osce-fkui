@@ -22,7 +22,7 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       label: "Salam, identifikasi nama & tanggal lahir, serta informed consent",
       criteria:
         "Memperkenalkan diri, melakukan identifikasi pasien dengan menanyakan nama dan tanggal lahir, memberi penjelasan tindakan pemeriksaan prekordial yang akan dilakukan, serta meminta informed consent.",
-      satisfiedByActions: ["salam_identitas", "informed_consent"]
+      satisfiedByActions: ["salam_perkenalan", "verifikasi_identitas", "informed_consent"]
     },
     {
       id: "prek_02_posisi_paparan",
@@ -49,7 +49,7 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       label: "Inspeksi letak iktus kordis, habitus (wajib dijabarkan), bentuk dada & kelainan",
       criteria:
         "Menginspeksi dan menyebutkan letak iktus kordis (normal ICS V linea midklavikula sinistra, terlihat/tidak, denyut jelas/tidak), wajib menjabarkan habitus (atletikus/normal, piknikus/gemuk, atau astenikus/kurus), bentuk dada/tulang (simetris, barrel chest/cembung ke depan, pectus excavatum/carinatum, kifoskoliosis), serta ada tidaknya benjolan/massa, tanda radang, jaringan parut, atau venektasi.",
-      satisfiedByActions: ["inspeksi_prekordial"],
+      satisfiedByActions: ["inspeksi_habitus", "inspeksi_dada_iktus"],
       requiresConsentBefore: true,
       requiresHandwashBefore: true,
       requiresExposureBefore: true,
@@ -62,7 +62,7 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       label: "Palpasi iktus kordis (seluruh telapak tangan gentle, LLD bila perlu) & thrill/heaving/lifting/tapping",
       criteria:
         "Melekatkan seluruh telapak tangan secara gentle dan tekanan lembut pada lokasi iktus kordis serta wajib menyebutkan teraba/tidak beserta lokasinya (ICS dan linea, dextra/sinistra). Bila belum teraba saat supine (misalnya habitus piknikus), minta pasien angkat lengan kiri ke posisi lateral dekubitus kiri (LLD) lalu palpasi ulang secara gentle (bila atletikus dan sudah teraba cukup supine). Identifikasi pula thrill (pangkal jari), heaving/lifting (pangkal telapak/ulnar), atau tapping.",
-      satisfiedByActions: ["palpasi_iktus_kordis"],
+      satisfiedByActions: ["palpasi_iktus_lokasi", "palpasi_karakter_getaran"],
       requiresConsentBefore: true,
       requiresHandwashBefore: true,
       requiresExposureBefore: true,
@@ -75,7 +75,7 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       label: "Perkusi batas kiri jantung (LAAS -> naik 2 jari ke medial) & pinggang jantung (LPS kiri -> ICS III)",
       criteria:
         "Wajib dalam posisi supine (kembalikan supine bila sebelumnya LLD, minta pasien angkat lengan kiri; pada wanita dengan mammae besar singkirkan mammae dengan bantuan tangan pasien): perkusi linea aksilaris anterior kiri mencari batas paru (sonor) dengan lambung (timpani/redup), naik 2 jari lalu perkusi ke medial menentukan batas kiri jantung (redup, normal ICS V LMCS); lanjutkan perkusi linea parasternalis kiri (antara sternum dan iga) ke bawah menentukan pinggang jantung (redup, normal sela iga III LPS kiri).",
-      satisfiedByActions: ["perkusi_batas_kiri_pinggang"],
+      satisfiedByActions: ["perkusi_batas_kiri", "perkusi_pinggang_jantung"],
       requiresConsentBefore: true,
       requiresHandwashBefore: true,
       requiresExposureBefore: true,
@@ -153,20 +153,30 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       label: "Meminta pasien berpakaian kembali, melaporkan seluruh hasil sistematis & cuci tangan",
       criteria:
         "Melakukan pemeriksaan secara sistematis dan menyenangkan, meminta pasien memakai pakaian kembali, melaporkan seluruh hasil pemeriksaan prekordial (inspeksi, palpasi, perkusi, serta laporan bunyi jantung: S1-S2 normal/tidak, ada murmur/tidak, ada S3/S4 gallop/tidak), lalu mencuci tangan akhir.",
-      satisfiedByActions: ["edukasi_penutup", "cuci_tangan_akhir"],
+      satisfiedByActions: ["rapikan_pakaian_pasien", "edukasi_penutup", "cuci_tangan_akhir"],
       mustComeAfterTilikIds: ["prek_11_auskultasi_mitral"]
     }
   ],
   availableActions: [
     {
-      id: "salam_identitas",
-      label: "Salam, Perkenalan Diri & Identifikasi Nama + Tanggal Lahir Pasien",
-      shortLabel: "Salam & Identifikasi",
+      id: "salam_perkenalan",
+      label: "Salam & Perkenalan Diri kepada Pasien",
+      shortLabel: "Salam & Perkenalan",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien menyapa balik dan mengonfirmasi nama lengkap serta tanggal lahir sesuai berkas rekam medis."
+        "Pasien menyapa balik dengan ramah dan siap berkomunikasi."
+    },
+    {
+      id: "verifikasi_identitas",
+      label: "Verifikasi Identitas Pasien (Nama Lengkap & Tanggal Lahir)",
+      shortLabel: "Verifikasi Identitas",
+      category: "komunikasi",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      clinicalReadout:
+        "Pasien mengonfirmasi nama lengkap serta tanggal lahir sesuai berkas rekam medis."
     },
     {
       id: "informed_consent",
@@ -256,44 +266,74 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
         "Telapak tangan digosok hangat dan diafragma serta sungkup (bell) stetoskop dihangatkan agar pasien nyaman."
     },
     {
-      id: "inspeksi_prekordial",
-      label: "Inspeksi Letak Iktus Kordis, Habitus (Atletikus/Piknikus/Astenikus), Bentuk Dada & Kelainan",
-      shortLabel: "Inspeksi Prekordial",
+      id: "inspeksi_habitus",
+      label: "Inspeksi & Sebutkan Habitus Tubuh Pasien (Atletikus / Piknikus / Astenikus)",
+      shortLabel: "Inspeksi Habitus Tubuh",
       category: "pemeriksaan",
       sceneTarget: "chest_inspect",
       toolUsed: "none",
       clinicalReadout:
-        "Habitus atletikus, bentuk dada simetris tanpa deformitas tulang (tidak barrel chest, pectus excavatum/carinatum, atau kifoskoliosis), tidak ada benjolan/massa, tanda radang, jaringan parut, maupun pelebaran vena; iktus kordis di ICS V linea midklavikula sinistra tidak terlihat."
+        "Inspeksi perawakan tubuh umum pasien: habitus atletikus."
     },
     {
-      id: "palpasi_iktus_kordis",
-      label: "Palpasi Iktus Kordis (Seluruh Telapak Tangan Gentle) & Identifikasi Thrill / Heaving / Lifting / Tapping",
-      shortLabel: "Palpasi Iktus Kordis",
+      id: "inspeksi_dada_iktus",
+      label: "Inspeksi Bentuk/Simetrisitas Dinding Dada, Kelainan/Deformitas & Visibilitas Iktus Kordis",
+      shortLabel: "Inspeksi Dada & Iktus",
+      category: "pemeriksaan",
+      sceneTarget: "chest_inspect",
+      toolUsed: "none",
+      clinicalReadout:
+        "Bentuk dinding dada simetris tanpa deformitas tulang (tidak barrel chest, pectus excavatum/carinatum, atau kifoskoliosis), tidak ada benjolan/massa, tanda radang, jaringan parut, maupun venektasi; iktus kordis di ICS V linea midklavikula sinistra tidak terlihat."
+    },
+    {
+      id: "palpasi_iktus_lokasi",
+      label: "Palpasi Letak & Kuat Angkat Iktus Kordis dengan Seluruh Telapak Tangan Gentle Lalu Ujung Jari",
+      shortLabel: "Palpasi Lokasi Iktus",
       category: "pemeriksaan",
       sceneTarget: "ictus_cordis_ics5",
       toolUsed: "none",
       clinicalReadout:
-        "Seluruh telapak tangan dilekatkan gentle searah proyeksi jantung: iktus kordis teraba pada sela iga V linea midklavikula sinistra (sekitar 1 jari medial LMCS, diameter 1-2 cm), tidak teraba thrill, heaving, lifting, maupun tapping."
+        "Seluruh telapak tangan dilekatkan gentle lalu dikonfirmasi ujung jari: iktus kordis teraba pada sela iga V linea midklavikula sinistra (sekitar 1 jari medial LMCS, diameter 1-2 cm, kuat angkat normal)."
     },
     {
-      id: "perkusi_batas_kiri_pinggang",
-      label: "Perkusi Supine (Angkat Lengan Kiri): Batas Kiri Jantung (LAAS -> Naik 2 Jari ke Medial) & Pinggang Jantung (LPS Kiri -> ICS III)",
-      shortLabel: "Perkusi Batas Kiri & Pinggang",
+      id: "palpasi_karakter_getaran",
+      label: "Palpasi Prekordium untuk Identifikasi Thrill, Heaving, Lifting, atau Tapping",
+      shortLabel: "Identifikasi Thrill/Heaving/Lifting",
+      category: "pemeriksaan",
+      sceneTarget: "ictus_cordis_ics5",
+      toolUsed: "none",
+      clinicalReadout:
+        "Palpasi dengan pangkal jari dan pangkal telapak tangan/sisi ulnar pada prekordium: tidak teraba thrill, heaving, lifting, maupun tapping."
+    },
+    {
+      id: "perkusi_batas_kiri",
+      label: "Perkusi Supine (Angkat Lengan Kiri): Batas Kiri Jantung dari LAAS Sonor ke Timpani Lambung -> Naik 2 Jari ke Medial",
+      shortLabel: "Perkusi Batas Kiri Jantung",
       category: "pemeriksaan",
       sceneTarget: "heart_percussion",
       toolUsed: "none",
       clinicalReadout:
-        "Posisi supine dengan lengan kiri diangkat: perkusi LAAS kiri sonor paru ke timpani/redup lambung -> naik 2 jari perkusi ke medial didapatkan batas kiri jantung redup di ICS V linea midklavikula sinistra; perkusi linea parasternalis kiri ke bawah didapatkan pinggang jantung redup di sela iga III linea parasternalis sinistra."
+        "Posisi supine dengan lengan kiri diangkat: perkusi LAAS kiri sonor paru ke timpani/redup lambung -> naik 2 jari perkusi ke medial didapatkan batas kiri jantung redup di ICS V linea midklavikula sinistra."
+    },
+    {
+      id: "perkusi_pinggang_jantung",
+      label: "Perkusi Supine: Pinggang Jantung di Linea Parasternalis Kiri dari Atas ke Bawah -> ICS III",
+      shortLabel: "Perkusi Pinggang Jantung",
+      category: "pemeriksaan",
+      sceneTarget: "heart_percussion",
+      toolUsed: "none",
+      clinicalReadout:
+        "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung redup di sela iga III linea parasternalis sinistra."
     },
     {
       id: "perkusi_batas_kanan",
-      label: "Perkusi Supine: Batas Kanan Jantung (LMCD Paru-Hepar -> Naik 2 Jari ke Medial, Ukur Jari dari Corpus Sternalis)",
-      shortLabel: "Perkusi Batas Kanan",
+      label: "Perkusi Supine: Batas Kanan Jantung di LMCD Sonor Paru ke Redup Hepar -> Naik 2 Jari ke Medial (Ukur Jari dari Korpus Sternalis)",
+      shortLabel: "Perkusi Batas Kanan Jantung",
       category: "pemeriksaan",
       sceneTarget: "heart_percussion",
       toolUsed: "none",
       clinicalReadout:
-        "Posisi supine: perkusi LMCD kanan sonor paru ke redup hepar di ICS VI -> naik 2 jari perkusi ke medial didapatkan batas kanan jantung redup pada ICS IV linea parasternalis dekstra (tepat di tepi kanan / sekitar 1 jari lateral corpus sternalis)."
+        "Posisi supine: perkusi LMCD kanan sonor paru ke redup hepar di ICS VI -> naik 2 jari perkusi ke medial didapatkan batas kanan jantung redup pada ICS IV linea parasternalis dekstra (sekitar 1 jari lateral dari korpus sternalis)."
     },
     {
       id: "palpasi_karotis_banding",
@@ -346,15 +386,26 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
         "Sela iga IV-V linea midklavikula kiri (area katup mitral/apeks): S1 dan S2 reguler normal (S1 > S2), tidak terdengar murmur sistolik/diastolik, tidak terdengar S3 maupun S4 gallop."
     },
     {
-      id: "edukasi_penutup",
-      label: "Minta Pasien Memakai Pakaian Kembali & Laporkan Hasil Prekordial Lengkap (Inspeksi, Palpasi, Perkusi, Auskultasi)",
-      shortLabel: "Rapikan Pakaian & Laporan",
+      id: "rapikan_pakaian_pasien",
+      label: "Minta Pasien Memakai & Merapikan Pakaian Kembali",
+      shortLabel: "Rapikan Pakaian Pasien",
       category: "penutup",
-      sceneTarget: "chair_dialog",
+      sceneTarget: "patient_gown",
       toolUsed: "none",
       setsExposure: false,
       clinicalReadout:
-        "Pasien memakai pakaian kembali; seluruh hasil pemeriksaan prekordial (inspeksi habitus-dada-iktus, palpasi iktus, perkusi batas kiri-pinggang-kanan, serta auskultasi S1-S2, murmur, dan S3/S4 gallop) dilaporkan secara sistematis dan menyenangkan."
+        "Pasien memakai dan merapikan pakaian atasnya kembali dengan nyaman."
+    },
+    {
+      id: "edukasi_penutup",
+      label: "Persilakan Duduk & Laporkan Hasil Prekordial Lengkap (Inspeksi, Palpasi, Perkusi, Auskultasi)",
+      shortLabel: "Laporan Hasil & Edukasi",
+      category: "penutup",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      setsPosition: "duduk_konsultasi",
+      clinicalReadout:
+        "Pasien duduk kembali; seluruh hasil pemeriksaan prekordial (inspeksi habitus-dada-iktus, palpasi iktus & getaran, perkusi batas kiri-pinggang-kanan, serta auskultasi S1-S2, murmur, dan S3/S4 gallop) dilaporkan secara sistematis dan menyenangkan."
     },
     {
       id: "cuci_tangan_akhir",
@@ -393,14 +444,22 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial secara sistematis dari sisi kanan pasien (persiapan, inspeksi, palpasi, perkusi batas jantung berurutan, dan auskultasi 4 katup jantung sambil meraba pulsasi karotis) serta laporkan hasilnya secara lengkap kepada penguji!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus atletikus, dada simetris statis dan dinamis, tidak ada barrel chest atau pectus excavatum/carinatum, tidak ada benjolan/massa, tanda radang, jaringan parut, maupun venektasi; iktus kordis pada ICS V linea midklavikula sinistra tidak terlihat.",
-        palpasi_iktus_kordis:
-          "Iktus kordis teraba lembut pada ICS V linea midklavikula sinistra (1 jari medial LMCS, diameter 1,5 cm; karena habitus atletikus dan sudah teraba pada posisi supine, tidak wajib dimiringkan LLD); tidak teraba thrill, heaving, lifting, maupun tapping.",
-        perkusi_batas_kiri_pinggang:
-          "Posisi supine dengan lengan kiri diangkat: batas kiri jantung redup pada ICS V linea midklavikula sinistra; pinggang jantung redup pada sela iga III linea parasternalis sinistra (tidak melebar).",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Raka Pradana, tanggal lahir 18-03-2002 (usia 23 tahun), nomor RM RM-2025-21014.",
+        inspeksi_habitus:
+          "Habitus atletikus (perawakan tubuh proporsional).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris statis dan dinamis, tidak ada barrel chest atau pectus excavatum/carinatum, tidak tampak benjolan/massa, tanda radang, jaringan parut, maupun venektasi; iktus kordis pada ICS V linea midklavikula sinistra tidak terlihat.",
+        palpasi_iktus_lokasi:
+          "Iktus kordis teraba lembut pada ICS V linea midklavikula sinistra (sekitar 1 jari medial LMCS, diameter 1,5 cm; sudah teraba jelas pada posisi supine sehingga tidak wajib dimiringkan LLD).",
+        palpasi_karakter_getaran:
+          "Palpasi dengan pangkal jari dan pangkal telapak tangan/sisi ulnar pada seluruh area prekordium: tidak teraba thrill, heaving, lifting, maupun tapping.",
+        perkusi_batas_kiri:
+          "Posisi supine dengan lengan kiri diangkat: perkusi dari LAAS sonor paru ke timpani lambung lalu naik 2 jari ke medial didapatkan batas kiri jantung redup pada ICS V linea midklavikula sinistra (tidak melebar).",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung redup pada sela iga III linea parasternalis sinistra (tidak melebar/mendatar).",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung redup pada ICS IV linea parasternalis dekstra (dekat sternum, sekitar 1 jari lateral dari corpus sternalis; tidak melebar).",
+          "Posisi supine: batas kanan jantung redup pada ICS IV linea parasternalis dekstra (dekat sternum, sekitar 1 jari lateral dari korpus sternalis; tidak melebar).",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba reguler, isi cukup, sinkron bersamaan bunyi jantung S1.",
         auskultasi_aorta_ics2r:
@@ -443,14 +502,22 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial lengkap dan sistematis pada pasien ini, identifikasi kelainan batas jantung serta bunyi jantung patologis, lalu laporkan kepada penguji!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus atletikus, dada simetris tanpa tanda radang atau massa, tampak denyut iktus kordis bergeser ke arah kaudolateral di sela iga VI kiri.",
-        palpasi_iktus_kordis:
-          "Iktus kordis teraba bergeser ke lateral bawah pada ICS VI linea aksilaris anterior sinistra, melebar (> 2 cm) dengan angkatan kuat menetap pada pangkal telapak tangan (heaving) disertai getaran bising sistolik pada pangkal jari (thrill sistolik halus) di apeks.",
-        perkusi_batas_kiri_pinggang:
-          "Posisi supine dengan lengan kiri diangkat: batas kiri jantung melebar ke kaudolateral hingga ICS VI linea aksilaris anterior sinistra; pinggang jantung redup mulai sela iga II-III linea parasternalis sinistra (mendatar/menonjol karena pembesaran atrium kiri).",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Bambang Sutrisno, tanggal lahir 04-09-1973 (usia 52 tahun), nomor RM RM-2025-21058.",
+        inspeksi_habitus:
+          "Habitus atletikus (perawakan tubuh proporsional).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris tanpa deformitas, tanda radang, jaringan parut, atau massa; tampak denyut iktus kordis bergeser ke arah kaudolateral di sela iga VI kiri.",
+        palpasi_iktus_lokasi:
+          "Iktus kordis teraba bergeser ke lateral bawah pada ICS VI linea aksilaris anterior sinistra, melebar (> 2 cm) dengan kuat angkat meningkat.",
+        palpasi_karakter_getaran:
+          "Teraba angkatan kuat menetap pada pangkal telapak tangan di apeks (heaving) disertai getaran bising sistolik pada pangkal jari (thrill sistolik halus) di apeks; lifting parasternal (-), tapping (-).",
+        perkusi_batas_kiri:
+          "Posisi supine dengan lengan kiri diangkat: batas kiri jantung melebar ke kaudolateral, redup hingga ICS VI linea aksilaris anterior sinistra.",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung redup mulai sela iga II-III linea parasternalis sinistra (mendatar/menonjol karena pembesaran atrium kiri).",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung redup pada ICS IV linea parasternalis dekstra (sekitar 1 jari dari corpus sternalis).",
+          "Posisi supine: batas kanan jantung redup pada ICS IV linea parasternalis dekstra (sekitar 1 jari dari korpus sternalis).",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba reguler, sinkron dengan awal bising holosistolik di apeks.",
         auskultasi_aorta_ics2r:
@@ -493,16 +560,24 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial sistematis pada pasien lansia ini (perhatikan manuver posisi lateral dekubitus kiri bila iktus kordis belum teraba pada habitus piknikus lalu kembalikan supine sebelum perkusi), kemudian sampaikan laporan lengkapnya!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus piknikus (dinding dada tebal), dada simetris, tidak ada barrel chest, benjolan/massa, maupun tanda radang; iktus kordis tidak terlihat pada posisi supine.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Herman Darmawan, tanggal lahir 21-11-1959 (usia 66 tahun), nomor RM RM-2025-21092.",
+        inspeksi_habitus:
+          "Habitus piknikus (perawakan gemuk dengan jaringan subkutan dinding dada tebal).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris, tidak ada barrel chest, benjolan/massa, jaringan parut, maupun tanda radang; iktus kordis tidak terlihat pada posisi supine.",
         instruksi_posisi_lld:
           "Pasien diminta mengangkat lengan kiri dan miring ke posisi lateral dekubitus kiri (LLD) sehingga apeks jantung terdorong mendekati dinding toraks anterior.",
-        palpasi_iktus_kordis:
-          "Pada posisi supine iktus kordis belum teridentifikasi karena habitus piknikus; setelah pasien mengangkat lengan kiri ke posisi lateral dekubitus kiri (LLD) dan dipalpasi ulang dengan seluruh telapak tangan secara gentle, iktus kordis teraba di ICS V sedikit lateral LMCS dengan karakter heaving (LVH). Teraba pula thrill sistolik kasar di ICS II parasternal kanan.",
-        perkusi_batas_kiri_pinggang:
-          "Pasien dikembalikan ke posisi supine dengan lengan kiri diangkat: batas kiri jantung redup di ICS V sekitar 1 cm lateral linea midklavikula sinistra; pinggang jantung normal di sela iga III linea parasternalis sinistra.",
+        palpasi_iktus_lokasi:
+          "Pada posisi supine iktus kordis sulit teridentifikasi karena dinding dada tebal; setelah pasien miring ke posisi lateral dekubitus kiri (LLD) dan dipalpasi ulang dengan seluruh telapak tangan secara gentle, iktus kordis teraba di ICS V sedikit lateral linea midklavikula sinistra dengan kuat angkat meningkat.",
+        palpasi_karakter_getaran:
+          "Teraba karakter angkatan kuat menetap di apeks (heaving akibat hipertrofi ventrikel kiri) serta teraba thrill sistolik kasar pada pangkal jari di ICS II parasternal kanan; lifting (-), tapping (-).",
+        perkusi_batas_kiri:
+          "Pasien dikembalikan ke posisi supine dengan lengan kiri diangkat: batas kiri jantung redup di ICS V sekitar 1 cm lateral linea midklavikula sinistra.",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung normal di sela iga III linea parasternalis sinistra.",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung dalam batas normal pada ICS IV linea parasternalis dekstra (sekitar 1 jari dari corpus sternalis).",
+          "Posisi supine: batas kanan jantung dalam batas normal pada ICS IV linea parasternalis dekstra (sekitar 1 jari dari korpus sternalis).",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba naik lambat dan amplitudo kecil (pulsus parvus et tardus) disertai tekanan nadi sempit (30 mmHg) dan getaran bising ke leher (carotid shudder).",
         auskultasi_aorta_ics2r:
@@ -545,16 +620,24 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial sistematis pada pasien ini, perhatikan karakter iktus kordis, pinggang jantung, serta bunyi diastolik di apeks, lalu laporkan kepada penguji!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus astenikus, dinding dada simetris, tidak ada benjolan/massa atau tanda radang, tampak pulsasi samar di sela iga V linea midklavikula sinistra.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Ny. Siti Rahmawati, tanggal lahir 12-06-1991 (usia 34 tahun), nomor RM RM-2025-21118.",
+        inspeksi_habitus:
+          "Habitus astenikus (perawakan tubuh ramping).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris, tidak ada benjolan/massa, jaringan parut, atau tanda radang; tampak pulsasi samar di sela iga V linea midklavikula sinistra.",
         instruksi_posisi_lld:
           "Pasien diposisikan miring ke kiri (LLD) dengan lengan kiri diangkat untuk memperjelas perabaan dan auskultasi bising diastolik apeks mitral.",
-        palpasi_iktus_kordis:
-          "Iktus kordis teraba di ICS V linea midklavikula sinistra dengan ketukan tajam singkat (tapping apex, mencerminkan S1 keras) disertai thrill diastolik halus saat miring kiri dan angkatan parasternal kiri bawah ringan (lifting RV).",
-        perkusi_batas_kiri_pinggang:
-          "Posisi supine (mammae kiri disingkirkan dengan bantuan tangan pasien dan lengan kiri diangkat): batas kiri jantung normal di ICS V LMCS; pinggang jantung mendatar/menonjol (redup mulai sela iga II-III linea parasternalis sinistra akibat dilatasi atrium kiri).",
+        palpasi_iktus_lokasi:
+          "Iktus kordis teraba terlokalisir pada lokasi normal di ICS V linea midklavikula sinistra (diameter sekitar 1,5-2 cm) dengan ketukan singkat yang jelas.",
+        palpasi_karakter_getaran:
+          "Teraba ketukan tajam singkat di apeks menggunakan ujung jari (tapping apex, mencerminkan S1 keras) disertai thrill diastolik halus saat miring kiri dan angkatan parasternal kiri bawah ringan (lifting ventrikel kanan).",
+        perkusi_batas_kiri:
+          "Posisi supine (mammae kiri disingkirkan dengan bantuan tangan pasien dan lengan kiri diangkat): batas kiri jantung redup normal di ICS V linea midklavikula sinistra.",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung mendatar/menonjol (redup mulai sela iga II-III linea parasternalis sinistra akibat dilatasi atrium kiri).",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung sedikit bergeser ke ICS IV sekitar 2 jari lateral dari corpus sternalis kanan.",
+          "Posisi supine: batas kanan jantung sedikit bergeser ke ICS IV sekitar 2 jari lateral dari korpus sternalis kanan.",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba reguler; bising gemuruh apeks terdengar pada fase diastol (tidak bersamaan dengan upstroke pulsasi karotis).",
         auskultasi_aorta_ics2r:
@@ -597,14 +680,22 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial lengkap pada pasien dewasa muda ini, bandingkan bunyi jantung saat inspirasi dan ekspirasi secara teliti, lalu laporkan kepada penguji!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus astenikus, dada simetris tanpa deformitas atau tanda radang, tampak pulsasi halus di tepi parasternal kiri bawah; iktus kordis di ICS V LMCS tidak menonjol.",
-        palpasi_iktus_kordis:
-          "Iktus kordis teraba tenang di ICS V linea midklavikula sinistra, namun pada pangkal telapak tangan teraba angkatan di area parasternal kiri bawah (parasternal lifting) akibat beban volume ventrikel kanan; thrill (-).",
-        perkusi_batas_kiri_pinggang:
-          "Posisi supine: batas kiri jantung di ICS V LMCS; pinggang jantung di sela iga III linea parasternalis sinistra.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Nn. Nadia Kusuma, tanggal lahir 09-04-2004 (usia 21 tahun), nomor RM RM-2025-21145.",
+        inspeksi_habitus:
+          "Habitus astenikus (perawakan tubuh ramping).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris tanpa deformitas, massa, atau tanda radang; tampak pulsasi halus di tepi parasternal kiri bawah, sedangkan iktus kordis di ICS V LMCS tidak menonjol.",
+        palpasi_iktus_lokasi:
+          "Iktus kordis teraba tenang pada lokasi normal di ICS V linea midklavikula sinistra dengan diameter normal.",
+        palpasi_karakter_getaran:
+          "Pada pangkal telapak tangan/sisi ulnar teraba angkatan di area parasternal kiri bawah (parasternal lifting) akibat beban volume ventrikel kanan; thrill (-), heaving apeks (-), tapping (-).",
+        perkusi_batas_kiri:
+          "Posisi supine dengan lengan kiri diangkat: batas kiri jantung redup normal di ICS V linea midklavikula sinistra.",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung redup pada sela iga III linea parasternalis sinistra.",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung bergeser ke lateral pada ICS IV sekitar 2 jari lateral dari corpus sternalis kanan (pembesaran jantung kanan).",
+          "Posisi supine: batas kanan jantung bergeser ke lateral pada ICS IV sekitar 2 jari lateral dari korpus sternalis kanan (pembesaran jantung kanan).",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba reguler, isi cukup, sinkron dengan S1.",
         auskultasi_aorta_ics2r:
@@ -647,16 +738,24 @@ export const PF_PREKORDIAL_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemeriksaan fisik prekordial sistematis pada pasien ini serta identifikasi karakter pulsasi karotis dan bising jantung khasnya!",
       findingsByAction: {
-        inspeksi_prekordial:
-          "Habitus astenikus, dada simetris, benjolan/tanda radang (-), tampak iktus kordis hiperdinamik di sela iga V sedikit lateral LMCS.",
-        palpasi_iktus_kordis:
-          "Iktus kordis teraba kuat angkat hiperdinamik (heaving) di ICS V sekitar 1 cm lateral LMCS; teraba thrill kontinu halus pada pangkal jari di sela iga I-II bawah klavikula kiri.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Nn. Clara Wijaya, tanggal lahir 27-08-2006 (usia 19 tahun), nomor RM RM-2025-21179.",
+        inspeksi_habitus:
+          "Habitus astenikus (perawakan tubuh ramping).",
+        inspeksi_dada_iktus:
+          "Dinding dada simetris, benjolan/tanda radang (-); tampak pulsasi iktus kordis hiperdinamik di sela iga V sedikit lateral linea midklavikula sinistra.",
+        palpasi_iktus_lokasi:
+          "Iktus kordis teraba kuat angkat dan hiperdinamik di ICS V sekitar 1 cm lateral linea midklavikula sinistra.",
+        palpasi_karakter_getaran:
+          "Teraba karakter angkatan kuat di apeks (heaving hiperdinamik) serta teraba thrill kontinu halus pada pangkal jari di sela iga I-II bawah klavikula kiri; lifting (-), tapping (-).",
         palpasi_karotis_banding:
           "Pulsasi arteri karotis di medial m. sternokleidomastoideus teraba sangat kuat dan cepat naik-turun (water-hammer / Corrigan / bounding pulse) sesuai tekanan nadi lebar (80 mmHg).",
-        perkusi_batas_kiri_pinggang:
-          "Posisi supine: batas kiri jantung sedikit melebar ke ICS V 1 cm lateral LMCS (beban volume jantung kiri); pinggang jantung di sela iga III LPS kiri.",
+        perkusi_batas_kiri:
+          "Posisi supine dengan lengan kiri diangkat: batas kiri jantung sedikit melebar, redup ke ICS V 1 cm lateral linea midklavikula sinistra (beban volume jantung kiri).",
+        perkusi_pinggang_jantung:
+          "Posisi supine: perkusi linea parasternalis kiri dari atas ke bawah didapatkan pinggang jantung redup di sela iga III linea parasternalis sinistra.",
         perkusi_batas_kanan:
-          "Posisi supine: batas kanan jantung normal di ICS IV linea parasternalis dekstra (1 jari dari corpus sternalis).",
+          "Posisi supine: batas kanan jantung normal di ICS IV linea parasternalis dekstra (1 jari dari korpus sternalis).",
         auskultasi_aorta_ics2r:
           "Katup aorta (ICS II parasternal kanan): terdengar penjalaran lemah bising dari sisi kiri atas.",
         auskultasi_pulmonal_ics2l:
@@ -698,7 +797,12 @@ export const EKG_STATION: StationDefinition = {
       label: "Menyapa pasien, menjelaskan prosedur, minta lepas aksesoris besi/logam & persetujuan",
       criteria:
         "Menyapa pasien, membina hubungan, memverifikasi identitas, menjelaskan tujuan dan keamanan prosedur EKG (tidak menyetrum), meminta pasien melepas aksesoris besi/logam (jam tangan, sabuk, perhiasan, koin, HP), serta meminta persetujuan (informed consent).",
-      satisfiedByActions: ["salam_identitas", "informed_consent"]
+      satisfiedByActions: [
+        "salam_perkenalan",
+        "verifikasi_identitas",
+        "informed_consent",
+        "instruksi_lepas_logam"
+      ]
     },
     {
       id: "ekg_02_posisi_paparan",
@@ -765,9 +869,12 @@ export const EKG_STATION: StationDefinition = {
       criteria:
         "Menentukan dan menyebutkan lokasi anatomis sambil memasang elektroda isap prekordial serta menghubungkan kabelnya (warna IEC: V1 Merah, V2 Kuning, V3 Hijau, V4 Coklat, V5 Hitam, V6 Ungu): V1 sela iga IV garis sternal kanan, V2 sela iga IV garis sternal kiri, V3 antara V2 dan V4, V4 sela iga V garis midklavikula kiri (di bawah papila mammae), V5 perpotongan garis horizontal melalui V4 (interkostal V) dengan garis aksila anterior, dan V6 perpotongan garis horizontal melalui V4 dengan garis aksila media.",
       satisfiedByActions: [
-        "pasang_v1_v2_sternal",
-        "pasang_v3_v4_midklavikula",
-        "pasang_v5_v6_aksila"
+        "pasang_v1",
+        "pasang_v2",
+        "pasang_v4",
+        "pasang_v3",
+        "pasang_v5",
+        "pasang_v6"
       ],
       requiresConsentBefore: true,
       requiresHandwashBefore: true,
@@ -781,7 +888,7 @@ export const EKG_STATION: StationDefinition = {
       label: "Setel kalibrasi standar (kecepatan 25 mm/detik, 10 mm/mV) & rekam EKG 12 sadapan",
       criteria:
         "Memastikan pengaturan mesin EKG pada kecepatan kertas standar 25 mm/detik dan kalibrasi voltase 10 mm/mV, meminta pasien bernapas tenang tanpa bergerak/berbicara, lalu merekam 12 sadapan rutin.",
-      satisfiedByActions: ["kalibrasi_rekam_25mms"],
+      satisfiedByActions: ["set_kalibrasi_25mms", "rekam_ekg_12lead"],
       requiresConsentBefore: true,
       requiresHandwashBefore: true,
       requiresExposureBefore: true,
@@ -794,7 +901,7 @@ export const EKG_STATION: StationDefinition = {
       label: "Melepas elektroda & membersihkan kembali dada serta pergelangan tangan/kaki pasien dengan rapi",
       criteria:
         "Wajib melepas seluruh elektroda isap dan lempeng setelah perekaman selesai serta membersihkan kembali sisa gel elektrolit pada dada dan kedua pergelangan tangan/kaki pasien/OP hingga bersih dan rapi.",
-      satisfiedByActions: ["bersihkan_gel_dada"],
+      satisfiedByActions: ["lepas_elektroda_ekg", "bersihkan_gel_dada"],
       mustComeAfterTilikIds: ["ekg_08_kalibrasi_rekam"]
     },
     {
@@ -809,24 +916,44 @@ export const EKG_STATION: StationDefinition = {
   ],
   availableActions: [
     {
-      id: "salam_identitas",
-      label: "Salam, Perkenalan Diri, Bina Hubungan & Konfirmasi Nama + Tanggal Lahir Pasien",
-      shortLabel: "Salam & Identifikasi",
+      id: "salam_perkenalan",
+      label: "Salam, Perkenalan Diri & Bina Hubungan dengan Pasien",
+      shortLabel: "Salam & Perkenalan",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien menyapa balik dan mengonfirmasi nama lengkap serta tanggal lahir sesuai rekam medis."
+        "Pasien menyapa balik dengan ramah dan siap mendengarkan penjelasan dokter."
+    },
+    {
+      id: "verifikasi_identitas",
+      label: "Verifikasi Identitas Pasien (Nama Lengkap & Tanggal Lahir)",
+      shortLabel: "Verifikasi Identitas",
+      category: "komunikasi",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      clinicalReadout:
+        "Pasien mengonfirmasi nama lengkap serta tanggal lahir sesuai rekam medis."
     },
     {
       id: "informed_consent",
-      label: "Jelaskan Prosedur EKG (Tidak Menyetrum), Minta Lepas Aksesoris Besi/Logam & Informed Consent",
-      shortLabel: "Consent & Lepas Logam",
+      label: "Jelaskan Tujuan & Keamanan Prosedur EKG (Tidak Menyetrum) serta Minta Informed Consent",
+      shortLabel: "Informed Consent EKG",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien menyetujui pemeriksaan EKG serta melepaskan aksesoris besi/logam (jam tangan, ikat pinggang, perhiasan, koin, dan telepon genggam) untuk mencegah artefak listrik."
+        "Pasien memahami bahwa alat EKG hanya merekam aktivitas listrik jantung (aman dan tidak menyetrum) serta menyetujui prosedur pemeriksaan."
+    },
+    {
+      id: "instruksi_lepas_logam",
+      label: "Minta Pasien Melepas Aksesoris Besi/Logam (Jam Tangan, Sabuk, Perhiasan, Koin, HP)",
+      shortLabel: "Minta Lepas Logam",
+      category: "posisi_privasi",
+      sceneTarget: "patient_gown",
+      toolUsed: "none",
+      clinicalReadout:
+        "Pasien melepaskan seluruh aksesoris logam/besi (jam tangan, ikat pinggang berkepala besi, perhiasan, koin, serta telepon genggam) untuk mencegah artefak listrik."
     },
     {
       id: "instruksi_posisi_supine",
@@ -910,7 +1037,7 @@ export const EKG_STATION: StationDefinition = {
       category: "pemeriksaan",
       sceneTarget: "limbs_ecg",
       toolUsed: "ecg_leads",
-      addsVisualFlag: "ecg_limbs_attached",
+      addsVisualFlag: "ecg_attached",
       clinicalReadout:
         "Elektroda lempeng dipasang terlebih dahulu (kecil di tangan, besar di kaki; plat besi menempel di tempat datar volar tangan dan sisi medial kaki, tempat kabel menghadap vertikal) lalu dihubungkan kabel: Merah lengan kanan (RA), Kuning lengan kiri (LA), Hijau tungkai kiri (LL), Hitam tungkai kanan (RL/grounding)."
     },
@@ -928,35 +1055,64 @@ export const EKG_STATION: StationDefinition = {
         "Keempat elektroda lempeng terpasang pada kedua pergelangan tangan dan pergelangan kaki."
     },
     {
-      id: "pasang_v1_v2_sternal",
-      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V1 (ICS IV Sternal Kanan - Kabel Merah) & V2 (ICS IV Sternal Kiri - Kabel Kuning)",
-      shortLabel: "Pasang Sadapan V1 & V2",
+      id: "pasang_v1",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V1 (Sela Iga IV Garis Sternal Kanan - Kabel Merah)",
+      shortLabel: "Pasang Sadapan V1",
       category: "pemeriksaan",
       sceneTarget: "chest_v1_v6",
       toolUsed: "ecg_leads",
       clinicalReadout:
-        "Sela iga dihitung dari angulus sterni Ludovici (ICS II) sambil disebutkan lokasinya: elektroda isap V1 terpasang di sela iga IV garis sternal kanan (kabel merah) dan V2 di sela iga IV garis sternal kiri (kabel kuning), konektor kabel menghadap vertikal."
+        "Sela iga dihitung dari angulus sterni Ludovici (ICS II) turun ke sela iga IV: elektroda isap V1 terpasang di sela iga IV garis sternal kanan dan dihubungkan kabel warna merah."
     },
     {
-      id: "pasang_v3_v4_midklavikula",
-      label: "Pasang V4 (ICS V Midklavikula Kiri di Bawah Papila Mammae - Kabel Coklat) Lalu V3 (Antara V2 dan V4 - Kabel Hijau)",
-      shortLabel: "Pasang Sadapan V3 & V4",
+      id: "pasang_v2",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V2 (Sela Iga IV Garis Sternal Kiri - Kabel Kuning)",
+      shortLabel: "Pasang Sadapan V2",
       category: "pemeriksaan",
       sceneTarget: "chest_v1_v6",
       toolUsed: "ecg_leads",
       clinicalReadout:
-        "Lokasi disebutkan sambil dipasang: elektroda isap V4 terpasang tepat di sela iga V garis midklavikula kiri (di bawah papila mammae / lipatan payudara, kabel coklat), kemudian V3 dipasang tepat di antara V2 dan V4 (kabel hijau)."
+        "Elektroda isap V2 terpasang tepat di sela iga IV garis sternal kiri (berhadapan dengan V1) dan dihubungkan kabel warna kuning."
     },
     {
-      id: "pasang_v5_v6_aksila",
-      label: "Pasang V5 (Horizontal V4 / ICS V Garis Aksila Anterior - Kabel Hitam) & V6 (Horizontal V4 Garis Aksila Media - Kabel Ungu)",
-      shortLabel: "Pasang Sadapan V5 & V6",
+      id: "pasang_v4",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V4 (Sela Iga V Garis Midklavikula Kiri di Bawah Puting/Lipatan Payudara - Kabel Coklat)",
+      shortLabel: "Pasang Sadapan V4",
       category: "pemeriksaan",
       sceneTarget: "chest_v1_v6",
       toolUsed: "ecg_leads",
-      addsVisualFlag: "ecg_attached",
       clinicalReadout:
-        "Lokasi disebutkan sambil dipasang: elektroda isap V5 terpasang di perpotongan garis horizontal melalui V4 (setinggi interkostal V) dengan garis aksila anterior kiri (kabel hitam), V6 di perpotongan garis horizontal melalui V4 dengan garis aksila media kiri (kabel ungu), seluruh kabel prekordial terhubung rapi."
+        "Elektroda isap V4 terpasang tepat di sela iga V garis midklavikula kiri (di bawah papila mammae / lipatan inframamaria) dan dihubungkan kabel warna coklat."
+    },
+    {
+      id: "pasang_v3",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V3 (Di Pertengahan Antara V2 dan V4 - Kabel Hijau)",
+      shortLabel: "Pasang Sadapan V3",
+      category: "pemeriksaan",
+      sceneTarget: "chest_v1_v6",
+      toolUsed: "ecg_leads",
+      clinicalReadout:
+        "Elektroda isap V3 terpasang tepat di garis lurus pertengahan antara sadapan V2 dan V4 serta dihubungkan kabel warna hijau."
+    },
+    {
+      id: "pasang_v5",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V5 (Horizontal V4 pada Garis Aksila Anterior Kiri - Kabel Hitam)",
+      shortLabel: "Pasang Sadapan V5",
+      category: "pemeriksaan",
+      sceneTarget: "chest_v1_v6",
+      toolUsed: "ecg_leads",
+      clinicalReadout:
+        "Elektroda isap V5 terpasang pada perpotongan garis horizontal sejajar V4 (bidang interkostal V) dengan garis aksila anterior kiri dan dihubungkan kabel warna hitam."
+    },
+    {
+      id: "pasang_v6",
+      label: "Tentukan & Sebutkan Lokasi Sambil Pasang V6 (Horizontal V4 pada Garis Aksila Media Kiri - Kabel Ungu)",
+      shortLabel: "Pasang Sadapan V6",
+      category: "pemeriksaan",
+      sceneTarget: "chest_v1_v6",
+      toolUsed: "ecg_leads",
+      clinicalReadout:
+        "Elektroda isap V6 terpasang pada perpotongan garis horizontal sejajar V4 dengan garis aksila media kiri dan dihubungkan kabel warna ungu."
     },
     {
       id: "pasang_prekordial_ics2_trap",
@@ -972,15 +1128,14 @@ export const EKG_STATION: StationDefinition = {
         "Elektroda isap V1 dan V2 ditempelkan pada dinding dada bagian atas."
     },
     {
-      id: "kalibrasi_rekam_25mms",
-      label: "Pastikan Kalibrasi Kecepatan 25 mm/detik & Voltase 10 mm/mV, Minta Pasien Tenang & Cetak 12 Sadapan",
-      shortLabel: "Kalibrasi 25 mm/s & Rekam",
+      id: "set_kalibrasi_25mms",
+      label: "Atur Kalibrasi Mesin EKG Standar: Kecepatan Kertas 25 mm/detik & Voltase 10 mm/mV",
+      shortLabel: "Setel Kalibrasi 25 mm/s",
       category: "pemeriksaan",
       sceneTarget: "ecg_monitor",
       toolUsed: "none",
-      addsVisualFlag: "ecg_recorded",
       clinicalReadout:
-        "Kecepatan kertas standar 25 mm/detik dan kalibrasi 10 mm/mV terverifikasi, pasien bernapas tenang tanpa bergerak, dan 12 sadapan rutin beserta strip irama sadapan II tercetak tajam bebas artefak."
+        "Pengaturan mesin EKG telah disetel dan terverifikasi pada kecepatan standar 25 mm/detik dengan sensitivitas voltase 10 mm/mV."
     },
     {
       id: "kalibrasi_50mms_trap",
@@ -996,14 +1151,35 @@ export const EKG_STATION: StationDefinition = {
         "Kertas termal EKG keluar mencetak gelombang dengan kecepatan kertas tinggi."
     },
     {
-      id: "bersihkan_gel_dada",
-      label: "Lepas Seluruh Elektroda & Bersihkan Kembali Sisa Gel pada Dada serta Pergelangan Tangan/Kaki Pasien hingga Rapi",
-      shortLabel: "Lepas Sadapan & Bersihkan Gel",
+      id: "rekam_ekg_12lead",
+      label: "Minta Pasien Tenang Tidak Bergerak/Bicara & Rekam/Cetak EKG 12 Sadapan",
+      shortLabel: "Rekam & Cetak EKG 12 Lead",
+      category: "pemeriksaan",
+      sceneTarget: "ecg_monitor",
+      toolUsed: "none",
+      addsVisualFlag: "ecg_recorded",
+      clinicalReadout:
+        "Pasien bernapas tenang tanpa bergerak maupun berbicara; rekaman EKG 12 sadapan beserta strip irama sadapan II tercetak tajam bebas artefak."
+    },
+    {
+      id: "lepas_elektroda_ekg",
+      label: "Lepas Seluruh Elektroda Isap Prekordial & Elektroda Lempeng Ekstremitas dari Tubuh Pasien",
+      shortLabel: "Lepas Seluruh Elektroda",
       category: "penutup",
       sceneTarget: "chest_v1_v6",
       toolUsed: "none",
       clinicalReadout:
-        "Seluruh elektroda isap dan lempeng dilepas perlahan; sisa gel elektrolit pada dada serta kedua pergelangan tangan dan kaki pasien/OP dibersihkan kembali hingga kering dan rapi (poin wajib daftar tilik)."
+        "Seluruh 6 elektroda isap prekordial dan 4 elektroda lempeng ekstremitas telah dilepaskan perlahan dari tubuh pasien (masih terdapat sisa gel elektrolit pada kulit)."
+    },
+    {
+      id: "bersihkan_gel_dada",
+      label: "Bersihkan Sisa Gel Elektrolit pada Dada serta Kedua Pergelangan Tangan & Kaki dengan Tisu hingga Rapi",
+      shortLabel: "Bersihkan Sisa Gel",
+      category: "penutup",
+      sceneTarget: "chest_v1_v6",
+      toolUsed: "none",
+      clinicalReadout:
+        "Sisa gel elektrolit pada dada serta kedua pergelangan tangan dan kaki pasien/OP dibersihkan dengan tisu hingga kering, bersih, dan rapi (poin wajib daftar tilik)."
     },
     {
       id: "edukasi_penutup",
@@ -1012,9 +1188,10 @@ export const EKG_STATION: StationDefinition = {
       category: "penutup",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
+      setsPosition: "duduk_konsultasi",
       setsExposure: false,
       clinicalReadout:
-        "Pasien mengenakan pakaian serta aksesoris pribadinya kembali; identitas pasien dan waktu perekaman dicatat pada lembar EKG serta disampaikan penutup kepada pasien/penguji."
+        "Pasien duduk kembali, mengenakan pakaian serta aksesoris pribadinya; kertas EKG dilabeli lengkap dengan identitas pasien serta tanggal/jam perekaman, lalu disampaikan penutup."
     },
     {
       id: "cuci_tangan_akhir",
@@ -1053,8 +1230,12 @@ export const EKG_STATION: StationDefinition = {
       doorInstruction:
         "Siapkan pasien dan lakukan pemasangan serta perekaman 12 sadapan EKG rutin secara benar sambil menyebutkan lokasi anatomis setiap sadapan sesuai daftar tilik FKUI hingga tahap pembersihan kembali dada pasien!",
       findingsByAction: {
-        kalibrasi_rekam_25mms:
-          "Kalibrasi kecepatan 25 mm/detik, 10 mm/mV: terekam irama sinus reguler 72 x/menit, aksis normoaksis, interval PR 0,16 detik, durasi QRS 0,08 detik, progresi gelombang R di V1-V6 baik tanpa deviasi segmen ST."
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Dimas Prakoso, tanggal lahir 10-06-1999 (usia 26 tahun), nomor RM RM-2025-31004.",
+        instruksi_lepas_logam:
+          "Pasien melepaskan jam tangan logam di pergelangan kiri, sabuk berkepala besi, serta koin dan telepon genggam dari saku.",
+        rekam_ekg_12lead:
+          "Rekaman EKG 12 sadapan tercetak bersih (25 mm/detik, 10 mm/mV): terekam irama sinus reguler 72 x/menit, aksis normoaksis, interval PR 0,16 detik, durasi QRS 0,08 detik, progresi gelombang R di V1-V6 baik tanpa deviasi segmen ST."
       },
       expectedSummary:
         "Pasien diminta melepas aksesoris logam dan berbaring telentang telanjang dada; setelah cuci tangan WHO, asepsis kapas alkohol pada permukaan datar kurang berambut (less hairy), dan pemberian gel elektrolit, dipasang elektroda lempeng ekstremitas terlebih dahulu (kecil di tangan, besar di kaki, plat besi di tempat datar/sisi medial kaki; Merah RA, Kuning LA, Hijau LL, Hitam RL) lalu V1-V6 prekordial presisi (kabel Merah-Kuning-Hijau-Coklat-Hitam-Ungu) dengan kalibrasi 25 mm/detik 10 mm/mV menghasilkan irama sinus normal 72 x/menit; sisa gel di dada dan ekstremitas telah dibersihkan rapi.",
@@ -1087,8 +1268,12 @@ export const EKG_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan pemasangan dan perekaman EKG 12 sadapan secara cepat, tepat, dan sistematis pada pasien nyeri dada akut ini sesuai daftar tilik FKUI!",
       findingsByAction: {
-        kalibrasi_rekam_25mms:
-          "Kalibrasi kecepatan 25 mm/detik, 10 mm/mV: irama sinus 94 x/menit, tampak elevasi segmen ST konveks > 3 mm pada sadapan V1, V2, V3, dan V4 (tombstoning) disertai depresi ST resiprokal di sadapan II, III, dan aVF sesuai STEMI Anterior Akut."
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Agus Salim, tanggal lahir 15-02-1970 (usia 55 tahun), nomor RM RM-2025-31049.",
+        instruksi_lepas_logam:
+          "Pasien dibantu melepaskan jam tangan logam, ikat pinggang berkepala besi, serta benda logam di saku.",
+        rekam_ekg_12lead:
+          "Rekaman EKG 12 sadapan tercetak jelas (25 mm/detik, 10 mm/mV): irama sinus 94 x/menit, tampak elevasi segmen ST konveks > 3 mm pada sadapan V1, V2, V3, dan V4 (tombstoning) disertai depresi ST resiprokal di sadapan II, III, dan aVF sesuai STEMI Anterior Akut."
       },
       expectedSummary:
         "Pemasangan 12 sadapan EKG dengan asepsis area datar less hairy, pemasangan sadapan ekstremitas terlebih dahulu dilanjutkan ketepatan letak sela iga V1-V6 (V4 di ICS V LMCS bawah papila mammae, V5-V6 horizontal sejajar V4) serta kecepatan standar 25 mm/detik 10 mm/mV menunjukkan irama sinus 94 x/menit disertai elevasi segmen ST signifikan pada sadapan V1-V4 sesuai STEMI Anterior Akut; dada dan ekstremitas telah dibersihkan rapi.",
@@ -1121,8 +1306,16 @@ export const EKG_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan persiapan pasien dengan menjaga privasi, pasang 12 sadapan EKG secara presisi sambil menyebutkan lokasinya, rekam dengan kalibrasi standar 25 mm/detik, dan tuntaskan prosedur hingga penutup sesuai daftar tilik FKUI!",
       findingsByAction: {
-        kalibrasi_rekam_25mms:
-          "Kalibrasi kecepatan 25 mm/detik, 10 mm/mV: irama ireguler absolut (interval R-R tidak teratur, rata-rata 126 x/menit), gelombang P sinus tidak tampak digantikan getaran fibrilasi halus pada garis dasar, kompleks QRS sempit; sesuai Fibrilasi Atrium respon ventrikel cepat (AF RVR)."
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Ny. Ratna Kusuma, tanggal lahir 29-08-1961 (usia 64 tahun), nomor RM RM-2025-31087.",
+        instruksi_lepas_logam:
+          "Pasien melepaskan perhiasan logam, jam tangan, serta telepon genggam sebelum berbaring di ranjang periksa.",
+        pasang_v4:
+          "Dengan menjaga privasi dan mengangkat lembut jaringan payudara kiri memakai punggung tangan, elektroda isap V4 ditempelkan langsung pada dinding dada di sela iga V garis midklavikula kiri tepat di bawah lipatan inframamaria (kabel coklat).",
+        pasang_v5:
+          "Elektroda isap V5 ditempelkan langsung pada dinding dada di bawah lipatan payudara mengikuti garis horizontal sejajar V4 pada garis aksila anterior kiri (kabel hitam).",
+        rekam_ekg_12lead:
+          "Rekaman EKG 12 sadapan tercetak tajam (25 mm/detik, 10 mm/mV): irama ireguler absolut (interval R-R tidak teratur, rata-rata 126 x/menit), gelombang P sinus tidak tampak digantikan getaran fibrilasi halus pada garis dasar, kompleks QRS sempit; sesuai Fibrilasi Atrium respon ventrikel cepat (AF RVR)."
       },
       expectedSummary:
         "Prosedur pemasangan EKG 12 sadapan dilakukan dengan melepas aksesoris logam, menjaga privasi pasien perempuan (elektroda V4-V5 diletakkan langsung di dinding dada pada ICS V di bawah lipatan payudara, bukan di atas jaringan mammae), pemasangan ekstremitas lalu prekordial V1-V6, dan kalibrasi 25 mm/detik 10 mm/mV yang memperlihatkan Fibrilasi Atrium respon ventrikel cepat; dada serta pergelangan tangan/kaki pasien telah dibersihkan kembali dengan rapi.",
@@ -1156,7 +1349,12 @@ export const RESEP_STATION: StationDefinition = {
       label: "Salam, identifikasi pasien & skrining patient safety (alergi, BB, interaksi, kontraindikasi)",
       criteria:
         "Menyapa pasien, memverifikasi nama dan umur, serta melakukan skrining keselamatan pasien: riwayat alergi obat, berat badan aktual (wajib pada anak), kehamilan/menyusui, komorbiditas, dan potensi interaksi/kontraindikasi obat.",
-      satisfiedByActions: ["salam_identitas", "skrining_alergi_bb"]
+      satisfiedByActions: [
+        "salam_perkenalan",
+        "verifikasi_identitas",
+        "skrining_alergi_obat",
+        "skrining_bb_komorbid_hamil"
+      ]
     },
     {
       id: "rx_02_bentuk_sediaan",
@@ -1414,14 +1612,44 @@ export const RESEP_STATION: StationDefinition = {
   ],
   availableActions: [
     {
-      id: "salam_identitas",
-      label: "Salam, Perkenalan Diri & Konfirmasi Identitas Nama + Umur Pasien",
-      shortLabel: "Salam & Identifikasi",
+      id: "salam_perkenalan",
+      label: "Salam & Perkenalan Diri kepada Pasien/Keluarga",
+      shortLabel: "Salam & Perkenalan",
       category: "komunikasi",
       sceneTarget: "chair_dialog",
       toolUsed: "none",
       clinicalReadout:
-        "Pasien/keluarga menyapa balik serta mengonfirmasi nama lengkap, umur, dan alamat tempat tinggal untuk kelengkapan administrasi resep."
+        "Pasien/keluarga menyapa balik dengan ramah dan siap berkonsultasi."
+    },
+    {
+      id: "verifikasi_identitas",
+      label: "Konfirmasi Identitas Nama Lengkap, Umur & Alamat Pasien",
+      shortLabel: "Verifikasi Identitas",
+      category: "komunikasi",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      clinicalReadout:
+        "Pasien/keluarga mengonfirmasi nama lengkap, umur, dan alamat tempat tinggal untuk kelengkapan administrasi resep."
+    },
+    {
+      id: "skrining_alergi_obat",
+      label: "Skrining Keselamatan Pasien: Tanyakan Riwayat Alergi Obat",
+      shortLabel: "Skrining Alergi Obat",
+      category: "komunikasi",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      clinicalReadout:
+        "Riwayat alergi obat pasien telah ditanyakan dan dikonfirmasi sebelum penyusunan resep."
+    },
+    {
+      id: "skrining_bb_komorbid_hamil",
+      label: "Skrining Berat Badan Aktual, Status Kehamilan/Menyusui, Komorbiditas & Obat Rutin",
+      shortLabel: "Skrining BB, Hamil & Komorbid",
+      category: "komunikasi",
+      sceneTarget: "chair_dialog",
+      toolUsed: "none",
+      clinicalReadout:
+        "Data berat badan aktual, status kehamilan/menyusui, komorbiditas, serta obat rutin untuk mencegah interaksi/kontraindikasi telah dikonfirmasi."
     },
     {
       id: "informed_consent",
@@ -1432,16 +1660,6 @@ export const RESEP_STATION: StationDefinition = {
       toolUsed: "none",
       clinicalReadout:
         "Pasien memahami diagnosis kerja serta rasional pemilihan obat kausal maupun simtomatik yang akan diresepkan."
-    },
-    {
-      id: "skrining_alergi_bb",
-      label: "Skrining Keselamatan Pasien: Riwayat Alergi Obat, Berat Badan Aktual, Kehamilan & Interaksi/Komorbid",
-      shortLabel: "Skrining Alergi, BB & Komorbid",
-      category: "komunikasi",
-      sceneTarget: "chair_dialog",
-      toolUsed: "none",
-      clinicalReadout:
-        "Data patient safety (berat badan aktual, riwayat alergi obat, status kehamilan/menyusui, komorbiditas, serta obat rutin untuk cegah interaksi/kontraindikasi) berhasil dikonfirmasi."
     },
     {
       id: "ambil_blanko_resep",
@@ -1512,8 +1730,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining keselamatan peresepan, tulis resep lengkap dan rasional untuk Ny. Geely (30 tahun) dengan otitis eksterna pada telinga kiri sesuai Daftar Tilik Kurikulum 2024 FKUI, lalu berikan edukasi 5 poin!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 56 kg, tidak sedang hamil atau menyusui, tidak ada riwayat alergi obat antibiotik kuinolon/kloramfenikol maupun parasetamol, membran timpani kiri terkonfirmasi intak.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Ny. Geely, umur 30 tahun, alamat Jl. Kimia No. 14, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "Pasien menyangkal adanya riwayat alergi obat, termasuk terhadap antibiotik kuinolon, kloramfenikol, maupun parasetamol.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 56 kg, tidak sedang hamil atau menyusui, membran timpani kiri terkonfirmasi intak, tidak ada komorbiditas maupun obat rutin.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan nama dan dosis obat: tetes telinga antibiotik Ofloxacin 0,3% diteteskan pada telinga kiri (AS) 2 kali sehari 5 tetes selama 7 hari penuh (obat kausatif harus tuntas). Cara pakai OTT: cuci tangan, hangatkan botol di genggaman 1-2 menit agar tidak pusing/vertigo, miringkan kepala ke kanan (telinga kiri menghadap atas), tarik daun telinga ke belakang-atas (posterosuperior), teteskan tanpa ujung botol menyentuh kulit liang telinga, tahan posisi miring 3-5 menit, dan jaga telinga tetap kering. Tablet Paracetamol 500 mg diminum 3 kali sehari 1 tablet sesudah makan hanya bila nyeri (simtomatik, tidak harus habis).",
         edukasi_efek_samping_penutup:
@@ -1575,8 +1797,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining alergi dan komorbiditas, susun resep lengkap untuk Tn. Tiguan (65 tahun) mencakup antibiotik tetes mata, antibiotik salep mata, dan siklopegik sesuai kaidah KKD FKUI, lalu edukasi urutan dan cara pemakaiannya!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 64 kg, tidak ada riwayat alergi kloramfenikol, kuinolon, maupun atropin/siklopegik; tekanan intraokular pasca-operasi terpantau normal dan tidak ada riwayat retensi urin berat.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Tiguan, umur 65 tahun, alamat Jl. Raden Saleh No. 18, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "Pasien menyangkal adanya riwayat alergi obat, termasuk terhadap kloramfenikol, antibiotik kuinolon, maupun tetes mata atropin/siklopegik.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 64 kg, tekanan intraokular pasca-operasi terpantau normal, tidak ada riwayat glaukoma sudut tertutup maupun retensi urin berat, dan tidak memakai obat mata lain.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan nama, dosis, dan urutan pemakaian 3 sediaan mata: (1) Tetes mata antibiotik Chloramphenicol 0,5% (5 mg/mL) diteteskan 4 kali sehari 1 tetes pada mata (ODS) di siang-sore hari; (2) Tetes mata siklopegik Atropine sulfate 1% diteteskan 2 kali sehari 1 tetes (ODS); (3) Salep mata antibiotik Chloramphenicol 1% dioleskan 1 kali sehari malam sebelum tidur (ante noctem / a.n.) sepanjang ~1 cm di sakus konjungtiva inferior agar bekerja semalaman tanpa mengaburkan penglihatan siang hari. Wajib cuci tangan, jangan sentuhkan ujung botol/tube ke bulu mata/kornea, beri jeda minimal 5 menit antar-dua tetes mata, dan tetes mata selalu diberikan lebih dulu sebelum salep mata; tekan sudut dalam mata (oklusi pungtum lakrimalis) 1 menit sesudah tetes Atropin.",
         edukasi_efek_samping_penutup:
@@ -1642,8 +1868,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining alergi dan komorbiditas, hitung kebutuhan jumlah tube krim antijamur topikal menggunakan metode Finger Tip Unit (FTU), tuliskan resep lengkap untuk Tn. Suzuki (35 tahun), dan berikan edukasi!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 70 kg, tidak ada riwayat diabetes melitus, tidak ada alergi antijamur golongan azol maupun antihistamin; sering memakai celana ketat saat bekerja lapangan.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Suzuki, umur 35 tahun, alamat Jl. Matraman Raya No. 45, Jakarta Timur.",
+        skrining_alergi_obat:
+          "Pasien menyangkal adanya riwayat alergi obat, baik terhadap antijamur golongan azol maupun antihistamin oral.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 70 kg, tidak ada riwayat diabetes melitus maupun gangguan fungsi hati, tidak sedang mengonsumsi obat rutin, dan sering memakai celana ketat saat bekerja lapangan.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan nama, dosis, dan cara pakai: Krim Miconazole nitrate 2% dioleskan tipis merata 2 kali sehari (pagi dan malam sesudah mandi setelah lipat paha dikeringkan dengan handuk bersih tersendiri) mulai dari tengah lesi hingga 1-2 cm melampaui batas tepi lesi yang tampak sehat. Terapi antijamur kausal wajib dilanjutkan rutin minimal 2 minggu (14 hari, tetap dioleskan beberapa hari setelah bercak tampak sembuh agar spora jamur tuntas dan tidak kambuh). Tablet Cetirizine 10 mg diminum 1 kali sehari malam hari hanya bila gatal mengganggu. Gunakan pakaian dalam katun longgar dan jangan bertukar handuk.",
         edukasi_efek_samping_penutup:
@@ -1705,8 +1935,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining alergi, usia kehamilan, dan obat/minuman rutin, susun resep lengkap suplementasi zat besi dan asam folat 30 hari untuk Nn. Marry (28 tahun) sesuai DOEN/Fornas & Kurikulum 2024 FKUI, serta berikan edukasi lengkap!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 55 kg, hamil G1P0A0 usia 14 minggu, tidak ada riwayat alergi sediaan besi maupun vitamin, tidak ada riwayat talasemia/hemokromatosis; pasien biasa minum teh manis pagi hari.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Nn. Marry, umur 28 tahun, alamat Jl. Diponegoro No. 31, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "Pasien menyangkal adanya riwayat alergi obat, termasuk terhadap sediaan zat besi, asam folat, maupun suplemen vitamin lainnya.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 55 kg, sedang hamil G1P0A0 usia gestasi 14 minggu, tidak ada riwayat talasemia/hemokromatosis; pasien biasa minum teh manis pagi hari dan belum mengonsumsi obat rutin lain.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan nama, dosis, waktu, dan cara minum selama 30 hari penuh hingga kontrol ANC bulan depan: Tablet Ferrous sulfate (Sulfas ferosus) 300 mg (setara 60 mg besi elemental) diminum 1 kali sehari 1 tablet pada malam hari menjelang tidur (ante noctem) dengan air putih atau air jeruk (vitamin C membantu penyerapan besi) serta mengurangi rasa mual; JANGAN diminum bersamaan dengan teh, kopi, susu, atau tablet kalsium/antasida (beri jarak minimal 2 jam karena menghambat absorpsi besi). Tablet Folic acid (Asam folat) 0,4 mg (400 mcg) diminum 1 kali sehari 1 tablet sesudah makan.",
         edukasi_efek_samping_penutup:
@@ -1768,8 +2002,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining alergi antibiotik dan komorbiditas, tuliskan resep lengkap terapi kausatif dan simtomatik untuk Tn. Berry (27 tahun) dengan faringitis bakteri sesuai Daftar Tilik Kurikulum 2024 FKUI, serta berikan edukasi 5 poin!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 65 kg, TIDAK ADA riwayat alergi antibiotik golongan Penisilin/Amoksisilin maupun Parasetamol, fungsi hati dan ginjal baik.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Berry, umur 27 tahun, alamat Jl. Percetakan Negara No. 12, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "Pasien menegaskan TIDAK ADA riwayat alergi obat, termasuk terhadap antibiotik golongan Penisilin/Amoksisilin maupun Parasetamol.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 65 kg, fungsi hati dan ginjal baik, tidak ada komorbiditas kronis maupun konsumsi obat rutin.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan nama, dosis, waktu, dan durasi kedua obat: (1) Obat kausatif antibiotik Tablet Amoxicillin 500 mg diminum 3 kali sehari 1 tablet tiap 8 jam sesudah makan dan WAJIB DIHABISKAN seluruhnya (10 hari untuk eradikasi tuntas bakteri Streptococcus serta mencegah komplikasi demam reumatik dan resistensi kuman) meskipun demam atau nyeri tenggorok sudah membaik dalam 2-3 hari; (2) Obat simtomatik Tablet Paracetamol 500 mg diminum 3 kali sehari 1 tablet sesudah makan HANYA bila demam atau nyeri tenggorokan (tidak harus dihabiskan bila gejala sudah hilang).",
         edukasi_efek_samping_penutup:
@@ -1831,8 +2069,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Tanyakan berat badan aktual dan riwayat alergi anak kepada ibunya, hitung dosis obat berbasis berat badan (25-50 mg/kgBB/hari) beserta jumlah botol yang tepat, cantumkan BB pada Pro, tuliskan resep lengkap, dan edukasi ibu pasien!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan aktual An. Bima ditimbang hari ini = 20 kg (wajib dicantumkan pada bagian Pro resep anak!). Tidak ada riwayat alergi antibiotik golongan Penisilin maupun Parasetamol; anak belum dapat menelan tablet/kapsul sehingga membutuhkan sediaan sirup.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi oleh ibunya: An. Bima Pratama, umur 5 tahun, alamat Jl. Kramat Sentiong No. 22, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "Ibu pasien menyatakan An. Bima tidak memiliki riwayat alergi obat, baik terhadap antibiotik golongan Penisilin/Amoksisilin maupun Parasetamol.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual An. Bima ditimbang hari ini = 20 kg (wajib dicantumkan pada bagian Pro resep anak!). Anak belum dapat menelan tablet/kapsul sehingga membutuhkan sediaan sirup, tanpa komorbiditas lain.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan kepada Ibu pasien bahwa sirup kering Amoxicillin 250 mg/5 mL (atau 125 mg/5 mL 2 sendok takar) yang telah direkonstitusi air matang di apotek wajib DIKOCOK DAHULU setiap sebelum diminum, diberikan menggunakan sendok takar asli bawaan obat 5 mL (Corig) tiap 8 jam (3 kali sehari) sesudah makan dan WAJIB DIHABISKAN sesuai durasi terapi meskipun demam sudah turun. Sirup Paracetamol 250 mg/5 mL diberikan 1 sendok takar obat (5 mL) tiap 6-8 jam hanya bila demam >= 38 C atau anak kesakitan menelan.",
         edukasi_efek_samping_penutup:
@@ -1895,8 +2137,12 @@ export const RESEP_STATION: StationDefinition = {
       doorInstruction:
         "Lakukan skrining alergi, interaksi, dan kontraindikasi secara cermat, lalu susun resep lengkap yang aman dan rasional untuk pasien lansia dengan Hipertensi Derajat I dan ISPA viral akut ini beserta edukasinya!",
       findingsByAction: {
-        skrining_alergi_bb:
-          "Berat badan 68 kg. PENTING: Pasien memiliki riwayat alergi obat golongan NSAID (angioedema kelopak mata pasca minum Ibuprofen/Natrium Diklofenak)! Fungsi ginjal baik, tidak ada riwayat asma.",
+        verifikasi_identitas:
+          "Identitas pasien terkonfirmasi: Tn. Hendra Wijaya, umur 67 tahun, alamat Jl. Cikini IV No. 9, Jakarta Pusat.",
+        skrining_alergi_obat:
+          "PENTING: Pasien memiliki riwayat alergi obat golongan NSAID (angioedema kelopak mata pasca minum Ibuprofen/Natrium Diklofenak)! Tidak ada alergi terhadap Parasetamol, Amlodipin, maupun Ambroksol.",
+        skrining_bb_komorbid_hamil:
+          "Berat badan aktual 68 kg, komorbiditas Hipertensi Derajat I belum minum obat rutin, fungsi ginjal baik, dan tidak ada riwayat asma bronkial.",
         edukasi_cara_pakai_durasi:
           "Dijelaskan Tablet Amlodipine 5 mg diminum rutin 1 kali sehari setiap pagi sesudah makan selama 30 hari tanpa putus walau tengkuk sudah tidak pegal; Tablet Ambroxol 30 mg diminum 3 kali sehari sesudah makan disertai banyak minum air hangat untuk mengencerkan dahak; Tablet Paracetamol 500 mg diminum hanya bila demam/nyeri kepala. Dijelaskan tidak perlu antibiotik karena ISPA virus serta wajib menghindari obat flu bebas berdekongestan (pseudoefedrin) dan obat nyeri golongan NSAID.",
         edukasi_efek_samping_penutup:

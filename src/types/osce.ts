@@ -218,6 +218,10 @@ export interface PerformedActionRecord {
   actionId: string;
   actionLabel: string;
   timestampSec: number;
+  /** Verbatim student utterance that triggered this action (for partial AI grading) */
+  studentUtterance?: string;
+  /** Mention-scoped clinical readout actually revealed to the student */
+  revealedReadout?: string;
 }
 
 export interface SilentDiscrepancy {

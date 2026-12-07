@@ -5,10 +5,15 @@ import {
   formatAvailableActionsForPrompt,
   normalizeIndonesianClinicalStt,
   sanitizeAndGuardActionIds,
+  sanitizeStepReadouts,
   stripForbiddenChars,
   translateFreeTextLocally
 } from "@/lib/local-action-nlu";
-import type { OsceRoomState, StationDefinition } from "@/types/osce";
+import type {
+  ClinicalCaseScenario,
+  OsceRoomState,
+  StationDefinition
+} from "@/types/osce";
 
 const NEBIUS_DIRECT_URL =
   "https://api.tokenfactory.us-north1.nebius.com/v1/chat/completions";
@@ -50,6 +55,7 @@ function extractJson(raw: string): Record<string, unknown> | null {
 
 export async function translateActionDirectBrowser(params: {
   station: StationDefinition;
+  activeCase?: ClinicalCaseScenario;
   userText: string;
   currentRoomState?: OsceRoomState;
   performedActionIds?: string[];
@@ -57,6 +63,7 @@ export async function translateActionDirectBrowser(params: {
   model?: string;
 }): Promise<{
   actionIds: string[];
+  stepReadouts: Record<string, string>;
   narrative: string;
   unrecognizedNote: string;
   usedAi: boolean;
@@ -64,6 +71,7 @@ export async function translateActionDirectBrowser(params: {
 }> {
   const {
     station,
+    activeCase,
     userText,
     currentRoomState,
     performedActionIds,
@@ -79,6 +87,7 @@ export async function translateActionDirectBrowser(params: {
 
   const localBaseline = translateFreeTextLocally({
     station,
+    activeCase,
     userText: cleanedText,
     currentRoomState,
     performedActionIds
@@ -87,6 +96,7 @@ export async function translateActionDirectBrowser(params: {
   if (!trimmedKey || !cleanedText) {
     return {
       actionIds: localBaseline.actionIds,
+      stepReadouts: localBaseline.stepReadouts,
       narrative: localBaseline.narrative,
       unrecognizedNote:
         localBaseline.actionIds.length > 0
@@ -104,13 +114,28 @@ export async function translateActionDirectBrowser(params: {
     ])
   );
 
-  const availableActions = formatAvailableActionsForPrompt(station);
+  const availableActions = formatAvailableActionsForPrompt(station, activeCase);
   const systemPrompt = buildTranslatorSystemPrompt();
   const normalizedText = normalizeIndonesianClinicalStt(cleanedText);
 
   const userPayload = JSON.stringify({
     stationId: station.id,
     stationTitle: stripForbiddenChars(station.title),
+    patientProfile: activeCase
+      ? {
+          name: activeCase.patientName,
+          age: activeCase.age,
+          sex: activeCase.sex,
+          dob: activeCase.dob,
+          mrn: activeCase.mrn,
+          ...(activeCase.prescription
+            ? {
+                weightKg: activeCase.prescription.weightKg,
+                allergyHistory: activeCase.prescription.allergyHistory
+              }
+            : {})
+        }
+      : undefined,
     userText: cleanedText,
     ...(normalizedText !== cleanedText
       ? { sttNormalizedText: normalizedText }
@@ -173,6 +198,14 @@ export async function translateActionDirectBrowser(params: {
         currentRoomState
       });
 
+      const stepReadouts = sanitizeStepReadouts({
+        station,
+        activeCase,
+        actionIds: finalActionIds,
+        rawStepReadouts: parsed.stepReadouts,
+        userText: cleanedText
+      });
+
       const rawNarrative = cleanText(parsed.narrative);
       const rawNote = cleanText(parsed.unrecognizedNote);
 
@@ -192,6 +225,7 @@ export async function translateActionDirectBrowser(params: {
 
       return {
         actionIds: finalActionIds,
+        stepReadouts,
         narrative: safeNarrative,
         unrecognizedNote: safeNote,
         usedAi: true,
@@ -204,6 +238,7 @@ export async function translateActionDirectBrowser(params: {
 
   return {
     actionIds: localBaseline.actionIds,
+    stepReadouts: localBaseline.stepReadouts,
     narrative: localBaseline.narrative,
     unrecognizedNote:
       localBaseline.actionIds.length > 0

@@ -6,10 +6,15 @@ import {
   formatAvailableActionsForPrompt,
   normalizeIndonesianClinicalStt,
   sanitizeAndGuardActionIds,
+  sanitizeStepReadouts,
   stripForbiddenChars,
   translateFreeTextLocally
 } from "@/lib/local-action-nlu";
-import type { OsceRoomState, StationDefinition } from "@/types/osce";
+import type {
+  ClinicalCaseScenario,
+  OsceRoomState,
+  StationDefinition
+} from "@/types/osce";
 
 const FAST_TRANSLATE_MODELS = [
   "deepseek-ai/DeepSeek-V4.1-Flash-1017",
@@ -36,6 +41,7 @@ function extractJson(raw: string): Record<string, unknown> | null {
 
 async function callNebiusTranslator(params: {
   station: StationDefinition;
+  activeCase?: ClinicalCaseScenario;
   userText: string;
   currentRoomState?: OsceRoomState;
   performedActionIds?: string[];
@@ -47,6 +53,7 @@ async function callNebiusTranslator(params: {
 }> {
   const {
     station,
+    activeCase,
     userText,
     currentRoomState,
     performedActionIds,
@@ -77,13 +84,28 @@ async function callNebiusTranslator(params: {
     ])
   );
 
-  const availableActions = formatAvailableActionsForPrompt(station);
+  const availableActions = formatAvailableActionsForPrompt(station, activeCase);
   const systemPrompt = buildTranslatorSystemPrompt();
   const normalizedText = normalizeIndonesianClinicalStt(userText);
 
   const userPayload = JSON.stringify({
     stationId: station.id,
     stationTitle: stripForbiddenChars(station.title),
+    patientProfile: activeCase
+      ? {
+          name: activeCase.patientName,
+          age: activeCase.age,
+          sex: activeCase.sex,
+          dob: activeCase.dob,
+          mrn: activeCase.mrn,
+          ...(activeCase.prescription
+            ? {
+                weightKg: activeCase.prescription.weightKg,
+                allergyHistory: activeCase.prescription.allergyHistory
+              }
+            : {})
+        }
+      : undefined,
     userText: stripForbiddenChars(userText),
     ...(normalizedText !== stripForbiddenChars(userText)
       ? { sttNormalizedText: normalizedText }
@@ -165,6 +187,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const stationId = typeof body?.stationId === "string" ? body.stationId : "";
+    const caseId = typeof body?.caseId === "string" ? body.caseId : "";
     const userText = typeof body?.userText === "string" ? body.userText : "";
     const currentRoomState = body?.currentRoomState as
       | OsceRoomState
@@ -181,6 +204,7 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           actionIds: [],
+          stepReadouts: {},
           narrative: "Stasiun OSCE tidak ditemukan.",
           unrecognizedNote: "",
           usedAi: false,
@@ -190,9 +214,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const activeCase =
+      station.cases.find((c) => c.id === caseId) || station.cases[0];
+
     const cleanedText = stripForbiddenChars(userText);
     const localBaseline = translateFreeTextLocally({
       station,
+      activeCase,
       userText: cleanedText,
       currentRoomState,
       performedActionIds
@@ -202,6 +230,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         actionIds: [],
+        stepReadouts: {},
         narrative: localBaseline.narrative,
         unrecognizedNote: stripForbiddenChars(
           localBaseline.unrecognizedHint || ""
@@ -213,6 +242,7 @@ export async function POST(req: NextRequest) {
     try {
       const { parsed, modelUsed } = await callNebiusTranslator({
         station,
+        activeCase,
         userText: cleanedText,
         currentRoomState,
         performedActionIds,
@@ -225,6 +255,14 @@ export async function POST(req: NextRequest) {
         rawIds: parsed.actionIds,
         userText: cleanedText,
         currentRoomState
+      });
+
+      const stepReadouts = sanitizeStepReadouts({
+        station,
+        activeCase,
+        actionIds: finalActionIds,
+        rawStepReadouts: parsed.stepReadouts,
+        userText: cleanedText
       });
 
       const rawNarrative = stripForbiddenChars(
@@ -253,6 +291,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         actionIds: finalActionIds,
+        stepReadouts,
         narrative: safeNarrative,
         unrecognizedNote: safeNote,
         usedAi: true,
@@ -263,6 +302,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         actionIds: localBaseline.actionIds,
+        stepReadouts: localBaseline.stepReadouts,
         narrative: localBaseline.narrative,
         unrecognizedNote:
           localBaseline.actionIds.length > 0

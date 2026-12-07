@@ -5,7 +5,9 @@ out/
 .reference_docs/
 .legacy-static/
 *.zip
-*.pdf
+Penyamaan*.pdf
+!Cheatsheet-OSCE-KKD3-FKUI-12-Stasiun.pdf
+!public/*.pdf
 *.Zone.Identifier
 *:Zone.Identifier
 .vercel/

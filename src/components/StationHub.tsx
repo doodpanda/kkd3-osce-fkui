@@ -280,6 +280,15 @@ export function StationHub({ stations }: StationHubProps): React.JSX.Element {
               Rangkuman &amp; Tes 12 Bunyi Jantung
             </Link>
 
+            <a
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/Cheatsheet-OSCE-KKD3-FKUI-12-Stasiun.pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm"
+            >
+              PDF Cheatsheet 12 Stasiun
+            </a>
+
             <button
               type="button"
               className="btn btn-sm"

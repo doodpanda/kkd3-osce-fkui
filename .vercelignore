@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.reference_docs/
+.legacy-static/
+*.zip
+*.pdf
+*.Zone.Identifier
+*:Zone.Identifier

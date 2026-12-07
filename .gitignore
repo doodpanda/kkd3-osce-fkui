@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env*.local
+.reference_docs/
+.legacy-static/
+*.zip
+*.pdf
+*.Zone.Identifier
+*:Zone.Identifier
+.vercel/
+tsbuildinfo
+*.tsbuildinfo

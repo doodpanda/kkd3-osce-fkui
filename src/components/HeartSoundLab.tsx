@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AUSCULTATION_SITES,
+  AuscultationSiteId,
   CORE_CONCEPTS_CHEATSHEET,
   getHeartSoundById,
   HEART_QUIZ_QUESTIONS,
@@ -10,17 +12,18 @@ import {
   HeartSoundCategory,
   HeartSoundEntry,
   HeartSoundId,
-  VALVE_AREAS_SUMMARY
+  PATIENT_BODY_POSITIONS,
+  PatientBodyPositionId
 } from "@/data/heart-sounds";
 import {
-  buildPhonocardiogramPath,
+  computeAuscultationAcoustics,
   HeartAudioController,
-  startHeartSoundLoop
+  startRealHeartSoundLoop
 } from "@/lib/heart-audio";
 import { applyDocumentTheme, loadTheme, saveTheme, ThemeMode } from "@/lib/storage";
 
-type LabTab = "summary" | "quiz" | "table";
-type QuizMode = "blind_audio" | "vignette_why" | "osce_report";
+type LabTab = "simulator" | "quiz" | "table";
+type QuizMode = "blind_bedside" | "vignette_why" | "osce_report";
 type CategoryFilter = "ALL" | HeartSoundCategory;
 
 interface BlindRound {
@@ -45,10 +48,12 @@ function evaluateOsceHeartReport(studentText: string, target: HeartSoundEntry): 
   const lower = studentText.toLowerCase();
   const mentionedS1S2 = /\bs1\b|\bs2\b|bunyi jantung\s*[12i]/i.test(lower);
 
-  const hasMurmur = Boolean(target.synth.murmur);
-  const mentionedMurmurState = hasMurmur
-    ? /\b(murmur|bising)\b/i.test(lower) && !/\b(tidak ada|tanpa)\s+(murmur|bising)\b/i.test(lower)
-    : /\b(tidak ada|tanpa|negatif)\b.*\b(murmur|bising)\b|\b(murmur|bising)\s*(-|negatif|tidak ada)/i.test(
+  const isMurmurCondition =
+    target.id !== "normal" && target.id !== "s3_gallop" && target.id !== "s4_gallop";
+  const mentionedMurmurState = isMurmurCondition
+    ? /\b(murmur|bising|split|click|klik)\b/i.test(lower) &&
+      !/\b(tidak ada|tanpa)\s+(murmur|bising)\b/i.test(lower)
+    : /\b(tidak ada|tanpa|negatif)\b.*\b(murmur|bising)\b|\b(murmur|bising)\s*(\(-?\)|-|negatif|tidak ada)/i.test(
         lower
       );
 
@@ -57,14 +62,16 @@ function evaluateOsceHeartReport(studentText: string, target: HeartSoundEntry): 
     aortic_regurgitation: /\b(diastolik|decrescendo|aorta|erb)\b/i,
     pulmonic_stenosis: /\b(sistolik|ejeksi|pulmonal|inspirasi)\b/i,
     mitral_stenosis: /\b(diastolik|rumbling|gemuruh|opening snap|mitral|apeks)\b/i,
-    holosystolic: /\b(holosistolik|pansistolik|sistolik|mitral|trikuspid|aksila)\b/i,
+    holosystolic: /\b(holosistolik|pansistolik|sistolik|mitral|aksila)\b/i,
     mid_systolic_as: /\b(mid[- ]?sistolik|sistolik|crescendo|aorta|karotis)\b/i,
     s3_gallop: /\b(s3|gallop|diastolik awal|kentucky)\b/i,
     s4_gallop: /\b(s4|gallop|presistolik|atrial|tennessee)\b/i,
     systolic_click_mvp: /\b(klik|click|prolaps|sistolik akhir|late systolic)\b/i,
     asd: /\b(fixed split|split|menetap|pulmonal|asd)\b/i,
     pda: /\b(kontinu|continuous|machinery|infraklavikula|pda)\b/i,
-    vsd: /\b(holosistolik|pansistolik|kasar|thrill|parasternal|vsd)\b/i
+    vsd: /\b(holosistolik|pansistolik|kasar|thrill|parasternal|vsd)\b/i,
+    tricuspid_regurgitation: /\b(holosistolik|pansistolik|trikuspid|inspirasi|carvallo)\b/i,
+    hocm: /\b(sistolik|ejeksi|valsalva|berdiri|hocm|hipertrofik)\b/i
   };
   const mentionedSpecific = timingKeywords[target.id].test(lower);
 
@@ -80,16 +87,16 @@ function evaluateOsceHeartReport(studentText: string, target: HeartSoundEntry): 
       hint: "Wajib laporkan kondisi S1 dan S2 (reguler/normal/mengeras/melemah/fixed split)."
     },
     {
-      label: hasMurmur
-        ? "Mengidentifikasi adanya murmur/bising"
-        : "Menyatakan tidak ada murmur patologis",
+      label: isMurmurCondition
+        ? "Mengidentifikasi adanya murmur / klik / kelainan split"
+        : "Menyatakan murmur tidak ada (-)",
       ok: mentionedMurmurState,
-      hint: hasMurmur
+      hint: isMurmurCondition
         ? "Sebutkan adanya murmur beserta fase dan lokasinya."
         : "Sebutkan secara eksplisit bahwa murmur tidak ada (-)."
     },
     {
-      label: "Menyebutkan ciri khas / fase / lokasi kelainan",
+      label: "Menyebutkan ciri khas / fase / lokasi / manuver kelainan",
       ok: mentionedSpecific,
       hint: `Kata kunci kasus ini: ${target.timingLabel} di ${target.bestValveArea}.`
     },
@@ -107,6 +114,207 @@ function evaluateOsceHeartReport(studentText: string, target: HeartSoundEntry): 
   };
 }
 
+interface ThoraxAuscultationMapProps {
+  activeSite: AuscultationSiteId;
+  onSelectSite: (site: AuscultationSiteId) => void;
+  sound?: HeartSoundEntry;
+  blindMode?: boolean;
+  posture: PatientBodyPositionId;
+  modeFilter: "diaphragm" | "bell";
+}
+
+function ThoraxAuscultationMap({
+  activeSite,
+  onSelectSite,
+  sound,
+  blindMode = false,
+  posture,
+  modeFilter
+}: ThoraxAuscultationMapProps): React.JSX.Element {
+  return (
+    <div
+      style={{
+        background: "var(--bg-canvas)",
+        border: "1px solid var(--border-strong)",
+        borderRadius: "var(--radius-md)",
+        padding: "10px 12px"
+      }}
+    >
+      <div className="spread" style={{ marginBottom: 6, flexWrap: "wrap", gap: 6 }}>
+        <span className="section-label">PETA TITIK STETOSKOP DINDING TORAKS (KLIK TITIK)</span>
+        <span className="pill pill-neutral mono">
+          {PATIENT_BODY_POSITIONS.find((p) => p.id === posture)?.shortLabel} |{" "}
+          {modeFilter === "bell" ? "Bell" : "Diafragma"}
+        </span>
+      </div>
+
+      <svg
+        viewBox="0 0 100 84"
+        style={{ width: "100%", maxWidth: 340, margin: "0 auto", display: "block" }}
+        role="group"
+        aria-label="Peta titik auskultasi toraks, karotis, dan aksila"
+      >
+        {/* Neck & Torso Silhouette */}
+        <path
+          d="M 40,4 L 40,16 C 28,18 16,23 13,34 L 11,80 L 89,80 L 87,34 C 84,23 72,18 60,16 L 60,4 Z"
+          fill="rgba(148, 163, 184, 0.06)"
+          stroke="var(--border-strong)"
+          strokeWidth="0.7"
+        />
+
+        {/* Clavicles */}
+        <path
+          d="M 47,21 C 37,20 26,22 18,26 M 53,21 C 63,20 74,22 82,26"
+          fill="none"
+          stroke="var(--border-strong)"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+
+        {/* Sternum (Manubrium + Body + Xiphoid) */}
+        <path
+          d="M 47,21 L 53,21 L 52,29 L 51.8,60 L 50,65 L 48.2,60 L 48,29 Z"
+          fill="rgba(148, 163, 184, 0.14)"
+          stroke="var(--border-strong)"
+          strokeWidth="0.6"
+        />
+
+        {/* Subtle Rib Pairs ICS I-V */}
+        {[28, 36, 45, 54, 63].map((ry, i) => (
+          <g key={ry} opacity="0.42">
+            <path
+              d={`M 48,${ry} C 36,${ry} 27,${ry + 2} 20,${ry + 6}`}
+              fill="none"
+              stroke="var(--border-control)"
+              strokeWidth="0.7"
+            />
+            <path
+              d={`M 52,${ry} C 64,${ry} 73,${ry + 2} 80,${ry + 6}`}
+              fill="none"
+              stroke="var(--border-control)"
+              strokeWidth="0.7"
+            />
+            <text x="49.1" y={ry + 3.8} fontSize="2.3" fill="var(--text-muted)" textAnchor="middle">
+              {i + 1}
+            </text>
+          </g>
+        ))}
+
+        {/* Cardiac Silhouette Subtle Outline */}
+        <path
+          d="M 43,33 C 39,43 40,56 45,62 C 52,66 64,68 69,63 C 72,58 67,43 57,33 Z"
+          fill="rgba(239, 68, 68, 0.09)"
+          stroke="rgba(239, 68, 68, 0.32)"
+          strokeWidth="0.6"
+          strokeDasharray="1.5,1"
+        />
+
+        {/* Carotid Vessel Line */}
+        <path
+          d="M 44,21 L 43,7"
+          fill="none"
+          stroke="rgba(239, 68, 68, 0.5)"
+          strokeWidth="0.8"
+        />
+
+        {/* Right / Left Anatomical Orientation Labels */}
+        <text x="16" y="15" fontSize="3" fontWeight="700" fill="var(--text-muted)">
+          KANAN (R)
+        </text>
+        <text x="72" y="15" fontSize="3" fontWeight="700" fill="var(--text-muted)">
+          KIRI (L)
+        </text>
+
+        {/* Interactive Auscultation Hotspots */}
+        {AUSCULTATION_SITES.map((site) => {
+          const isSelected = activeSite === site.id;
+          const siteWeight =
+            !blindMode && sound ? sound.acoustics.siteWeights[site.id] ?? 0.3 : 0.5;
+          const isOptimalSpot = !blindMode && sound && sound.optimalSite === site.id;
+
+          return (
+            <g
+              key={site.id}
+              style={{ cursor: "pointer" }}
+              onClick={() => onSelectSite(site.id)}
+              role="button"
+              tabIndex={0}
+              aria-label={`Dengarkan di ${site.shortLabel}`}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectSite(site.id);
+                }
+              }}
+            >
+              {/* Audibility Halo in Guided/Summary Mode */}
+              {!blindMode && sound && siteWeight >= 0.65 && (
+                <circle
+                  cx={site.x}
+                  cy={site.y}
+                  r={isOptimalSpot ? 6.2 : 4.8}
+                  fill="none"
+                  stroke={isOptimalSpot ? "var(--warn)" : "var(--accent)"}
+                  strokeWidth="0.55"
+                  strokeDasharray={isOptimalSpot ? "none" : "1.2,1"}
+                  opacity="0.75"
+                />
+              )}
+
+              {/* Stethoscope Chestpiece Target */}
+              <circle
+                cx={site.x}
+                cy={site.y}
+                r={isSelected ? 4.2 : 3.1}
+                fill={isSelected ? "var(--accent)" : "var(--bg-surface)"}
+                stroke={isSelected ? "#FFFFFF" : "var(--accent)"}
+                strokeWidth={isSelected ? "0.9" : "0.7"}
+              />
+              {isSelected && (
+                <circle cx={site.x} cy={site.y} r="1.4" fill="var(--accent-on-primary)" />
+              )}
+
+              {/* Compact Label */}
+              <text
+                x={site.x <= 45 ? site.x - 5 : site.x + 5}
+                y={site.y + 1}
+                textAnchor={site.x <= 45 ? "end" : "start"}
+                fontSize="2.75"
+                fontWeight={isSelected ? "700" : "600"}
+                fill={isSelected ? "var(--accent)" : "var(--text-primary)"}
+              >
+                {site.id === "karotis"
+                  ? "Karotis"
+                  : site.id === "infraklavikula"
+                    ? "Infraklav."
+                    : site.id === "aorta"
+                      ? "Aorta (ICS 2)"
+                      : site.id === "pulmonal"
+                        ? "Pulm (ICS 2)"
+                        : site.id === "erb"
+                          ? "Erb (ICS 3)"
+                          : site.id === "trikuspid"
+                            ? "Trikusp (ICS 4)"
+                            : site.id === "mitral"
+                              ? "Mitral (ICS 5)"
+                              : "Aksila"}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div style={{ fontSize: "0.77rem", color: "var(--text-secondary)", marginTop: 6 }}>
+        <strong style={{ color: "var(--text-primary)" }}>
+          Titik aktif:{" "}
+          {AUSCULTATION_SITES.find((s) => s.id === activeSite)?.anatomicLabel}
+        </strong>{" "}
+        - {AUSCULTATION_SITES.find((s) => s.id === activeSite)?.clinicalRole}
+      </div>
+    </div>
+  );
+}
+
 export interface HeartSoundLabProps {
   embedded?: boolean;
   onCloseEmbedded?: () => void;
@@ -117,21 +325,28 @@ export function HeartSoundLab({
   onCloseEmbedded
 }: HeartSoundLabProps): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeMode>("dark");
-  const [activeTab, setActiveTab] = useState<LabTab>("summary");
+  const [activeTab, setActiveTab] = useState<LabTab>("simulator");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("ALL");
   const [selectedId, setSelectedId] = useState<HeartSoundId>("normal");
 
-  // Audio playback controls
-  const [playingId, setPlayingId] = useState<HeartSoundId | null>(null);
-  const [bpm, setBpm] = useState<number>(72);
+  // Multi-Position Stethoscope State
+  const [site, setSite] = useState<AuscultationSiteId>("pulmonal");
+  const [posture, setPosture] = useState<PatientBodyPositionId>("supine");
   const [inspiration, setInspiration] = useState<boolean>(false);
   const [modeFilter, setModeFilter] = useState<"diaphragm" | "bell">("diaphragm");
-  const [beatPhase, setBeatPhase] = useState<number>(0);
+  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
+
+  // Audio playback & real oscilloscope state
+  const [playingId, setPlayingId] = useState<HeartSoundId | null>(null);
+  const [audioLoading, setAudioLoading] = useState<boolean>(false);
+  const [audioError, setAudioError] = useState<string>("");
+  const [oscPath, setOscPath] = useState<string>("0,30 100,30");
 
   const audioCtrlRef = useRef<HeartAudioController | null>(null);
+  const waveHistoryRef = useRef<number[]>(new Array(160).fill(0));
 
   // Quiz state
-  const [quizMode, setQuizMode] = useState<QuizMode>("blind_audio");
+  const [quizMode, setQuizMode] = useState<QuizMode>("blind_bedside");
   const [blindRound, setBlindRound] = useState<BlindRound>(() => buildBlindRound());
   const [blindChoiceId, setBlindChoiceId] = useState<HeartSoundId | null>(null);
   const [blindScore, setBlindScore] = useState<{ correct: number; total: number }>({
@@ -166,7 +381,9 @@ export function HeartSoundLab({
       audioCtrlRef.current = null;
     }
     setPlayingId(null);
-    setBeatPhase(0);
+    setAudioLoading(false);
+    waveHistoryRef.current = new Array(160).fill(0);
+    setOscPath("0,30 100,30");
   }, []);
 
   useEffect(() => {
@@ -177,8 +394,71 @@ export function HeartSoundLab({
     };
   }, []);
 
+  // Real-time oscilloscope loop sampling decoded human stethoscope audio
+  useEffect(() => {
+    if (!playingId) return;
+    const sampleBuf = new Uint8Array(512);
+    let raf = 0;
+
+    const renderWave = () => {
+      const ctrl = audioCtrlRef.current;
+      if (ctrl && ctrl.readWaveformSamples(sampleBuf)) {
+        // Compute peak signed excursion in current frame for rolling strip chart
+        let peak = 0;
+        for (let i = 0; i < sampleBuf.length; i += 2) {
+          const centered = (sampleBuf[i] - 128) / 128;
+          if (Math.abs(centered) > Math.abs(peak)) {
+            peak = centered;
+          }
+        }
+        const hist = waveHistoryRef.current;
+        hist.shift();
+        hist.push(peak);
+
+        const pts: string[] = [];
+        for (let i = 0; i < hist.length; i += 1) {
+          const x = ((i / (hist.length - 1)) * 100).toFixed(2);
+          const y = Math.max(3, Math.min(57, 30 - hist[i] * 34)).toFixed(2);
+          pts.push(`${x},${y}`);
+        }
+        setOscPath(pts.join(" "));
+      }
+      raf = window.requestAnimationFrame(renderWave);
+    };
+
+    raf = window.requestAnimationFrame(renderWave);
+    return () => window.cancelAnimationFrame(raf);
+  }, [playingId]);
+
+  const selectedEntry = useMemo(() => getHeartSoundById(selectedId), [selectedId]);
+
+  // Determine which sound entry is currently driving live parameter updates
+  const activeSoundForAudio = useMemo(() => {
+    if (!playingId) return selectedEntry;
+    return getHeartSoundById(playingId);
+  }, [playingId, selectedEntry]);
+
+  useEffect(() => {
+    if (audioCtrlRef.current && playingId) {
+      audioCtrlRef.current.updateOptions(activeSoundForAudio, {
+        site,
+        posture,
+        inspiration,
+        modeFilter,
+        playbackRate
+      });
+    }
+  }, [activeSoundForAudio, inspiration, modeFilter, playingId, playbackRate, posture, site]);
+
+  const applyOptimalPreset = useCallback((entry: HeartSoundEntry) => {
+    setSite(entry.optimalSite);
+    setPosture(entry.optimalPosture);
+    setInspiration(entry.optimalBreath === "inspirasi");
+    setModeFilter(entry.stethoscopePiece === "Sungkup (Bell)" ? "bell" : "diaphragm");
+  }, []);
+
   const togglePlaySound = useCallback(
-    (entry: HeartSoundEntry, autoChestpiece = false) => {
+    (entry: HeartSoundEntry, snapToOptimal = false) => {
       if (playingId === entry.id) {
         stopAudio();
         return;
@@ -187,52 +467,92 @@ export function HeartSoundLab({
         audioCtrlRef.current.stop();
         audioCtrlRef.current = null;
       }
-      const nextFilter = autoChestpiece
+
+      const targetSite = snapToOptimal ? entry.optimalSite : site;
+      const targetPosture = snapToOptimal ? entry.optimalPosture : posture;
+      const targetInsp = snapToOptimal ? entry.optimalBreath === "inspirasi" : inspiration;
+      const targetPiece: "diaphragm" | "bell" = snapToOptimal
         ? entry.stethoscopePiece === "Sungkup (Bell)"
           ? "bell"
           : "diaphragm"
         : modeFilter;
-      if (autoChestpiece) {
-        setModeFilter(nextFilter);
+
+      if (snapToOptimal) {
+        setSite(targetSite);
+        setPosture(targetPosture);
+        setInspiration(targetInsp);
+        setModeFilter(targetPiece);
       }
-      const ctrl = startHeartSoundLoop(
+
+      setAudioError("");
+      setAudioLoading(true);
+      const ctrl = startRealHeartSoundLoop(
         entry,
-        { bpm, inspiration, modeFilter: nextFilter },
-        (p) => setBeatPhase(p)
+        {
+          site: targetSite,
+          posture: targetPosture,
+          inspiration: targetInsp,
+          modeFilter: targetPiece,
+          playbackRate
+        },
+        (ready, errMsg) => {
+          setAudioLoading(!ready && !errMsg);
+          if (errMsg) setAudioError(errMsg);
+        }
       );
       audioCtrlRef.current = ctrl;
       setPlayingId(entry.id);
     },
-    [bpm, inspiration, modeFilter, playingId, stopAudio]
+    [inspiration, modeFilter, playbackRate, playingId, posture, site, stopAudio]
   );
 
-  useEffect(() => {
-    if (audioCtrlRef.current) {
-      audioCtrlRef.current.updateOptions({ bpm, inspiration, modeFilter });
-    }
-  }, [bpm, inspiration, modeFilter]);
+  const liveAcoustics = useMemo(
+    () =>
+      computeAuscultationAcoustics(selectedEntry, {
+        site,
+        posture,
+        inspiration,
+        modeFilter,
+        playbackRate
+      }),
+    [inspiration, modeFilter, playbackRate, posture, selectedEntry, site]
+  );
 
-  const selectedEntry = useMemo(() => getHeartSoundById(selectedId), [selectedId]);
+  const blindAcoustics = useMemo(
+    () =>
+      computeAuscultationAcoustics(blindRound.target, {
+        site,
+        posture,
+        inspiration,
+        modeFilter,
+        playbackRate
+      }),
+    [blindRound.target, inspiration, modeFilter, playbackRate, posture, site]
+  );
 
   const filteredEntries = useMemo(() => {
     if (categoryFilter === "ALL") return HEART_SOUNDS_DATA;
     return HEART_SOUNDS_DATA.filter((item) => item.category === categoryFilter);
   }, [categoryFilter]);
 
-  const pcgPath = useMemo(
-    () => buildPhonocardiogramPath(selectedEntry, inspiration),
-    [selectedEntry, inspiration]
-  );
-
-  const blindPcgPath = useMemo(
-    () => buildPhonocardiogramPath(blindRound.target, inspiration),
-    [blindRound.target, inspiration]
-  );
-
   const handleSelectEntry = (entry: HeartSoundEntry) => {
     setSelectedId(entry.id);
+    applyOptimalPreset(entry);
     if (playingId && playingId !== entry.id) {
-      togglePlaySound(entry, true);
+      if (audioCtrlRef.current) {
+        audioCtrlRef.current.stop();
+      }
+      const nextPiece: "diaphragm" | "bell" =
+        entry.stethoscopePiece === "Sungkup (Bell)" ? "bell" : "diaphragm";
+      const ctrl = startRealHeartSoundLoop(entry, {
+        site: entry.optimalSite,
+        posture: entry.optimalPosture,
+        inspiration: entry.optimalBreath === "inspirasi",
+        modeFilter: nextPiece,
+        playbackRate
+      });
+      audioCtrlRef.current = ctrl;
+      setPlayingId(entry.id);
     }
   };
 
@@ -251,6 +571,11 @@ export function HeartSoundLab({
     const next = buildBlindRound(blindRound.target.id);
     setBlindRound(next);
     setBlindChoiceId(null);
+    // Start neutral in Supine + Erb/Mitral so the student actively explores positions!
+    setPosture("supine");
+    setSite("erb");
+    setInspiration(false);
+    setModeFilter("diaphragm");
   };
 
   const activeVignette = HEART_QUIZ_QUESTIONS[vignetteIdx] || HEART_QUIZ_QUESTIONS[0];
@@ -286,12 +611,15 @@ export function HeartSoundLab({
     saveTheme(next);
   };
 
+  const activePostureMeta =
+    PATIENT_BODY_POSITIONS.find((p) => p.id === posture) || PATIENT_BODY_POSITIONS[0];
+
   return (
     <div className={embedded ? "hsl-embedded-wrap" : "page-shell"}>
       {!embedded && (
         <header className="topbar">
           <div className="container topbar-inner">
-            <div className="row" style={{ gap: 12 }}>
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
               <Link href="/" className="btn btn-sm">
                 Beranda 12 Stasiun
               </Link>
@@ -300,7 +628,7 @@ export function HeartSoundLab({
               </Link>
             </div>
             <div className="row" style={{ gap: 8 }}>
-              <span className="pill pill-accent">Pustaka 12 Bunyi Jantung KKD 3 FKUI</span>
+              <span className="pill pill-accent">Rekaman Stetoskop Asli + Multi-Posisi</span>
               <button type="button" className="btn btn-sm" onClick={handleThemeToggle}>
                 Tema: {theme === "dark" ? "Gelap" : "Terang"}
               </button>
@@ -309,45 +637,51 @@ export function HeartSoundLab({
         </header>
       )}
 
-      <div className={embedded ? "" : "container"} style={{ padding: embedded ? 0 : "24px 16px 56px" }}>
-        {/* Header Title & Mode Tabs */}
+      <div
+        className={embedded ? "" : "container"}
+        style={{ padding: embedded ? 0 : "20px 16px 56px" }}
+      >
+        {/* Top Control & Mode Bar */}
         <section
           className="surface-elevated"
-          style={{ padding: "18px 20px", marginBottom: 18, display: "grid", gap: 14 }}
+          style={{ padding: "16px 18px", marginBottom: 16, display: "grid", gap: 12 }}
         >
           <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
             <div>
-              <div className="section-label">MODUL AUSKULTASI &amp; PATOFISIOLOGI BUNYI JANTUNG</div>
-              <h1 style={{ margin: "4px 0 6px", fontSize: embedded ? "1.2rem" : "1.45rem" }}>
-                Rangkuman &quot;Apa &amp; Kenapa&quot;, Simulator Stetoskop, dan Mode Tes Variasi
+              <div className="section-label">
+                LABORATORIUM REKAMAN STETOSKOP KLINIS ASLI &amp; MANUVER MULTI-POSISI
+              </div>
+              <h1 style={{ margin: "4px 0", fontSize: embedded ? "1.15rem" : "1.4rem" }}>
+                Simulator Auskultasi 8 Titik Toraks, 5 Posisi Tubuh, Rangkuman &quot;Apa &amp; Kenapa&quot;, dan Mode Tes
               </h1>
-              <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "0.9rem" }}>
-                Disusun sesuai 12 Pustaka Bunyi Jantung resmi Penyamaan Persepsi OSCE KKD 3 FKUI:
-                lengkap dengan audio real-time (Inspirasi vs Ekspirasi, Diafragma vs Bell), gelombang
-                fonokardiogram, mekanisme hemodinamik, dan latihan soal.
+              <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "0.86rem" }}>
+                Menggunakan rekaman fonokardiogram stetoskop pasien asli: geser stetoskop antar-katup
+                (termasuk Karotis &amp; Aksila) dan ubah posisi tubuh pasien (Supine, Miring Kiri LLD,
+                Duduk Condong Depan, Berdiri/Valsalva, Jongkok) untuk mendengar langsung perubahan
+                intensitas dan penjalarannya.
               </p>
             </div>
             {embedded && onCloseEmbedded && (
               <button type="button" className="btn btn-sm" onClick={onCloseEmbedded}>
-                Tutup Panel Bunyi Jantung
+                Tutup Panel
               </button>
             )}
           </div>
 
-          {/* Primary Tab Switcher + Global Stethoscope Acoustic Bar */}
-          <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
+          {/* Primary Navigation Tabs */}
+          <div className="spread" style={{ flexWrap: "wrap", gap: 10 }}>
             <div className="segmented" role="tablist" aria-label="Mode Modul Bunyi Jantung">
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === "summary"}
-                data-active={activeTab === "summary"}
+                aria-selected={activeTab === "simulator"}
+                data-active={activeTab === "simulator"}
                 onClick={() => {
                   stopAudio();
-                  setActiveTab("summary");
+                  setActiveTab("simulator");
                 }}
               >
-                1. Rangkuman &quot;Apa &amp; Kenapa&quot; + Audio (12)
+                1. Simulator Multi-Posisi &amp; Rangkuman (14)
               </button>
               <button
                 type="button"
@@ -357,9 +691,11 @@ export function HeartSoundLab({
                 onClick={() => {
                   stopAudio();
                   setActiveTab("quiz");
+                  setPosture("supine");
+                  setSite("erb");
                 }}
               >
-                2. Mode Tes &amp; Variasi (3 Ujian)
+                2. Mode Tes Pasien Buta &amp; Variasi
               </button>
               <button
                 type="button"
@@ -375,9 +711,9 @@ export function HeartSoundLab({
               </button>
             </div>
 
-            {/* Acoustic Stethoscope Controls */}
-            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-              <div className="segmented" aria-label="Fase Pernapasan">
+            {/* Global Breath, Chestpiece & Tempo Controls */}
+            <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+              <div className="segmented" aria-label="Fase Napas">
                 <button
                   type="button"
                   data-active={!inspiration}
@@ -390,7 +726,7 @@ export function HeartSoundLab({
                   data-active={inspiration}
                   onClick={() => setInspiration(true)}
                 >
-                  Inspirasi (Carvallo / Split)
+                  Inspirasi Dalam
                 </button>
               </div>
 
@@ -411,102 +747,86 @@ export function HeartSoundLab({
                 </button>
               </div>
 
-              <div className="segmented" aria-label="Frekuensi Nadi">
-                {[60, 72, 92].map((rate) => (
+              <div className="segmented" aria-label="Tempo Detak">
+                {[
+                  { rate: 0.85, label: "Lambat" },
+                  { rate: 1.0, label: "Normal" },
+                  { rate: 1.18, label: "Takikardia" }
+                ].map((t) => (
                   <button
-                    key={rate}
+                    key={t.label}
                     type="button"
-                    data-active={bpm === rate}
-                    onClick={() => setBpm(rate)}
+                    data-active={playbackRate === t.rate}
+                    onClick={() => setPlaybackRate(t.rate)}
                   >
-                    {rate} bpm
+                    {t.label}
                   </button>
                 ))}
               </div>
             </div>
           </div>
-        </section>
 
-        {/* TAB 1: SUMMARY + INTERACTIVE PHONOCARDIOGRAM */}
-        {activeTab === "summary" && (
-          <div style={{ display: "grid", gap: 18 }}>
-            {/* Top Fundamental Cheat Sheet: What & Why Basics + 4 Valve Locations */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-                gap: 12
-              }}
-            >
-              {CORE_CONCEPTS_CHEATSHEET.map((c) => (
-                <article key={c.title} className="surface-card" style={{ padding: "14px 16px" }}>
-                  <h2 style={{ margin: "0 0 6px", fontSize: "0.96rem", color: "var(--accent)" }}>
-                    {c.title}
-                  </h2>
-                  <p style={{ margin: "0 0 8px", fontSize: "0.84rem", fontWeight: 600 }}>
-                    Apa: <span style={{ fontWeight: 400, color: "var(--text-secondary)" }}>{c.what}</span>
-                  </p>
-                  <p style={{ margin: 0, fontSize: "0.83rem", color: "var(--text-secondary)" }}>
-                    <strong style={{ color: "var(--text-primary)" }}>Kenapa:</strong> {c.why}
-                  </p>
-                </article>
+          {/* 5 Body Postures & Hemodynamic Maneuvers Selector */}
+          <div
+            style={{
+              background: "var(--bg-canvas)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: "var(--radius-sm)",
+              padding: "10px 12px",
+              display: "grid",
+              gap: 8
+            }}
+          >
+            <div className="spread" style={{ flexWrap: "wrap", gap: 8 }}>
+              <span className="section-label">
+                POSISI TUBUH &amp; MANUVER HEMODINAMIK PASIEN (BERLAKU LANGSUNG KE AUDIO)
+              </span>
+              <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                Efek posisi ini: <strong style={{ color: "var(--text-primary)" }}>{activePostureMeta.hemodynamicEffect}</strong>
+              </span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {PATIENT_BODY_POSITIONS.map((pos) => (
+                <button
+                  key={pos.id}
+                  type="button"
+                  className="btn btn-sm"
+                  style={{
+                    borderColor: posture === pos.id ? "var(--accent)" : "var(--border-subtle)",
+                    background: posture === pos.id ? "var(--accent-soft)" : "var(--bg-surface)",
+                    color: posture === pos.id ? "var(--badge-core-fg)" : "var(--text-primary)"
+                  }}
+                  onClick={() => setPosture(pos.id)}
+                >
+                  {pos.shortLabel}
+                </button>
               ))}
             </div>
+          </div>
 
-            {/* 4 Valve Auscultation Map */}
-            <section className="surface-card" style={{ padding: "14px 16px" }}>
-              <div className="section-label" style={{ marginBottom: 8 }}>
-                PETA 4 LOKASI KATUP AUSKULTASI &amp; BUNYI DOMINAN
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 10
-                }}
-              >
-                {VALVE_AREAS_SUMMARY.map((v) => (
-                  <div
-                    key={v.valve}
-                    style={{
-                      padding: "10px 12px",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--border-subtle)",
-                      background: "var(--bg-canvas)"
-                    }}
-                  >
-                    <div className="spread" style={{ marginBottom: 4 }}>
-                      <strong style={{ fontSize: "0.88rem" }}>{v.valve}</strong>
-                      <span className="pill pill-accent">{v.dominantSound}</span>
-                    </div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: "0.78rem", color: "var(--accent)", marginBottom: 4 }}
-                    >
-                      {v.anatomicLocation}
-                    </div>
-                    <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                      {v.auscultationTip}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
+          {audioError && (
+            <div style={{ color: "var(--danger)", fontSize: "0.82rem" }}>{audioError}</div>
+          )}
+        </section>
 
-            {/* Interactive Master-Detail: 12 FKUI Heart Sounds */}
+        {/* ==================================================================
+            TAB 1: MULTI-POSITION REAL AUDIO SIMULATOR & SUMMARY
+            ================================================================== */}
+        {activeTab === "simulator" && (
+          <div style={{ display: "grid", gap: 16 }}>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "minmax(270px, 340px) minmax(0, 1fr)",
+                gridTemplateColumns: "minmax(250px, 310px) minmax(0, 1fr)",
                 gap: 16,
                 alignItems: "start"
               }}
               className="hsl-master-detail"
             >
-              {/* Left Selector List */}
-              <aside className="surface-card" style={{ padding: 12, display: "grid", gap: 10 }}>
-                <div className="section-label">12 PUSTAKA BUNYI JANTUNG FKUI</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {/* Left Column: 14 Real Stethoscope Recordings */}
+              <aside className="surface-card" style={{ padding: 12, display: "grid", gap: 9 }}>
+                <div className="section-label">PILIH KASUS REKAMAN STETOSKOP ASLI</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                   {(
                     [
                       "ALL",
@@ -521,8 +841,8 @@ export function HeartSoundLab({
                       type="button"
                       className="btn btn-sm"
                       style={{
-                        fontSize: "0.74rem",
-                        padding: "4px 8px",
+                        fontSize: "0.72rem",
+                        padding: "3px 7px",
                         borderColor:
                           categoryFilter === cat ? "var(--accent)" : "var(--border-subtle)",
                         background:
@@ -530,12 +850,12 @@ export function HeartSoundLab({
                       }}
                       onClick={() => setCategoryFilter(cat)}
                     >
-                      {cat === "ALL" ? "Semua (12)" : cat}
+                      {cat === "ALL" ? "Semua (14)" : cat}
                     </button>
                   ))}
                 </div>
 
-                <div style={{ display: "grid", gap: 6 }}>
+                <div style={{ display: "grid", gap: 5 }}>
                   {filteredEntries.map((item) => {
                     const isSelected = item.id === selectedEntry.id;
                     const isPlaying = playingId === item.id;
@@ -547,7 +867,7 @@ export function HeartSoundLab({
                           gridTemplateColumns: "1fr auto",
                           gap: 6,
                           alignItems: "center",
-                          padding: "8px 10px",
+                          padding: "7px 9px",
                           borderRadius: "var(--radius-sm)",
                           border: `1px solid ${
                             isSelected ? "var(--accent)" : "var(--border-subtle)"
@@ -558,24 +878,27 @@ export function HeartSoundLab({
                         onClick={() => handleSelectEntry(item)}
                       >
                         <div>
-                          <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>
-                            <span className="mono" style={{ color: "var(--text-muted)", marginRight: 6 }}>
+                          <div style={{ fontSize: "0.83rem", fontWeight: 600 }}>
+                            <span
+                              className="mono"
+                              style={{ color: "var(--text-muted)", marginRight: 5 }}
+                            >
                               #{String(item.fkuiNumber).padStart(2, "0")}
                             </span>
                             {item.shortName}
                           </div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                          <div style={{ fontSize: "0.73rem", color: "var(--text-secondary)" }}>
                             {item.timingLabel}
                           </div>
                         </div>
                         <button
                           type="button"
                           className={`btn btn-sm ${isPlaying ? "btn-danger" : "btn-primary"}`}
-                          style={{ padding: "4px 9px", fontSize: "0.75rem" }}
+                          style={{ padding: "3px 8px", fontSize: "0.74rem" }}
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedId(item.id);
-                            togglePlaySound(item, true);
+                            togglePlaySound(item, !isSelected);
                           }}
                         >
                           {isPlaying ? "Stop" : "Putar"}
@@ -586,230 +909,291 @@ export function HeartSoundLab({
                 </div>
               </aside>
 
-              {/* Right Detailed Breakdown + Live SVG Phonocardiogram */}
-              <div className="surface-elevated" style={{ padding: "18px 20px", display: "grid", gap: 16 }}>
-                <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
+              {/* Right Column: Interactive Chest Map + Real Waveform + What & Why */}
+              <div className="surface-elevated" style={{ padding: "16px 18px", display: "grid", gap: 14 }}>
+                <div className="spread" style={{ flexWrap: "wrap", gap: 10 }}>
                   <div>
-                    <div className="row" style={{ gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                    <div className="row" style={{ gap: 6, marginBottom: 5, flexWrap: "wrap" }}>
                       <span className="pill pill-accent">
-                        Pustaka FKUI #{String(selectedEntry.fkuiNumber).padStart(2, "0")}
+                        {selectedEntry.isEnrichment
+                          ? `Variasi Manuver #${selectedEntry.fkuiNumber}`
+                          : `Pustaka FKUI #${String(selectedEntry.fkuiNumber).padStart(2, "0")}`}
                       </span>
                       <span className="pill pill-neutral">{selectedEntry.category}</span>
-                      <span className="pill pill-warn">Stetoskop: {selectedEntry.stethoscopePiece}</span>
+                      <span className="pill pill-warn">
+                        Rekomendasi: {selectedEntry.stethoscopePiece}
+                      </span>
                     </div>
-                    <h2 style={{ margin: 0, fontSize: "1.22rem" }}>{selectedEntry.name}</h2>
+                    <h2 style={{ margin: 0, fontSize: "1.18rem" }}>{selectedEntry.name}</h2>
                   </div>
 
-                  <button
-                    type="button"
-                    className={`btn ${playingId === selectedEntry.id ? "btn-danger" : "btn-primary"}`}
-                    onClick={() => togglePlaySound(selectedEntry, true)}
-                  >
-                    {playingId === selectedEntry.id
-                      ? "Hentikan Audio Stetoskop"
-                      : "Dengarkan Suara Stetoskop"}
-                  </button>
-                </div>
-
-                {/* Live Phonocardiogram (PCG) + Carotid Upstroke Diagram */}
-                <div
-                  style={{
-                    background: "var(--bg-canvas)",
-                    border: "1px solid var(--border-strong)",
-                    borderRadius: "var(--radius-md)",
-                    padding: "12px 14px"
-                  }}
-                >
-                  <div className="spread" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-                    <span className="section-label">
-                      FONOKARDIOGRAM (PCG) &amp; SINKRONISASI NADI KAROTIS ({inspiration ? "INSPIRASI" : "EKSPIRASI"} | {bpm} BPM)
-                    </span>
-                    <span className="mono" style={{ fontSize: "0.8rem", color: "var(--accent)" }}>
-                      Pola bunyi: {selectedEntry.onomatopoeia}
-                    </span>
-                  </div>
-
-                  <svg
-                    viewBox="0 0 100 76"
-                    style={{ width: "100%", height: 155, display: "block", overflow: "visible" }}
-                    role="img"
-                    aria-label={`Fonokardiogram ${selectedEntry.name}`}
-                  >
-                    {/* Systole & Diastole Shading */}
-                    <rect x="12" y="2" width="34" height="54" fill="rgba(16, 185, 129, 0.07)" />
-                    <rect x="46" y="2" width="52" height="54" fill="rgba(56, 189, 248, 0.05)" />
-                    <line x1="0" y1="30" x2="100" y2="30" stroke="var(--border-subtle)" strokeWidth="0.3" />
-
-                    {/* Labels */}
-                    <text x="4.5" y="9" fontSize="3.1" fill="var(--text-muted)">
-                      {selectedEntry.synth.s4Amp ? "S4" : ""}
-                    </text>
-                    <text x="11" y="9" fontSize="3.3" fontWeight="700" fill="var(--accent)">
-                      S1
-                    </text>
-                    <text x="24" y="9" fontSize="3" fill="var(--text-secondary)">
-                      SISTOL (Karotis Naik)
-                    </text>
-                    <text x="44.5" y="9" fontSize="3.3" fontWeight="700" fill="var(--accent)">
-                      A2
-                    </text>
-                    <text
-                      x={
-                        46 +
-                        ((inspiration
-                          ? selectedEntry.synth.splitInspSec
-                          : selectedEntry.synth.splitExpSec) /
-                          0.8) *
-                          100 +
-                        1
-                      }
-                      y="9"
-                      fontSize="3.1"
-                      fill="var(--warn)"
+                  <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => applyOptimalPreset(selectedEntry)}
                     >
-                      P2
-                    </text>
-                    <text x="66" y="9" fontSize="3" fill="var(--text-secondary)">
-                      DIASTOL
-                    </text>
-                    {selectedEntry.synth.s3Amp && (
-                      <text x="61" y="53" fontSize="3.2" fontWeight="700" fill="var(--warn)">
-                        S3
-                      </text>
-                    )}
-
-                    {/* PCG Waveform */}
-                    <polyline
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="0.85"
-                      points={pcgPath}
-                    />
-
-                    {/* Carotid Arterial Pulse Curve at bottom */}
-                    <path
-                      d="M 0,68 L 12,68 C 15,68 17,59 23,59 C 29,59 35,64 46,66 L 48,64 C 52,65 65,68 100,68"
-                      fill="none"
-                      stroke="var(--warn)"
-                      strokeWidth="0.6"
-                      strokeDasharray="1.5,1"
-                    />
-                    <text x="1" y="73.5" fontSize="2.8" fill="var(--warn)">
-                      Kurva Pulsasi Arteri Karotis (naik sesaat sesudah S1)
-                    </text>
-
-                    {/* Live Sweep Playhead */}
-                    {playingId === selectedEntry.id && (
-                      <line
-                        x1={beatPhase * 100}
-                        y1="2"
-                        x2={beatPhase * 100}
-                        y2="70"
-                        stroke="var(--danger)"
-                        strokeWidth="0.7"
-                      />
-                    )}
-                  </svg>
+                      Setel ke Titik &amp; Posisi Optimal
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${
+                        playingId === selectedEntry.id ? "btn-danger" : "btn-primary"
+                      }`}
+                      onClick={() => togglePlaySound(selectedEntry, false)}
+                    >
+                      {playingId === selectedEntry.id
+                        ? "Hentikan Stetoskop"
+                        : audioLoading
+                          ? "Memuat Rekaman..."
+                          : "Putar Rekaman di Posisi Ini"}
+                    </button>
+                  </div>
                 </div>
 
-                {/* APA vs KENAPA Grid */}
+                {/* Two-column Interactive Thorax Map + Real Oscilloscope & Position Feedback */}
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                    gridTemplateColumns: "minmax(260px, 340px) minmax(0, 1fr)",
+                    gap: 14,
+                    alignItems: "stretch"
+                  }}
+                  className="hsl-master-detail"
+                >
+                  <ThoraxAuscultationMap
+                    activeSite={site}
+                    onSelectSite={setSite}
+                    sound={selectedEntry}
+                    posture={posture}
+                    modeFilter={modeFilter}
+                  />
+
+                  <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
+                    {/* Audibility Meter at Current Site & Posture */}
+                    <div
+                      style={{
+                        background: "var(--bg-canvas)",
+                        border: "1px solid var(--border-strong)",
+                        borderRadius: "var(--radius-md)",
+                        padding: "11px 13px",
+                        display: "grid",
+                        gap: 7
+                      }}
+                    >
+                      <div className="spread" style={{ flexWrap: "wrap", gap: 6 }}>
+                        <span className="section-label">
+                          KEJELASAN TEMUAN DI TITIK &amp; POSISI SAAT INI
+                        </span>
+                        <span
+                          className={`pill mono ${
+                            liveAcoustics.audibilityPct >= 75
+                              ? "pill-accent"
+                              : liveAcoustics.audibilityPct >= 45
+                                ? "pill-warn"
+                                : "pill-neutral"
+                          }`}
+                        >
+                          {liveAcoustics.audibilityPct}% ({liveAcoustics.audibilityTier})
+                        </span>
+                      </div>
+
+                      <div
+                        style={{
+                          height: 8,
+                          borderRadius: 999,
+                          background: "var(--bg-elevated)",
+                          overflow: "hidden"
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${liveAcoustics.audibilityPct}%`,
+                            height: "100%",
+                            background:
+                              liveAcoustics.audibilityPct >= 75
+                                ? "var(--accent)"
+                                : liveAcoustics.audibilityPct >= 45
+                                  ? "var(--warn)"
+                                  : "var(--danger)",
+                            transition: "width 180ms ease"
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                        {selectedEntry.acoustics.postureNotes[posture] ||
+                          (liveAcoustics.audibilityPct < 45
+                            ? `Di titik ${
+                                AUSCULTATION_SITES.find((s) => s.id === site)?.shortLabel
+                              } pada posisi ${activePostureMeta.shortLabel}, bising spesifik meredup dan didominasi bunyi S1-S2 dasar. Pindahkan ke ${
+                                AUSCULTATION_SITES.find((s) => s.id === selectedEntry.optimalSite)
+                                  ?.shortLabel
+                              } (${
+                                PATIENT_BODY_POSITIONS.find(
+                                  (p) => p.id === selectedEntry.optimalPosture
+                                )?.shortLabel
+                              } + ${selectedEntry.stethoscopePiece}) untuk intensitas puncak!`
+                            : `Kombinasi titik ${
+                                AUSCULTATION_SITES.find((s) => s.id === site)?.shortLabel
+                              } dan posisi ${activePostureMeta.shortLabel} menyalurkan gelombang akustik dengan jelas.`)}
+                      </div>
+                    </div>
+
+                    {/* Live Real-Audio Phonocardiogram Oscilloscope */}
+                    <div
+                      style={{
+                        background: "var(--bg-canvas)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: "var(--radius-md)",
+                        padding: "10px 12px"
+                      }}
+                    >
+                      <div className="spread" style={{ marginBottom: 4, flexWrap: "wrap", gap: 6 }}>
+                        <span className="section-label">
+                          OSILOSKOP FONOKARDIOGRAM REKAMAN ASLI
+                        </span>
+                        <span className="mono" style={{ fontSize: "0.76rem", color: "var(--accent)" }}>
+                          {selectedEntry.onomatopoeia}
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 100 60"
+                        style={{ width: "100%", height: 92, display: "block" }}
+                        aria-label="Gelombang suara rekaman jantung"
+                      >
+                        <line
+                          x1="0"
+                          y1="30"
+                          x2="100"
+                          y2="30"
+                          stroke="var(--border-subtle)"
+                          strokeWidth="0.35"
+                        />
+                        <polyline
+                          fill="none"
+                          stroke="var(--accent)"
+                          strokeWidth="0.85"
+                          points={oscPath}
+                        />
+                      </svg>
+                      <div style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
+                        {playingId === selectedEntry.id
+                          ? "Menampilkan amplitudo akustik waktu-nyata langsung dari rekaman stetoskop."
+                          : "Tekan 'Putar Rekaman di Posisi Ini' untuk mengamati gelombang akustik waktu-nyata."}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* APA vs KENAPA Breakdown */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
                     gap: 12
                   }}
                 >
                   <div
                     style={{
-                      padding: "13px 15px",
+                      padding: "12px 14px",
                       borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                       background: "var(--bg-canvas)"
                     }}
                   >
-                    <div className="section-label" style={{ color: "var(--accent)", marginBottom: 6 }}>
-                      APA YANG TERDENGAR (KARAKTER AKUSTIK)
+                    <div className="section-label" style={{ color: "var(--accent)", marginBottom: 5 }}>
+                      APA YANG TERDENGAR &amp; KE MANA MENJALARNYA
                     </div>
-                    <p style={{ margin: 0, fontSize: "0.88rem", lineHeight: 1.55 }}>
+                    <p style={{ margin: "0 0 6px", fontSize: "0.86rem", lineHeight: 1.5 }}>
                       {selectedEntry.whatYouHear}
                     </p>
+                    <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                      <strong>Penjalaran:</strong> {selectedEntry.radiation}
+                    </div>
                   </div>
 
                   <div
                     style={{
-                      padding: "13px 15px",
+                      padding: "12px 14px",
                       borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                       background: "var(--bg-canvas)"
                     }}
                   >
-                    <div className="section-label" style={{ color: "var(--warn)", marginBottom: 6 }}>
-                      KENAPA BISA MUNCUL (PATOFISIOLOGI &amp; HEMODINAMIK)
+                    <div className="section-label" style={{ color: "var(--warn)", marginBottom: 5 }}>
+                      KENAPA BISA MUNCUL &amp; KENAPA BERUBAH SAAT PINDAH POSISI
                     </div>
-                    <p style={{ margin: 0, fontSize: "0.88rem", lineHeight: 1.55 }}>
+                    <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5 }}>
                       {selectedEntry.whyItHappens}
                     </p>
                   </div>
                 </div>
 
-                {/* Metadata & OSCE Report Template */}
+                {/* OSCE Report Box */}
                 <div
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-                    gap: 10,
-                    fontSize: "0.84rem"
-                  }}
-                >
-                  <div className="surface-card" style={{ padding: "10px 12px" }}>
-                    <div className="section-label">LOKASI TERKERAS</div>
-                    <div style={{ marginTop: 4, fontWeight: 600 }}>{selectedEntry.bestValveArea}</div>
-                  </div>
-                  <div className="surface-card" style={{ padding: "10px 12px" }}>
-                    <div className="section-label">MANUVER POSISI &amp; NAPAS</div>
-                    <div style={{ marginTop: 4 }}>{selectedEntry.optimalPositionAndBreath}</div>
-                  </div>
-                  <div className="surface-card" style={{ padding: "10px 12px" }}>
-                    <div className="section-label">PENJALARAN &amp; PEMBEDA UTAMA</div>
-                    <div style={{ marginTop: 4 }}>{selectedEntry.keyClue}</div>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    padding: "12px 14px",
+                    padding: "11px 14px",
                     borderRadius: "var(--radius-sm)",
                     borderLeft: "3px solid var(--accent)",
                     background: "var(--accent-soft)"
                   }}
                 >
-                  <div className="section-label" style={{ marginBottom: 4 }}>
+                  <div className="section-label" style={{ marginBottom: 3 }}>
                     CONTOH KALIMAT PELAPORAN LISAN DI RUANG OSCE FKUI
                   </div>
-                  <p style={{ margin: 0, fontSize: "0.88rem", fontWeight: 500 }}>
+                  <p style={{ margin: 0, fontSize: "0.86rem", fontWeight: 500 }}>
                     &quot;{selectedEntry.osceReportExample}&quot;
                   </p>
                 </div>
               </div>
             </div>
+
+            {/* Bottom Fundamental Cheat Cards */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: 12
+              }}
+            >
+              {CORE_CONCEPTS_CHEATSHEET.map((c) => (
+                <article key={c.title} className="surface-card" style={{ padding: "13px 15px" }}>
+                  <h3 style={{ margin: "0 0 5px", fontSize: "0.92rem", color: "var(--accent)" }}>
+                    {c.title}
+                  </h3>
+                  <p style={{ margin: "0 0 6px", fontSize: "0.82rem", fontWeight: 600 }}>
+                    Apa:{" "}
+                    <span style={{ fontWeight: 400, color: "var(--text-secondary)" }}>{c.what}</span>
+                  </p>
+                  <p style={{ margin: 0, fontSize: "0.81rem", color: "var(--text-secondary)" }}>
+                    <strong style={{ color: "var(--text-primary)" }}>Kenapa:</strong> {c.why}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* TAB 2: MODE TES & VARIASI */}
+        {/* ==================================================================
+            TAB 2: MULTI-POSITION BLIND BEDSIDE EXAM & VARIATION QUIZZES
+            ================================================================== */}
         {activeTab === "quiz" && (
           <div style={{ display: "grid", gap: 16 }}>
-            <div className="spread surface-card" style={{ padding: "12px 16px", flexWrap: "wrap", gap: 10 }}>
+            <div
+              className="spread surface-card"
+              style={{ padding: "12px 16px", flexWrap: "wrap", gap: 10 }}
+            >
               <div className="segmented" aria-label="Pilih Variasi Mode Tes">
                 <button
                   type="button"
-                  data-active={quizMode === "blind_audio"}
+                  data-active={quizMode === "blind_bedside"}
                   onClick={() => {
                     stopAudio();
-                    setQuizMode("blind_audio");
+                    setQuizMode("blind_bedside");
                   }}
                 >
-                  Mode A: Tes Buta Audio Stetoskop
+                  Mode A: Pasien Buta Multi-Posisi (Eksplorasi Stetoskop)
                 </button>
                 <button
                   type="button"
@@ -819,7 +1203,7 @@ export function HeartSoundLab({
                     setQuizMode("vignette_why");
                   }}
                 >
-                  Mode B: Kuis Kasus &amp; &quot;Kenapa&quot; ({HEART_QUIZ_QUESTIONS.length} Soal)
+                  Mode B: Kuis Posisi, Manuver &amp; &quot;Kenapa&quot; ({HEART_QUIZ_QUESTIONS.length})
                 </button>
                 <button
                   type="button"
@@ -834,9 +1218,9 @@ export function HeartSoundLab({
               </div>
 
               <div className="row" style={{ gap: 8 }}>
-                {quizMode === "blind_audio" && (
+                {quizMode === "blind_bedside" && (
                   <span className="pill pill-accent mono">
-                    Skor Audio: {blindScore.correct}/{blindScore.total}
+                    Skor Pasien Buta: {blindScore.correct}/{blindScore.total}
                   </span>
                 )}
                 {quizMode === "vignette_why" && (
@@ -847,20 +1231,24 @@ export function HeartSoundLab({
               </div>
             </div>
 
-            {/* QUIZ MODE A: BLIND AUDIO IDENTIFICATION */}
-            {quizMode === "blind_audio" && (
-              <section className="surface-elevated" style={{ padding: "20px", display: "grid", gap: 16 }}>
+            {/* MODE A: BLIND MULTI-POSITION BEDSIDE CHALLENGE */}
+            {quizMode === "blind_bedside" && (
+              <section
+                className="surface-elevated"
+                style={{ padding: "18px", display: "grid", gap: 16 }}
+              >
                 <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
                   <div>
-                    <div className="section-label">TES BUTA AUSKULTASI (TANPA CONTEKAN NAMA)</div>
-                    <h2 style={{ margin: "4px 0" }}>
-                      Dengarkan suara jantung berikut, ubah Inspirasi/Ekspirasi atau Diafragma/Bell, lalu tebak kelainannya!
+                    <div className="section-label">
+                      UJIAN AUSKULTASI BEDSIDE TANPA BOCORAN TITIK OPTIMAL
+                    </div>
+                    <h2 style={{ margin: "4px 0", fontSize: "1.12rem" }}>
+                      Pindahkan stetoskop ke berbagai katup/karotis/aksila dan ubah posisi tubuh
+                      pasien di atas untuk mencari kelainan utamanya!
                     </h2>
-                    <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                      Petunjuk lokasi stetoskop saat ini:{" "}
-                      <strong style={{ color: "var(--text-primary)" }}>
-                        {blindRound.target.bestValveArea}
-                      </strong>
+                    <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
+                      Sama seperti pasien sungguhan: bila Anda menempelkan stetoskop di katup atau
+                      posisi yang kurang tepat, bising mungkin terdengar samar!
                     </p>
                   </div>
 
@@ -873,11 +1261,11 @@ export function HeartSoundLab({
                       onClick={() => togglePlaySound(blindRound.target, false)}
                     >
                       {playingId === blindRound.target.id
-                        ? "Stop Audio Kasus"
-                        : "Putar Suara Kasus Buta"}
+                        ? "Stop Stetoskop"
+                        : "Nyalakan Stetoskop Pasien Buta"}
                     </button>
                     <button type="button" className="btn" onClick={handleNextBlindRound}>
-                      Soal Audio Berikutnya
+                      Pasien Berikutnya
                     </button>
                   </div>
                 </div>
@@ -885,119 +1273,152 @@ export function HeartSoundLab({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                    gap: 10
+                    gridTemplateColumns: "minmax(260px, 330px) minmax(0, 1fr)",
+                    gap: 16,
+                    alignItems: "start"
                   }}
+                  className="hsl-master-detail"
                 >
-                  {blindRound.options.map((opt) => {
-                    const picked = blindChoiceId === opt.id;
-                    const isRight = opt.id === blindRound.target.id;
-                    let border = "var(--border-subtle)";
-                    let bg = "var(--bg-canvas)";
-                    if (blindChoiceId) {
-                      if (isRight) {
-                        border = "var(--accent)";
-                        bg = "var(--accent-soft)";
-                      } else if (picked) {
-                        border = "var(--danger)";
-                        bg = "rgba(239, 68, 68, 0.12)";
-                      }
-                    }
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleBlindPick(opt.id)}
-                        style={{
-                          textAlign: "left",
-                          padding: "12px 14px",
-                          borderRadius: "var(--radius-sm)",
-                          border: `1px solid ${border}`,
-                          background: bg,
-                          color: "var(--text-primary)",
-                          cursor: blindChoiceId ? "default" : "pointer"
-                        }}
-                      >
-                        <div style={{ fontWeight: 700, fontSize: "0.92rem", marginBottom: 4 }}>
-                          {opt.name}
-                        </div>
-                        <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                          Fase: {opt.timingLabel}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                  <ThoraxAuscultationMap
+                    activeSite={site}
+                    onSelectSite={setSite}
+                    sound={blindRound.target}
+                    blindMode={!blindChoiceId}
+                    posture={posture}
+                    modeFilter={modeFilter}
+                  />
 
-                {blindChoiceId && (
-                  <div
-                    className="surface-card"
-                    style={{
-                      padding: "16px",
-                      borderColor:
-                        blindChoiceId === blindRound.target.id ? "var(--accent)" : "var(--danger)",
-                      display: "grid",
-                      gap: 10
-                    }}
-                  >
-                    <div className="spread" style={{ flexWrap: "wrap", gap: 8 }}>
-                      <strong
-                        style={{
-                          color:
-                            blindChoiceId === blindRound.target.id
-                              ? "var(--accent)"
-                              : "var(--danger)"
-                        }}
-                      >
-                        {blindChoiceId === blindRound.target.id
-                          ? "Tepat! Identifikasi auskultasi Anda benar."
-                          : `Belum tepat. Suara tadi adalah: ${blindRound.target.name}`}
-                      </strong>
-                      <span className="mono" style={{ fontSize: "0.8rem" }}>
-                        {blindRound.target.onomatopoeia}
-                      </span>
+                  <div style={{ display: "grid", gap: 12 }}>
+                    <div className="surface-card" style={{ padding: "10px 12px" }}>
+                      <span className="section-label">STATUS PEMERIKSAAN ANDA SAAT INI</span>
+                      <div style={{ fontSize: "0.85rem", marginTop: 4 }}>
+                        Titik: <strong>{AUSCULTATION_SITES.find((s) => s.id === site)?.shortLabel}</strong>{" "}
+                        | Posisi: <strong>{activePostureMeta.shortLabel}</strong> | Napas:{" "}
+                        <strong>{inspiration ? "Inspirasi" : "Ekspirasi"}</strong> | Stetoskop:{" "}
+                        <strong>{modeFilter === "bell" ? "Sungkup (Bell)" : "Diafragma"}</strong>
+                      </div>
                     </div>
 
-                    <svg viewBox="0 0 100 60" style={{ width: "100%", height: 95 }}>
-                      <line x1="0" y1="30" x2="100" y2="30" stroke="var(--border-subtle)" strokeWidth="0.3" />
-                      <polyline
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="0.9"
-                        points={blindPcgPath}
-                      />
-                    </svg>
+                    <div className="section-label">PILIH DIAGNOSIS BUNYI JANTUNG PASIEN INI:</div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                        gap: 9
+                      }}
+                    >
+                      {blindRound.options.map((opt) => {
+                        const picked = blindChoiceId === opt.id;
+                        const isRight = opt.id === blindRound.target.id;
+                        let border = "var(--border-subtle)";
+                        let bg = "var(--bg-canvas)";
+                        if (blindChoiceId) {
+                          if (isRight) {
+                            border = "var(--accent)";
+                            bg = "var(--accent-soft)";
+                          } else if (picked) {
+                            border = "var(--danger)";
+                            bg = "rgba(239, 68, 68, 0.12)";
+                          }
+                        }
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleBlindPick(opt.id)}
+                            style={{
+                              textAlign: "left",
+                              padding: "11px 13px",
+                              borderRadius: "var(--radius-sm)",
+                              border: `1px solid ${border}`,
+                              background: bg,
+                              color: "var(--text-primary)",
+                              cursor: blindChoiceId ? "default" : "pointer"
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>{opt.name}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                    <p style={{ margin: 0, fontSize: "0.86rem" }}>
-                      <strong>Apa yang terdengar:</strong> {blindRound.target.whatYouHear}
-                    </p>
-                    <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                      <strong style={{ color: "var(--text-primary)" }}>Kenapa terjadi:</strong>{" "}
-                      {blindRound.target.whyItHappens}
-                    </p>
+                    {blindChoiceId && (
+                      <div
+                        className="surface-card"
+                        style={{
+                          padding: "14px 16px",
+                          borderColor:
+                            blindChoiceId === blindRound.target.id
+                              ? "var(--accent)"
+                              : "var(--danger)",
+                          display: "grid",
+                          gap: 8
+                        }}
+                      >
+                        <div className="spread" style={{ flexWrap: "wrap", gap: 8 }}>
+                          <strong
+                            style={{
+                              color:
+                                blindChoiceId === blindRound.target.id
+                                  ? "var(--accent)"
+                                  : "var(--danger)"
+                            }}
+                          >
+                            {blindChoiceId === blindRound.target.id
+                              ? "Tepat! Diagnosis auskultasi Anda benar."
+                              : `Kurang tepat. Pasien ini mengalami: ${blindRound.target.name}`}
+                          </strong>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            onClick={() => togglePlaySound(blindRound.target, true)}
+                          >
+                            Dengar di Titik &amp; Posisi Optimal ({blindAcoustics.audibilityPct}%)
+                          </button>
+                        </div>
+                        <p style={{ margin: 0, fontSize: "0.84rem" }}>
+                          <strong>Titik &amp; Manuver Optimal:</strong>{" "}
+                          {blindRound.target.bestValveArea} -{" "}
+                          {blindRound.target.optimalPositionAndBreath}
+                        </p>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "0.84rem",
+                            color: "var(--text-secondary)"
+                          }}
+                        >
+                          <strong style={{ color: "var(--text-primary)" }}>Kenapa:</strong>{" "}
+                          {blindRound.target.whyItHappens}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
               </section>
             )}
 
-            {/* QUIZ MODE B: VIGNETTE & MECHANISM ("APA & KENAPA") */}
+            {/* MODE B: VIGNETTE & MANEUVER QUIZ */}
             {quizMode === "vignette_why" && (
-              <section className="surface-elevated" style={{ padding: "20px", display: "grid", gap: 16 }}>
+              <section
+                className="surface-elevated"
+                style={{ padding: "18px", display: "grid", gap: 14 }}
+              >
                 <div className="spread" style={{ flexWrap: "wrap", gap: 10 }}>
-                  <div>
-                    <span className="pill pill-neutral mono">
-                      Soal {vignetteIdx + 1} / {HEART_QUIZ_QUESTIONS.length}
-                    </span>
-                  </div>
+                  <span className="pill pill-neutral mono">
+                    Soal {vignetteIdx + 1} / {HEART_QUIZ_QUESTIONS.length}
+                  </span>
                   <div className="row" style={{ gap: 8 }}>
                     <button
                       type="button"
                       className="btn btn-sm btn-primary"
-                      onClick={() => togglePlaySound(getHeartSoundById(activeVignette.soundId), true)}
+                      onClick={() =>
+                        togglePlaySound(getHeartSoundById(activeVignette.soundId), true)
+                      }
                     >
                       {playingId === activeVignette.soundId
-                        ? "Stop Audio Terkait"
-                        : "Putar Bunyi Terkait Soal"}
+                        ? "Stop Rekaman Terkait"
+                        : "Dengar Rekaman Asli Soal Ini"}
                     </button>
                     <button type="button" className="btn btn-sm" onClick={handleNextVignette}>
                       Soal Berikutnya
@@ -1005,11 +1426,11 @@ export function HeartSoundLab({
                   </div>
                 </div>
 
-                <h3 style={{ margin: 0, fontSize: "1.05rem", lineHeight: 1.5 }}>
+                <h3 style={{ margin: 0, fontSize: "1.02rem", lineHeight: 1.5 }}>
                   {activeVignette.prompt}
                 </h3>
 
-                <div style={{ display: "grid", gap: 9 }}>
+                <div style={{ display: "grid", gap: 8 }}>
                   {activeVignette.options.map((optText, idx) => {
                     const isPicked = vignetteChoice === idx;
                     const isCorrect = idx === activeVignette.correctIndex;
@@ -1031,12 +1452,12 @@ export function HeartSoundLab({
                         onClick={() => handleVignettePick(idx)}
                         style={{
                           textAlign: "left",
-                          padding: "12px 14px",
+                          padding: "11px 14px",
                           borderRadius: "var(--radius-sm)",
                           border: `1px solid ${border}`,
                           background: bg,
                           color: "var(--text-primary)",
-                          fontSize: "0.88rem",
+                          fontSize: "0.87rem",
                           lineHeight: 1.45,
                           cursor: vignetteChoice !== null ? "default" : "pointer"
                         }}
@@ -1051,11 +1472,11 @@ export function HeartSoundLab({
                 </div>
 
                 {vignetteChoice !== null && (
-                  <div className="surface-card" style={{ padding: "14px 16px" }}>
+                  <div className="surface-card" style={{ padding: "13px 15px" }}>
                     <div
                       style={{
                         fontWeight: 700,
-                        marginBottom: 6,
+                        marginBottom: 5,
                         color:
                           vignetteChoice === activeVignette.correctIndex
                             ? "var(--accent)"
@@ -1063,10 +1484,10 @@ export function HeartSoundLab({
                       }}
                     >
                       {vignetteChoice === activeVignette.correctIndex
-                        ? "Jawaban Benar!"
-                        : "Kurang Tepat - Simak Pembahasan Patofisiologinya:"}
+                        ? "Jawaban Tepat!"
+                        : "Kurang Tepat - Pembahasan Mekanisme:"}
                     </div>
-                    <p style={{ margin: 0, fontSize: "0.87rem", lineHeight: 1.55 }}>
+                    <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5 }}>
                       {activeVignette.explanation}
                     </p>
                   </div>
@@ -1074,18 +1495,21 @@ export function HeartSoundLab({
               </section>
             )}
 
-            {/* QUIZ MODE C: FREE-TEXT OSCE REPORTING DRILL */}
+            {/* MODE C: FREE-TEXT OSCE REPORT DRILL */}
             {quizMode === "osce_report" && (
-              <section className="surface-elevated" style={{ padding: "20px", display: "grid", gap: 14 }}>
+              <section
+                className="surface-elevated"
+                style={{ padding: "18px", display: "grid", gap: 14 }}
+              >
                 <div className="spread" style={{ flexWrap: "wrap", gap: 10 }}>
                   <div>
-                    <div className="section-label">SIMULASI PELAPORAN LISAN KE PENGUJI</div>
-                    <h2 style={{ margin: "4px 0" }}>
-                      Dengarkan kasus auskultasi ini lalu ketik kalimat laporan bunyi jantung sesuai standar FKUI!
+                    <div className="section-label">LATIHAN KALIMAT PELAPORAN LISAN KE PENGUJI</div>
+                    <h2 style={{ margin: "4px 0", fontSize: "1.1rem" }}>
+                      Putar rekaman stetoskop berikut lalu tulis laporan lisan sesuai standar FKUI!
                     </h2>
-                    <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                      Lokasi stetoskop terkeras: <strong>{reportTarget.bestValveArea}</strong> | Sisi
-                      stetoskop optimal: <strong>{reportTarget.stethoscopePiece}</strong>
+                    <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
+                      Titik stetoskop optimal: <strong>{reportTarget.bestValveArea}</strong> | Posisi:{" "}
+                      <strong>{reportTarget.optimalPositionAndBreath}</strong>
                     </p>
                   </div>
                   <div className="row" style={{ gap: 8 }}>
@@ -1096,7 +1520,7 @@ export function HeartSoundLab({
                       }`}
                       onClick={() => togglePlaySound(reportTarget, true)}
                     >
-                      {playingId === reportTarget.id ? "Stop Audio" : "Putar Audio Kasus"}
+                      {playingId === reportTarget.id ? "Stop Rekaman" : "Putar Rekaman Kasus"}
                     </button>
                     <button type="button" className="btn" onClick={handleNextReportCase}>
                       Ganti Kasus Acak
@@ -1109,10 +1533,10 @@ export function HeartSoundLab({
                   rows={3}
                   value={reportText}
                   onChange={(e) => setReportText(e.target.value)}
-                  placeholder="Tuliskan laporan auskultasi Anda tanpa contekan (wajib mencakup S1-S2, ada/tidaknya murmur beserta ciri/lokasi, dan ada/tidaknya S3/S4 gallop)..."
+                  placeholder="Tuliskan laporan auskultasi Anda (wajib mencakup S1-S2, ada/tidaknya murmur beserta ciri/lokasi, dan ada/tidaknya S3/S4 gallop)..."
                 />
 
-                <div className="row" style={{ gap: 10 }}>
+                <div>
                   <button
                     type="button"
                     className="btn btn-primary"
@@ -1124,25 +1548,30 @@ export function HeartSoundLab({
                 </div>
 
                 {reportEval && (
-                  <div className="surface-card" style={{ padding: "15px 16px", display: "grid", gap: 10 }}>
+                  <div
+                    className="surface-card"
+                    style={{ padding: "14px 16px", display: "grid", gap: 9 }}
+                  >
                     <div className="spread">
                       <strong>Kasus: {reportTarget.name}</strong>
-                      <span className="pill pill-accent mono">Kelengkapan: {reportEval.scorePct}%</span>
+                      <span className="pill pill-accent mono">
+                        Kelengkapan: {reportEval.scorePct}%
+                      </span>
                     </div>
                     <div style={{ display: "grid", gap: 6 }}>
                       {reportEval.checks.map((ch) => (
                         <div
                           key={ch.label}
                           style={{
-                            fontSize: "0.85rem",
-                            padding: "8px 10px",
+                            fontSize: "0.84rem",
+                            padding: "7px 10px",
                             borderRadius: "var(--radius-sm)",
                             background: "var(--bg-canvas)",
                             border: `1px solid ${ch.ok ? "var(--accent)" : "var(--warn)"}`
                           }}
                         >
                           <strong style={{ color: ch.ok ? "var(--accent)" : "var(--warn)" }}>
-                            [{ch.ok ? "TERPENUHI" : "BELUM LENGKAP"}]
+                            [{ch.ok ? "LENGKAP" : "BELUM DISEBUT"}]
                           </strong>{" "}
                           {ch.label}
                           {!ch.ok && (
@@ -1155,10 +1584,10 @@ export function HeartSoundLab({
                     </div>
                     <div
                       style={{
-                        padding: "10px 12px",
+                        padding: "9px 12px",
                         borderRadius: "var(--radius-sm)",
                         background: "var(--accent-soft)",
-                        fontSize: "0.85rem"
+                        fontSize: "0.84rem"
                       }}
                     >
                       <strong>Contoh Kunci Penguji:</strong> &quot;{reportTarget.osceReportExample}&quot;
@@ -1170,15 +1599,17 @@ export function HeartSoundLab({
           </div>
         )}
 
-        {/* TAB 3: COMPACT COMPARISON TABLE */}
+        {/* ==================================================================
+            TAB 3: COMPACT COMPARISON TABLE OF ALL 14 REAL RECORDINGS
+            ================================================================== */}
         {activeTab === "table" && (
-          <section className="surface-elevated" style={{ padding: "16px", overflowX: "auto" }}>
+          <section className="surface-elevated" style={{ padding: "14px", overflowX: "auto" }}>
             <table
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                fontSize: "0.82rem",
-                minWidth: 880
+                fontSize: "0.81rem",
+                minWidth: 900
               }}
             >
               <thead>
@@ -1189,13 +1620,13 @@ export function HeartSoundLab({
                     color: "var(--text-secondary)"
                   }}
                 >
-                  <th style={{ padding: "10px 8px" }}>#</th>
-                  <th style={{ padding: "10px 8px" }}>Bunyi / Kelainan</th>
-                  <th style={{ padding: "10px 8px" }}>Fase &amp; Lokasi Katup</th>
-                  <th style={{ padding: "10px 8px" }}>Alat &amp; Manuver</th>
-                  <th style={{ padding: "10px 8px" }}>Apa yang Terdengar</th>
-                  <th style={{ padding: "10px 8px" }}>Kenapa Terjadi (Inti Mekanisme)</th>
-                  <th style={{ padding: "10px 8px" }}>Audio</th>
+                  <th style={{ padding: "9px 8px" }}>#</th>
+                  <th style={{ padding: "9px 8px" }}>Kelainan</th>
+                  <th style={{ padding: "9px 8px" }}>Titik &amp; Penjalaran</th>
+                  <th style={{ padding: "9px 8px" }}>Posisi, Napas &amp; Stetoskop</th>
+                  <th style={{ padding: "9px 8px" }}>Apa yang Terdengar</th>
+                  <th style={{ padding: "9px 8px" }}>Kenapa Terjadi</th>
+                  <th style={{ padding: "9px 8px" }}>Rekaman</th>
                 </tr>
               </thead>
               <tbody>
@@ -1204,25 +1635,29 @@ export function HeartSoundLab({
                     key={row.id}
                     style={{ borderBottom: "1px solid var(--border-subtle)", verticalAlign: "top" }}
                   >
-                    <td className="mono" style={{ padding: "10px 8px", color: "var(--text-muted)" }}>
+                    <td className="mono" style={{ padding: "9px 8px", color: "var(--text-muted)" }}>
                       {String(row.fkuiNumber).padStart(2, "0")}
                     </td>
-                    <td style={{ padding: "10px 8px", fontWeight: 700 }}>{row.shortName}</td>
-                    <td style={{ padding: "10px 8px" }}>
-                      <div>{row.timingLabel}</div>
-                      <div style={{ color: "var(--accent)", marginTop: 2 }}>{row.bestValveArea}</div>
+                    <td style={{ padding: "9px 8px", fontWeight: 700 }}>{row.shortName}</td>
+                    <td style={{ padding: "9px 8px" }}>
+                      <div style={{ color: "var(--accent)", fontWeight: 600 }}>
+                        {row.bestValveArea}
+                      </div>
+                      <div style={{ color: "var(--text-secondary)", marginTop: 2 }}>
+                        {row.radiation}
+                      </div>
                     </td>
-                    <td style={{ padding: "10px 8px" }}>
+                    <td style={{ padding: "9px 8px" }}>
                       <strong>{row.stethoscopePiece}</strong>
                       <div style={{ color: "var(--text-secondary)", marginTop: 2 }}>
                         {row.optimalPositionAndBreath}
                       </div>
                     </td>
-                    <td style={{ padding: "10px 8px" }}>{row.whatYouHear}</td>
-                    <td style={{ padding: "10px 8px", color: "var(--text-secondary)" }}>
+                    <td style={{ padding: "9px 8px" }}>{row.whatYouHear}</td>
+                    <td style={{ padding: "9px 8px", color: "var(--text-secondary)" }}>
                       {row.whyItHappens}
                     </td>
-                    <td style={{ padding: "10px 8px" }}>
+                    <td style={{ padding: "9px 8px" }}>
                       <button
                         type="button"
                         className={`btn btn-sm ${

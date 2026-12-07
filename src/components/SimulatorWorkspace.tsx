@@ -45,8 +45,15 @@ import {
 } from "@/lib/osce-engine";
 import { translateFreeTextLocally } from "@/lib/local-action-nlu";
 import { translateActionDirectBrowser } from "@/lib/nebius-browser-fallback";
-import { getHeartSoundById, HeartSoundId } from "@/data/heart-sounds";
-import { HeartAudioController, startHeartSoundLoop } from "@/lib/heart-audio";
+import {
+  AUSCULTATION_SITES,
+  AuscultationSiteId,
+  getHeartSoundById,
+  HeartSoundId,
+  PATIENT_BODY_POSITIONS,
+  PatientBodyPositionId
+} from "@/data/heart-sounds";
+import { HeartAudioController, startRealHeartSoundLoop } from "@/lib/heart-audio";
 import { HeartSoundLab } from "@/components/HeartSoundLab";
 import { OsceAnatomyStage } from "@/components/anatomy/OsceAnatomyStage";
 import { RadiologyWorkbench } from "@/components/stations/RadiologyWorkbench";
@@ -299,6 +306,8 @@ export function SimulatorWorkspace({
   const [collapse3dStage, setCollapse3dStage] = useState<boolean>(false);
   const [showHeartLabDrawer, setShowHeartLabDrawer] = useState<boolean>(false);
   const [caseHeartPlaying, setCaseHeartPlaying] = useState<boolean>(false);
+  const [caseSite, setCaseSite] = useState<AuscultationSiteId>("aorta");
+  const [casePosture, setCasePosture] = useState<PatientBodyPositionId>("supine");
   const [caseInspiration, setCaseInspiration] = useState<boolean>(false);
   const [caseChestpiece, setCaseChestpiece] = useState<"diaphragm" | "bell">("diaphragm");
   const caseHeartCtrlRef = useRef<HeartAudioController | null>(null);
@@ -354,14 +363,33 @@ export function SimulatorWorkspace({
     };
   }, []);
 
+  // Sync 3D patient posture & latest auscultated valve with real stethoscope audio engine
   useEffect(() => {
-    if (caseHeartCtrlRef.current) {
-      caseHeartCtrlRef.current.updateOptions({
-        inspiration: caseInspiration,
-        modeFilter: caseChestpiece
-      });
+    if (station.id !== "pf-prekordial") return;
+    if (roomState.patientPosition === "miring_kiri_lld") {
+      setCasePosture("lld");
+    } else if (
+      roomState.patientPosition === "duduk_pemeriksaan" ||
+      roomState.patientPosition === "duduk_konsultasi"
+    ) {
+      setCasePosture("sit_lean");
+    } else if (
+      roomState.patientPosition === "telentang_datar" ||
+      roomState.patientPosition === "telentang_30"
+    ) {
+      setCasePosture("supine");
     }
-  }, [caseInspiration, caseChestpiece]);
+  }, [station.id, roomState.patientPosition]);
+
+  useEffect(() => {
+    if (station.id !== "pf-prekordial" || performed.length === 0) return;
+    const lastAct = performed[performed.length - 1]?.actionId;
+    if (lastAct === "auskultasi_aorta_ics2r") setCaseSite("aorta");
+    else if (lastAct === "auskultasi_pulmonal_ics2l") setCaseSite("pulmonal");
+    else if (lastAct === "auskultasi_trikuspid_ics4l") setCaseSite("trikuspid");
+    else if (lastAct === "auskultasi_mitral_ics5") setCaseSite("mitral");
+    else if (lastAct === "palpasi_karotis_banding") setCaseSite("karotis");
+  }, [station.id, performed]);
 
   const activeCaseHeartSoundId: HeartSoundId = useMemo(() => {
     const map: Record<string, HeartSoundId> = {
@@ -374,6 +402,17 @@ export function SimulatorWorkspace({
     };
     return map[activeCase.id] || "normal";
   }, [activeCase.id]);
+
+  useEffect(() => {
+    if (caseHeartCtrlRef.current) {
+      caseHeartCtrlRef.current.updateOptions(getHeartSoundById(activeCaseHeartSoundId), {
+        site: caseSite,
+        posture: casePosture,
+        inspiration: caseInspiration,
+        modeFilter: caseChestpiece
+      });
+    }
+  }, [activeCaseHeartSoundId, caseChestpiece, caseInspiration, casePosture, caseSite]);
 
   const hasAuscultatedHeart = useMemo(
     () =>
@@ -392,20 +431,21 @@ export function SimulatorWorkspace({
     if (caseHeartCtrlRef.current) {
       caseHeartCtrlRef.current.stop();
     }
-    const bpmNum = parseInt(activeCase.vitals.hr, 10) || 76;
-    const ctrl = startHeartSoundLoop(getHeartSoundById(activeCaseHeartSoundId), {
-      bpm: bpmNum,
+    const ctrl = startRealHeartSoundLoop(getHeartSoundById(activeCaseHeartSoundId), {
+      site: caseSite,
+      posture: casePosture,
       inspiration: caseInspiration,
       modeFilter: caseChestpiece
     });
     caseHeartCtrlRef.current = ctrl;
     setCaseHeartPlaying(true);
   }, [
-    activeCase.vitals.hr,
     activeCaseHeartSoundId,
     caseChestpiece,
     caseHeartPlaying,
-    caseInspiration
+    caseInspiration,
+    casePosture,
+    caseSite
   ]);
 
   useEffect(() => {
@@ -1573,15 +1613,15 @@ export function SimulatorWorkspace({
                       <div>
                         <span className="section-label">
                           {hasAuscultatedHeart
-                            ? "AUDIO STETOSKOP PASIEN AKTIF"
+                            ? "STETOSKOP REKAMAN ASLI PASIEN (MULTI-POSISI)"
                             : "MODUL AUSKULTASI JANTUNG"}
                         </span>
                         <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                           {hasAuscultatedHeart
                             ? mode === "osce_real"
-                              ? "Dengarkan bunyi jantung pasien secara langsung (tanpa bocoran diagnosis)."
-                              : `Dengarkan simulasi stetoskop kasus ini (${getHeartSoundById(activeCaseHeartSoundId).shortName}).`
-                            : "Ketik tindakan auskultasi katup pada konsol Free-Text untuk menyalakan stetoskop pasien ini."}
+                              ? "Rekaman stetoskop pasien mengikuti titik katup & posisi tubuh pasien saat ini."
+                              : `Rekaman stetoskop kasus (${getHeartSoundById(activeCaseHeartSoundId).shortName}) mengikuti titik katup & posisi tubuh.`
+                            : "Ketik tindakan auskultasi katup pada konsol Free-Text untuk menyalakan rekaman stetoskop pasien ini."}
                         </div>
                       </div>
 
@@ -1597,7 +1637,7 @@ export function SimulatorWorkspace({
                             >
                               {caseHeartPlaying
                                 ? "Stop Stetoskop"
-                                : "Dengarkan Stetoskop Pasien"}
+                                : "Dengarkan Rekaman Pasien"}
                             </button>
                             <button
                               type="button"
@@ -1626,12 +1666,57 @@ export function SimulatorWorkspace({
                             onClick={() => setShowHeartLabDrawer((v) => !v)}
                           >
                             {showHeartLabDrawer
-                              ? "Tutup Rangkuman 12 Bunyi"
-                              : "Rangkuman & Tes 12 Bunyi"}
+                              ? "Tutup Lab Multi-Posisi"
+                              : "Simulator & Tes Multi-Posisi"}
                           </button>
                         )}
                       </div>
                     </div>
+
+                    {hasAuscultatedHeart && (
+                      <div style={{ display: "grid", gap: 6, paddingTop: 4 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                          {AUSCULTATION_SITES.map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              className="btn btn-sm"
+                              style={{
+                                fontSize: "0.72rem",
+                                padding: "3px 7px",
+                                borderColor:
+                                  caseSite === s.id ? "var(--accent)" : "var(--border-subtle)",
+                                background:
+                                  caseSite === s.id ? "var(--accent-soft)" : "transparent"
+                              }}
+                              onClick={() => setCaseSite(s.id)}
+                            >
+                              {s.shortLabel}
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                          {PATIENT_BODY_POSITIONS.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              className="btn btn-sm"
+                              style={{
+                                fontSize: "0.72rem",
+                                padding: "3px 7px",
+                                borderColor:
+                                  casePosture === p.id ? "var(--accent)" : "var(--border-subtle)",
+                                background:
+                                  casePosture === p.id ? "var(--accent-soft)" : "transparent"
+                              }}
+                              onClick={() => setCasePosture(p.id)}
+                            >
+                              Posisi: {p.shortLabel}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {mode === "terpandu" && showHeartLabDrawer && (
                       <HeartSoundLab
